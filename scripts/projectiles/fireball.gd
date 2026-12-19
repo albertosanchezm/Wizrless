@@ -1,20 +1,24 @@
 extends Area2D
+## Fireball del jugador. Visual en modo partículas: llama de partículas,
+## chispas, estela fina Trail2D (GDQuest) y luz. Al impactar instancia
+## fireball_impact.tscn (ráfaga de partículas).
 
 const SPEED := 220.0
+const IMPACT_SCENE := preload("res://scenes/effects/fireball_impact.tscn")
+
+## Read by BaseEnemy.receive_player_hit (ADR-0007 damage path).
+var damage: int = 10
+var element: StringName = &"fire"
 
 var direction := Vector2.RIGHT
 
+var _exploded := false
+
 
 func _ready() -> void:
-	# Dibuja un círculo naranja como visual
-	var poly := $Visual as Polygon2D
-	var pts := PackedVector2Array()
-	for i in 12:
-		var a := i * TAU / 12.0
-		pts.append(Vector2(cos(a), sin(a)) * 6.0)
-	poly.polygon = pts
+	# Arranca la estela en la posición de disparo (si no, sale desde el origen).
+	($Trail2D as Line2D).points_local.fill(global_position)
 
-	# Configura el rastro de fuego
 	var trail := $Trail as CPUParticles2D
 	trail.direction = -direction
 	trail.color_ramp = _make_fire_gradient()
@@ -31,13 +35,26 @@ func _physics_process(delta: float) -> void:
 	position += direction * SPEED * delta
 
 
-func _on_body_entered(_body: Node2D) -> void:
+## Destruye la fireball dejando la explosión de impacto en su posición.
+func explode() -> void:
+	if _exploded:
+		return
+	_exploded = true
+	var host := get_parent()
+	if host != null:
+		var impact := IMPACT_SCENE.instantiate() as Node2D
+		impact.position = (host as Node2D).to_local(global_position) if host is Node2D else global_position
+		host.add_child.call_deferred(impact)
 	queue_free()
+
+
+func _on_body_entered(_body: Node2D) -> void:
+	explode()
 
 
 func _on_area_entered(area: Area2D) -> void:
 	if area.is_in_group(&"enemy_projectile"):
-		queue_free()
+		explode()
 
 
 func _make_fire_gradient() -> Gradient:

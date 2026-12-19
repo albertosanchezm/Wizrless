@@ -16,6 +16,9 @@ func _ready() -> void:
 		_ability_labels[node.name] = node as Label
 		(node as Label).modulate.a = 0.3
 
+	DamageTrailBar.attach(_health_bar)
+	DamageTrailBar.attach(_boss_bar)
+
 	GameManager.health_changed.connect(_on_health_changed)
 	GameManager.mana_changed.connect(_on_mana_changed)
 	GameManager.ability_unlocked.connect(_on_ability_unlocked)
@@ -58,6 +61,9 @@ func _on_boss_appeared(boss_name: String, max_health: int) -> void:
 	_boss_name.text = boss_name.to_upper()
 	_boss_bar.max_value = max_health
 	_boss_bar.value = max_health
+	var boss_trail := _boss_bar.get_node_or_null(^"DamageTrail") as ProgressBar
+	if boss_trail:
+		boss_trail.value = max_health
 	_boss_container.visible = true
 
 

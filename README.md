@@ -9,7 +9,7 @@ Plataformas/acción 2D en Godot 4.6. El jugador controla a **Halbert**, un mago 
 - **Motor:** Godot 4.6, GDScript
 - **IA:** LimboAI (LimboHSM) — máquinas de estado jerárquicas para player y bosses
 - **Cámara:** PhantomCamera2D
-- **Autoloads:** `GameManager`, `SceneManager`, `SaveManager`
+- **Autoloads:** `GameManager`, `SceneManager`, `SaveManager`, `SpellInteractionEngine`
 
 ---
 
@@ -52,11 +52,14 @@ scenes/
 scripts/
   systems/
     game_manager.gd           — estado global, señales, vida, respawn
+    spell_interaction_engine.gd — estados e interacciones de hechizos (ADR-0007)
     scene_manager.gd          — cambio de sala
     save_manager.gd
   player/
     player.gd
     states/                   — idle, run, jump, fall, dash, attack, death
+  enemies/
+    base_enemy.gd             — clase base de enemigos/bosses (vida, daño, estados)
   enemies/devium/
     devium.gd
     states/                   — idle, levitate, ice_ball, ice_rocks, ground_spikes, parabolic, death
@@ -155,11 +158,13 @@ Calcula la normal de la superficie impactada a partir de la dirección de viaje:
 
 3 fragmentos en arco de 90° centrado en la normal, bases -45°/0°/+45° con ±15° de jitter aleatorio.
 
-### Sistema de quemadura
-Dos impactos de fireball dentro de una ventana de **2.5s** activan la quemadura:
-- **Duración:** 4s
-- **Tick:** cada 0.8s → 5 HP de daño (total: 25 HP en 5 ticks)
-- Mientras está activa, aparece un indicador de llama sobre Devium
+### Sistema de quemadura (vía SpellInteractionEngine, ADR-0007)
+Devium extiende `BaseEnemy`, y todo el daño de hechizos pasa por `SpellInteractionEngine.process_hit()`:
+- **Fireball** (`element = &"fire"`) aplica el estado `burning` durante **4s** desde el primer impacto
+- **Tick:** cada 0.8s → 1 HP (5 ticks)
+- **Inferno:** otra fireball sobre un objetivo en llamas hace +3 de daño y reinicia la duración
+- Mientras `burning` está activo, aparece un indicador de llama sobre Devium
+- Las interacciones (Steam Burst, Cryoblast, Extinguish, Amplify, Inferno) son datos en `INTERACTION_REGISTRY`
 
 ### Muerte
 - `die()` emite `died` + `GameManager.boss_defeated` → oculta barra de boss, desaparece barrera

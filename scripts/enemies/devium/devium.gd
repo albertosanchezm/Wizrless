@@ -1,37 +1,22 @@
-extends CharacterBody2D
+extends BaseEnemy
 class_name Devium
-
-signal died
 
 const MAX_HEALTH := 200
 const PHASE2_THRESHOLD := 0.6
 
-const BURN_WINDOW := 2.5
-const BURN_DURATION := 4.0
-const BURN_TICK := 0.8
-const BURN_DAMAGE := 1
-const FIREBALL_DAMAGE := 10
 const INTRO_DIALOGUE_TEXT := "~ start\nDevium: Hola \"amigo\"\n=> END"
 
 const BURN_INDICATOR_SCENE := preload("res://scenes/effects/burn_indicator.tscn")
 const DIALOGUE_MANAGER_SCRIPT := preload("res://addons/dialogue_manager/dialogue_manager.gd")
 
-var health: int = MAX_HEALTH
 var is_phase2: bool:
 	get: return health <= MAX_HEALTH * PHASE2_THRESHOLD
 
 var _phase2_triggered := false
-var _fire_marked := false
-var _mark_timer := 0.0
-var _burning := false
-var _burn_timer := 0.0
-var _burn_tick_timer := 0.0
 var _burn_indicator: Node2D = null
 var _intro_started := false
 var _combat_started := false
 var _dialogue_manager: Node = null
-
-var player: CharacterBody2D = null
 
 @onready var phase2_waves: Node2D = $Phase2Waves
 @onready var anim: AnimationPlayer = $AnimationPlayer
@@ -42,10 +27,11 @@ var _hsm: LimboHSM
 
 
 func _ready() -> void:
+	max_health = MAX_HEALTH
+	super._ready()
 	add_to_group(&"boss")
-	player = get_tree().get_first_node_in_group(&"player")
 	hitbox.collision_mask |= 32
-	hitbox.area_entered.connect(_on_hitbox_area_entered)
+	hitbox.area_entered.connect(receive_player_hit)
 	_setup_hsm()
 
 
@@ -94,44 +80,35 @@ func _make_state(script_path: String, state_name: String) -> LimboState:
 func _physics_process(delta: float) -> void:
 	_hsm.update(delta)
 	move_and_slide()
-	_update_burn(delta)
 
 
-func take_damage(amount: int, color: Color = Color.WHITE) -> void:
+func take_damage(amount: int, element: StringName = &"", color_override: Color = Color(0, 0, 0, 0)) -> void:
 	if _hsm.get_active_state().name == "DeathState":
 		return
-	health = max(0, health - amount)
-	DamageNumber.spawn(get_level(), amount, global_position + Vector2(randf_range(-12.0, 12.0), -40.0), color)
+	super.take_damage(amount, element, color_override)
+
+
+func _on_damaged(_final_damage: int) -> void:
 	GameManager.boss_health_changed.emit(health, MAX_HEALTH)
-	if is_phase2 and not _phase2_triggered:
+	if is_phase2 and not _phase2_triggered and health > 0:
 		_phase2_triggered = true
 		_hsm.dispatch(&"phase2_start")
 	elif health == 0:
 		_hsm.dispatch(&"die")
 
 
-func _on_hitbox_area_entered(area: Area2D) -> void:
-	if area.is_in_group(&"player_hitbox"):
-		take_damage(10)
-	elif area.is_in_group(&"player_projectile"):
-		take_damage(FIREBALL_DAMAGE)
-		on_fire_hit()
-		area.queue_free()
+func _get_damage_parent() -> Node:
+	return get_level()
 
 
-func on_fire_hit() -> void:
-	if _burning:
-		_burn_timer = BURN_DURATION
-		return
-	if _fire_marked:
-		_fire_marked = false
-		_burning = true
-		_burn_timer = BURN_DURATION
-		_burn_tick_timer = BURN_TICK
+func _on_status_applied(status: StringName, _duration: float) -> void:
+	if status == &"burning":
 		_show_burn_indicator()
-	else:
-		_fire_marked = true
-		_mark_timer = BURN_WINDOW
+
+
+func _on_status_expired(status: StringName) -> void:
+	if status == &"burning":
+		_hide_burn_indicator()
 
 
 func _show_burn_indicator() -> void:
@@ -148,28 +125,9 @@ func _hide_burn_indicator() -> void:
 		_burn_indicator = null
 
 
-func _update_burn(delta: float) -> void:
-	if _fire_marked:
-		_mark_timer -= delta
-		if _mark_timer <= 0.0:
-			_fire_marked = false
-
-	if not _burning:
-		return
-
-	_burn_timer -= delta
-	if _burn_timer <= 0.0:
-		_burning = false
-		_hide_burn_indicator()
-		return
-
-	_burn_tick_timer -= delta
-	if _burn_tick_timer <= 0.0:
-		_burn_tick_timer = BURN_TICK
-		take_damage(BURN_DAMAGE, Color(1.0, 0.55, 0.1, 1.0))
-
-
 func die() -> void:
+	burn_timer.stop()
+	_hide_burn_indicator()
 	hide_phase2_aura()
 	died.emit()
 	GameManager.boss_defeated.emit()
