@@ -28,6 +28,7 @@ var _hurt_t := 0.0
 var _bar_shown := false
 var _shell_tex: Texture2D
 var _shell_pivot := Vector2.ZERO
+var ash: AshDissolve
 
 
 func setup(ar: Node, frames: SpriteFrames, foot_offset: Vector2, pos: Vector2, shell_tex: Texture2D,
@@ -44,7 +45,7 @@ func setup(ar: Node, frames: SpriteFrames, foot_offset: Vector2, pos: Vector2, s
 func _ready() -> void:
 	hp = max_hp
 	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://shaders/hit_flash.gdshader")
+	_mat.shader = load("res://shaders/entity.gdshader")
 	sprite.material = _mat
 	add_child(sprite)
 	sprite.play("idle_" + facing)
@@ -85,6 +86,9 @@ func _ready() -> void:
 	f.set_color(f.get_point_count() - 1, Color(1, 1, 1, 0))
 	frost_fx.color_ramp = f
 	add_child(frost_fx)
+	ash = AshDissolve.new()
+	add_child(ash)
+	ash.finished.connect(_vanish)
 	bar = _HealthBar.new()
 	bar.enemy = self
 	bar.position = Vector2(0, -238)
@@ -121,8 +125,8 @@ func _die() -> void:
 	sprite.play("death_" + facing)
 	frost_fx.emitting = false
 	var tw := create_tween()
-	tw.tween_interval(0.6)
-	tw.tween_property(bar, "modulate:a", 0.0, 0.4)
+	tw.tween_interval(0.4)
+	tw.tween_property(bar, "modulate:a", 0.0, 0.3)
 
 
 func _on_status_applied(data: StatusData, stacks: int) -> void:
@@ -151,16 +155,25 @@ func _on_root_started(data: StatusData) -> void:
 
 
 func _on_root_ended(data: StatusData) -> void:
+	# tambien al morir inmovilizado: la coraza estalla primero y despues el cuerpo se hace ceniza
 	shell.visible = false
 	sprite.speed_scale = 1.0
-	if not dead:
-		Vfx.shard_burst(arena.fx_parent(), position, 0.9, load("res://assets/vfx/crystal/crystal_shards.png"), 4,
-				data.tint, 22, Vector2.ZERO, 1.3)
+	Vfx.shard_burst(arena.fx_parent(), position, 0.9, load("res://assets/vfx/crystal/crystal_shards.png"), 4,
+			data.tint, 22, Vector2.ZERO, 1.3)
 
 
 func _on_anim_finished() -> void:
+	if dead and sprite.animation.begins_with("death"):
+		ash.start(_mat, arena.fx_parent(), position)
+		return
 	if not dead and sprite.animation.begins_with("hit"):
 		sprite.play("idle_" + facing)
+
+
+# ---------------------------------------------------------------- cenizas
+func _vanish() -> void:
+	arena.enemies.erase(self)
+	queue_free()
 
 
 # ---------------------------------------------------------------- persecucion

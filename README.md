@@ -22,10 +22,10 @@ Motor: **Godot 4.8** (`old/wizrless_2d` sigue en 4.6.2).
 project.godot            proyecto principal (Wizardless)
 scenes/main.tscn         escena de prueba: sala isométrica 12x12
 scripts/main.gd          monta la sala por código (TileMapLayer iso, Y-sort, cámara, personajes) y controla a Halbert
-scripts/combat/          combate: AttackData, StatusData + StatusEffects (estados genéricos), Projectile, Enemy, Vfx, Iso
+scripts/combat/          combate: AttackData, StatusData + StatusEffects (estados genéricos), Projectile, Enemy, AshDissolve, Vfx, Iso
 scripts/hud.gd           icono del ataque con su enfriamiento
 data/attacks/            ataques como datos (crystal_lance.tres); data/status/ estados (cristalizado.tres)
-shaders/hit_flash.gdshader  destello de impacto y tinte de estado (respeta la sombra horneada)
+shaders/entity.gdshader  destello, tinte de estado y disolucion en cenizas (respeta la sombra horneada)
 assets/
   characters/halbert/    hojas idle/walk/cast (8 dir x 8 fotogramas), halbert.tres, halbert_sheets.json
   characters/soldier/    hojas idle/walk/thrust, soldier.tres, soldier_sheets.json

@@ -53,7 +53,11 @@ var demo_script := [
 
 
 func _ready() -> void:
-	demo = "--demo" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	demo = "--demo" in args or "--demo-ash" in args
+	if "--demo-ash" in args:
+		# demo corta de muertes en cenizas: Halbert quieto, abate a los que llegan
+		demo_script = [["wait", 2.2], ["fire", 18], ["wait", 4.0]]
 	seed(7)
 	var props: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ENV + "iso_props.json"))
 	_build_floor(props)
@@ -93,7 +97,8 @@ func _ready() -> void:
 
 func _spawn_soldiers() -> void:
 	for e in enemies:
-		e.queue_free()
+		if is_instance_valid(e):
+			e.queue_free()
 	enemies.clear()
 	for g in SOLDIER_SPAWNS:
 		var e := Enemy.new()
