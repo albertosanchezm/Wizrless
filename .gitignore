@@ -1,3 +1,20 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Configuracion local de Claude Code (privada)
+.claude/settings.local.json
+
+# Fuentes 3D grandes del pipeline de arte (sin Git LFS): se regeneran con tools/artgen
+art/source/**/*.glb
+art/source/**/*.blend
+art/source/**/*.blend1
+*.blend1
+
+# Salidas temporales y caches
+art/capturas/frames/
+art/prototypes/iso_test/capturas/frames/
+art/prototypes/iso_test_dotgodot/
+__pycache__/
+*.TMP
+*~RF*.TMP

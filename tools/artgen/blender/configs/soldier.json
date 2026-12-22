@@ -1,0 +1,32 @@
+{
+  "_doc": "Centinela de la Orden (art/source/phase0/soldier_v1_pixal3d.glb). Lanza en la mano derecha (-X), sin reflejo. El cuerpo mide 1.8 de 2 (la lanza sobresale) y esta desplazado +0.06 en X.",
+  "mirror_x": false,
+  "faces": 40000,
+  "body_height": 1.8,
+  "offset": [0.06, 0.0, 0.0],
+  "joints": {
+    "arm.R": [-0.17, 0.0, 1.42],
+    "elbow.R": [-0.30, 0.02, 1.20],
+    "wrist.R": [-0.33, -0.05, 1.58],
+    "hand_tip.R": [-0.34, -0.09, 1.70],
+    "arm.L": [0.29, 0.0, 1.42],
+    "elbow.L": [0.33, 0.03, 1.20],
+    "wrist.L": [0.34, 0.02, 1.00],
+    "hand_tip.L": [0.35, 0.0, 0.88]
+  },
+  "limb_radius": {"upper_arm": 0.16, "forearm": 0.12, "hand": 0.10},
+  "skirt": {"enabled": true, "leg_share": 0.75},
+  "held": {
+    "parent": "hand.R",
+    "prop_bone": "prop.R",
+    "start": [-0.34, -0.09, 0.03],
+    "end": [-0.335, -0.10, 2.0],
+    "search_radius": 0.06,
+    "radius": 0.04,
+    "tip_from_z": 1.82,
+    "tip_radius": 0.08,
+    "grip_radius": 0.03,
+    "grip_half_len": 0.12,
+    "body_ratio": 0.7
+  }
+}

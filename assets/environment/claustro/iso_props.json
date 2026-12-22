@@ -1,0 +1,46 @@
+{
+  "elevation": 30.0,
+  "floor": {
+    "atlas": "floor_atlas.png",
+    "tile_size": [
+      256,
+      128
+    ],
+    "variants": 3,
+    "tile_units": 1.574,
+    "px_per_unit": 115.00593137468623
+  },
+  "wall_u": {
+    "file": "wall_u.png",
+    "size": [
+      167,
+      177
+    ],
+    "pivot": [
+      83.2,
+      137.1
+    ]
+  },
+  "wall_v": {
+    "file": "wall_v.png",
+    "size": [
+      167,
+      177
+    ],
+    "pivot": [
+      83.2,
+      137.1
+    ]
+  },
+  "brasero": {
+    "file": "res://assets/props/brasero.png",
+    "size": [
+      91,
+      86
+    ],
+    "pivot": [
+      45.5,
+      82.0
+    ]
+  }
+}
