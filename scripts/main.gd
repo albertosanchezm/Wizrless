@@ -1,77 +1,80 @@
 extends Node2D
-## Escena de prueba: sala isometrica 12x12 con Halbert (WASD / stick, Espacio = lanzar), 2 soldados y braseros.
-## Todo se monta por codigo. Demo grabable: `-- --demo` sigue un guion fijo y guarda art/capturas/captura.png.
-## Prueba de golpes (sin sistema de combate): un lanzamiento cerca de un soldado = hit; al tercero, death.
+## Prueba de combate en la sala isometrica: Halbert lanza la Lanza de cristal (rama Sal) contra soldados
+## que le persiguen. WASD / stick izq. = mover; clic izq. / gatillo der. = lanzar hacia el cursor (stick der.);
+## R = reaparecer soldados. Espacio queda libre (esquiva). Demo grabable: `-- --demo` sigue un guion fijo.
+## Ataques: data/attacks/*.tres (AttackData); estados: data/status/*.tres (StatusData) via StatusEffects.
 
 const ROOM := 12
 const PPU := 115.0              # px por unidad del mundo (igual que los sprites)
 const SPEED_UNITS := 3.0        # unidades/s (Halbert)
-const PATROL_UNITS := 2.2       # unidades/s (soldado patrullando)
 # velocidad a la que avanza el pie apoyado en el ciclo walk (medida en Blender, 8 fotogramas a 12 fps):
 # speed_scale = velocidad / zancada, para que los pies no patinen sobre el suelo
 const STRIDE := {"halbert": 3.16, "soldier": 3.33}
 const CAM_ZOOM := 0.6
-const HIT_RANGE_UNITS := 3.0    # alcance de la prueba de golpe
 const WALL_MARGIN := 0.38       # distancia minima a los muros, en tiles
 const CHARS := "res://assets/characters/"
 const ENV := "res://assets/environment/claustro/"
+const VFX := "res://assets/vfx/crystal/"
 const DIRS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
 const WALL_STRIP := 32           # ancho (px) de las tiras de muro para el Y-sort
+const SOLDIER_SPAWNS := [Vector2(2.0, 10.3), Vector2(10.4, 9.6), Vector2(10.2, 2.2), Vector2(1.8, 2.6)]
+const COLUMNS := [Vector2(4, 4), Vector2(8, 4), Vector2(4, 8), Vector2(8, 8)]
 
 var floor_layer: TileMapLayer
 var world: Node2D
 var halbert: AnimatedSprite2D
-var soldiers: Array = []          # [{node, mode: "idle"/"patrol", a, b, hits, dead, facing}]
+var enemies: Array = []           # Enemy
 var front_walls: Array = []       # tiras de muro que se aclaran cuando Halbert pasa por detras
 var obstacles: Array = []         # columnas (coordenadas de rejilla)
+var attack: AttackData = preload("res://data/attacks/crystal_lance.tres")
+var hud: CanvasLayer
+var soldier_frames: SpriteFrames
+var soldier_offset: Vector2
+var shell_tex: Texture2D
+var shell_pivot: Vector2
 var demo := false
-var demo_t := 0.0
 var demo_i := 0
 var demo_wait := 0.0
+var demo_shots := 0
 var frame := 0
 var casting := false
-var cast_hit_done := false
+var released := false
+var cooldown := 0.0
+var aim_dir := Vector2.RIGHT      # mundo, normalizada
 var facing := "se"
-var shadow_tex: GradientTexture2D
+var r_was_down := false
 
-# guion de la demo: ir a (u, v) en coordenadas de rejilla, esperar, lanzar mirando a un soldado
+# guion de la demo: ["wait", s] | ["goto", rejilla] | ["fire", n] (n lanzamientos al soldado vivo mas cercano)
 var demo_script := [
-	["wait", 0.8], ["goto", Vector2(10.9, 6.0)], ["goto", Vector2(10.9, 10.9)], ["goto", Vector2(6.0, 10.9)],
-	["goto", Vector2(4.7, 9.6)], ["wait", 0.3],
-	["cast", 0], ["wait", 0.5], ["cast", 0], ["wait", 0.5], ["cast", 0], ["wait", 1.4],
-	["goto", Vector2(6.5, 6.5)], ["wait", 1.0],
+	["wait", 1.5], ["fire", 3], ["wait", 0.9], ["fire", 1], ["goto", Vector2(6.0, 7.4)], ["fire", 4], ["wait", 0.3],
+	["goto", Vector2(7.2, 6.2)], ["fire", 8], ["wait", 1.0], ["respawn"], ["wait", 2.2],
+	["fire", 3], ["goto", Vector2(5.6, 5.4)], ["fire", 6], ["wait", 3.0],
 ]
 
 
 func _ready() -> void:
 	demo = "--demo" in OS.get_cmdline_user_args()
+	seed(7)
 	var props: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ENV + "iso_props.json"))
-	shadow_tex = _make_shadow_tex()
 	_build_floor(props)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
 	_build_cloister()
 	for c in [Vector2(1.5, 1.5), Vector2(10.5, 1.5)]:
-		var b := _add_prop(props, "brasero", _grid_to_screen(c))
-		_add_shadow(b, 62.0, Vector2(0, -6))
-	halbert = _make_char("halbert", _grid_to_screen(Vector2(6.5, 6.0)), 70.0)
+		_add_prop(props, "brasero", _grid_to_screen(c))
+	halbert = _make_char("halbert", _grid_to_screen(Vector2(6.5, 6.0)))
 	halbert.animation_finished.connect(_on_halbert_anim_finished)
 	halbert.frame_changed.connect(_on_halbert_frame)
-	var s1 := _make_char("soldier", _grid_to_screen(Vector2(3.5, 9.5)), 78.0)
-	var s2 := _make_char("soldier", _grid_to_screen(Vector2(9.5, 3.5)), 78.0)
-	soldiers = [
-		{"node": s1, "mode": "idle", "hits": 0, "dead": false, "facing": "ne"},
-		{"node": s2, "mode": "patrol", "a": _grid_to_screen(Vector2(9.5, 3.0)),
-			"b": _grid_to_screen(Vector2(9.5, 9.0)), "hits": 0, "dead": false, "facing": "se"},
-	]
-	for s in soldiers:
-		var n: AnimatedSprite2D = s["node"]
-		n.animation_finished.connect(_on_soldier_anim_finished.bind(s))
-	s1.play("idle_ne")
+	var smeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "soldier/soldier_sheets.json"))
+	soldier_frames = load(CHARS + "soldier/soldier.tres")
+	soldier_offset = Vector2(smeta["godot_offset"][0], smeta["godot_offset"][1])
+	var vmeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VFX + "vfx.json"))
+	shell_tex = load(VFX + "crystal_shell.png")
+	shell_pivot = Vector2(vmeta["shell"]["pivot"][0], vmeta["shell"]["pivot"][1])
+	_spawn_soldiers()
 	var cam := Camera2D.new()
 	cam.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
-	# no enseñar el vacio exterior mas alla de un margen alrededor de la sala
 	var c0 := _grid_to_screen(Vector2(0, ROOM))
 	var c1 := _grid_to_screen(Vector2(ROOM, 0))
 	cam.limit_left = int(c0.x - 300)
@@ -83,6 +86,54 @@ func _ready() -> void:
 	halbert.add_child(cam)
 	cam.position = Vector2(0, -90)
 	_add_mood()
+	hud = preload("res://scripts/hud.gd").new()
+	add_child(hud)
+	hud.set_attack(attack)
+
+
+func _spawn_soldiers() -> void:
+	for e in enemies:
+		e.queue_free()
+	enemies.clear()
+	for g in SOLDIER_SPAWNS:
+		var e := Enemy.new()
+		e.setup(self, soldier_frames, soldier_offset, _grid_to_screen(g), shell_tex, shell_pivot)
+		e.stride = STRIDE["soldier"]
+		world.add_child(e)
+		enemies.append(e)
+		e.aggro = 16.0  # sala pequena: todos acuden
+		if demo:
+			e.status.root_started.connect(func(_d): print("demo: inmovilizado en el fotograma ", frame))
+
+
+# ---------------------------------------------------------------- consultas del combate (arena)
+func target() -> Vector2:
+	return halbert.position
+
+
+func fx_parent() -> Node:
+	return world
+
+
+func can_walk(p: Vector2) -> bool:
+	return _in_room(p)
+
+
+func projectile_blocked(p: Vector2) -> bool:
+	var g := _screen_to_grid(p)
+	if g.x < 0.08 or g.y < 0.08 or g.x > ROOM - 0.08 or g.y > ROOM - 0.08:
+		return true
+	for o in obstacles:
+		if (g - o).length() < 0.22:
+			return true
+	return false
+
+
+func enemy_at(p: Vector2, radius_units: float) -> Node:
+	for e in enemies:
+		if not e.dead and Iso.dist_units(p, e.position) < radius_units + Enemy.RADIUS:
+			return e
+	return null
 
 
 # ---------------------------------------------------------------- rejilla
@@ -185,32 +236,8 @@ func _add_prop(props: Dictionary, name: String, pos: Vector2) -> Sprite2D:
 	return s
 
 
-func _make_shadow_tex() -> GradientTexture2D:
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0, 0, 0, 0.55))
-	grad.set_color(1, Color(0, 0, 0, 0))
-	grad.add_point(0.55, Color(0, 0, 0, 0.35))
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
-	return tex
-
-
-func _add_shadow(parent: Node2D, width_px: float, off := Vector2.ZERO) -> void:
-	# sombra de contacto: ovalo 2:1 bajo los pies, detras del sprite
-	var s := Sprite2D.new()
-	s.texture = shadow_tex
-	s.scale = Vector2(width_px / 128.0, width_px * 0.5 / 128.0)
-	s.position = off
-	s.show_behind_parent = true
-	parent.add_child(s)
-
-
-func _make_char(name: String, pos: Vector2, shadow_w: float) -> AnimatedSprite2D:
+func _make_char(name: String, pos: Vector2) -> AnimatedSprite2D:
+	# la sombra ya viene horneada en el sprite (shadow catcher)
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + name + "/" + name + "_sheets.json"))
 	var a := AnimatedSprite2D.new()
 	a.sprite_frames = load(CHARS + name + "/" + name + ".tres")
@@ -218,7 +245,6 @@ func _make_char(name: String, pos: Vector2, shadow_w: float) -> AnimatedSprite2D
 	a.position = pos
 	a.play("idle_se")
 	world.add_child(a)
-	a.set_meta("stride", STRIDE[name])  # la sombra ya viene horneada en el sprite (shadow catcher)
 	return a
 
 
@@ -246,7 +272,7 @@ func _add_mood() -> void:
 		add_child(l)
 
 
-# ---------------------------------------------------------------- logica
+# ---------------------------------------------------------------- Halbert
 func _dir_name(world_v: Vector2) -> String:
 	var k := int(round(atan2(world_v.y, world_v.x) / (PI / 4.0))) % 8
 	if k < 0:
@@ -254,11 +280,7 @@ func _dir_name(world_v: Vector2) -> String:
 	return DIRS[k]
 
 
-func _to_world(screen_v: Vector2) -> Vector2:
-	return Vector2(screen_v.x, screen_v.y * 2.0)
-
-
-func _input_vector(delta: float) -> Vector2:
+func _input_vector() -> Vector2:
 	var v := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
@@ -268,9 +290,49 @@ func _input_vector(delta: float) -> Vector2:
 	return v.limit_length(1.0)
 
 
+func _aim_point() -> Vector2:
+	## punto de suelo al que apunta el jugador: el cursor; si esta sobre un soldado, sus pies (apuntado suave)
+	var m := get_global_mouse_position()
+	for e in enemies:
+		if e.dead:
+			continue
+		var d: Vector2 = m - e.position
+		if absf(d.x) < 50.0 and d.y < 15.0 and d.y > -215.0:
+			return e.position
+	return m
+
+
+func _wanted_aim() -> Vector2:
+	## direccion (mundo) de disparo: stick derecho, o cursor
+	var rs := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if rs.length() > 0.35:
+		return rs.normalized()
+	var w := Iso.to_world(_aim_point() - halbert.position)
+	return w.normalized() if w.length() > 1.0 else aim_dir
+
+
+func _fire_pressed() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
+		or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 \
+		or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+
+
+func _nearest_enemy() -> Node:
+	var best: Node = null
+	var bd := INF
+	for e in enemies:
+		if e.dead:
+			continue
+		var d := Iso.dist_units(halbert.position, e.position)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
 func _demo_step(delta: float) -> Dictionary:
-	# devuelve {"move": Vector2 mundo, "cast": bool}
-	var out := {"move": Vector2.ZERO, "cast": false}
+	# devuelve {"move": Vector2 mundo, "fire": bool, "aim": Vector2 mundo}
+	var out := {"move": Vector2.ZERO, "fire": false, "aim": aim_dir}
 	if demo_i >= demo_script.size():
 		return out
 	var st: Array = demo_script[demo_i]
@@ -285,32 +347,56 @@ func _demo_step(delta: float) -> Dictionary:
 			if to.length() < 6.0:
 				demo_i += 1
 			else:
-				out["move"] = _to_world(to).normalized()
-		"cast":
-			if not casting:
-				var target: AnimatedSprite2D = soldiers[st[1]]["node"]
-				facing = _dir_name(_to_world(target.position - halbert.position))
-				out["cast"] = true
+				out["move"] = Iso.to_world(to).normalized()
+		"respawn":
+			_spawn_soldiers()
+			demo_i += 1
+		"fire":
+			var t := _nearest_enemy()
+			if t == null:
 				demo_i += 1
+			elif cooldown <= 0.0 and not casting:
+				out["fire"] = true
+				out["aim"] = Iso.to_world(t.position - halbert.position).normalized()
+				demo_shots += 1
+				if demo_shots >= st[1]:
+					demo_shots = 0
+					demo_i += 1
 	return out
 
 
 func _process(delta: float) -> void:
-	demo_t += delta
 	frame += 1
+	cooldown = maxf(cooldown - delta, 0.0)
+	hud.set_cooldown(cooldown / attack.cooldown)
+	var r_down := Input.is_physical_key_pressed(KEY_R)
+	if r_down and not r_was_down:
+		_spawn_soldiers()
+	r_was_down = r_down
 	var v: Vector2
-	var want_cast := false
+	var want_fire := false
+	var want_aim := aim_dir
 	if demo:
 		var d := _demo_step(delta)
 		v = d["move"]
-		want_cast = d["cast"]
+		want_fire = d["fire"]
+		want_aim = d["aim"]
 	else:
-		v = _input_vector(delta)
-		want_cast = Input.is_physical_key_pressed(KEY_SPACE)
-	if want_cast and not casting:
+		v = _input_vector()
+		want_fire = _fire_pressed()
+		want_aim = _wanted_aim()
+	if want_fire and cooldown <= 0.0 and not casting:
+		# Halbert se planta, se orienta (8 direcciones) y lanza; el proyectil sale en el fotograma de golpe
 		casting = true
-		cast_hit_done = false
+		released = false
+		cooldown = attack.cooldown
+		aim_dir = want_aim
+		facing = _dir_name(aim_dir)
+		halbert.speed_scale = 1.0
 		halbert.play("cast_" + facing)
+	# tras soltar el proyectil, moverse cancela el resto de la animacion (respuesta inmediata)
+	if casting and released and v.length() > 0.1:
+		casting = false
 	if not casting:
 		if v.length() > 0.1:
 			facing = _dir_name(v)
@@ -324,10 +410,7 @@ func _process(delta: float) -> void:
 			_play(halbert, "walk_" + facing)
 		else:
 			_play(halbert, "idle_" + facing)
-	_patrol(delta)
 	_fade_front_walls(delta)
-	if demo and frame == 440:
-		get_viewport().get_texture().get_image().save_png("res://art/capturas/captura.png")
 
 
 func _fade_front_walls(delta: float) -> void:
@@ -346,61 +429,27 @@ func _fade_front_walls(delta: float) -> void:
 
 
 func _on_halbert_frame() -> void:
-	# el golpe del lanzamiento sale en el fotograma 3 de cast
-	if not casting or cast_hit_done or not halbert.animation.begins_with("cast") or halbert.frame < 3:
+	if not casting or released or not halbert.animation.begins_with("cast") or halbert.frame < attack.release_frame:
 		return
-	cast_hit_done = true
-	for s in soldiers:
-		if s["dead"]:
-			continue
-		var n: AnimatedSprite2D = s["node"]
-		if _to_world(n.position - halbert.position).length() <= HIT_RANGE_UNITS * PPU:
-			s["hits"] += 1
-			s["facing"] = _dir_name(_to_world(halbert.position - n.position))
-			if s["hits"] >= 3:
-				s["dead"] = true
-				n.play("death_" + s["facing"])
-			else:
-				n.play("hit_" + s["facing"])
+	released = true
+	var p: Node2D
+	if attack.projectile_scene:
+		p = attack.projectile_scene.instantiate()
+	else:
+		p = Projectile.new()
+	var start := halbert.position + Iso.to_screen(aim_dir) * 0.45 * PPU
+	p.setup(attack, self, start, aim_dir)
+	world.add_child(p)
 
 
 func _on_halbert_anim_finished() -> void:
-	casting = false
-
-
-func _on_soldier_anim_finished(s: Dictionary) -> void:
-	var n: AnimatedSprite2D = s["node"]
-	if s["dead"]:
-		return  # se queda en el ultimo fotograma de death
-	if n.animation.begins_with("hit"):
-		n.play("idle_" + s["facing"])
-
-
-func _patrol(delta: float) -> void:
-	for s in soldiers:
-		var n: AnimatedSprite2D = s["node"]
-		if s["mode"] != "patrol" or s["dead"] or n.animation.begins_with("hit"):
-			continue
-		var target: Vector2 = s["b"]
-		var to := target - n.position
-		if to.length() < 4.0:
-			s["b"] = s["a"]
-			s["a"] = target
-			continue
-		var wv := _to_world(to).normalized()
-		var step := Vector2(wv.x, wv.y * 0.5) * PATROL_UNITS * PPU * delta
-		n.position += step if step.length() < to.length() else to
-		s["facing"] = _dir_name(wv)
-		_play(n, "walk_" + s["facing"])
+	if halbert.animation.begins_with("cast"):
+		casting = false
 
 
 func _play(a: AnimatedSprite2D, anim: String) -> void:
 	# andar: la animacion va a la velocidad real de desplazamiento (pies sin patinar)
-	if anim.begins_with("walk"):
-		var v := SPEED_UNITS if a == halbert else PATROL_UNITS
-		a.speed_scale = v / float(a.get_meta("stride", v))
-	else:
-		a.speed_scale = 1.0
+	a.speed_scale = SPEED_UNITS / STRIDE["halbert"] if anim.begins_with("walk") else 1.0
 	if a.animation != anim:
 		var f := a.frame
 		a.play(anim)

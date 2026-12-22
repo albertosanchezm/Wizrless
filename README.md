@@ -6,11 +6,12 @@ Sustituye al Wizrless 2D, que está archivado en `old/wizrless_2d/` (proyecto Go
 ## Arrancar
 
 - Doble clic en `jugar.bat` (juego) o `abrir_editor.bat` (editor). Usan `%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe`.
-- Controles de la escena de prueba: WASD o stick izquierdo (8 direcciones), Espacio para lanzar.
+- Controles de la prueba de combate: WASD / stick izquierdo = mover; clic izquierdo (o gatillo derecho) = Lanza de
+  cristal hacia el cursor (stick derecho); R = reaparecer soldados. Espacio queda libre (esquiva).
 - Demo grabable (recorrido fijo, Movie Maker):
 
 ```
-Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 460 -- --demo
+Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 630 -- --demo
 ```
 
 Motor: **Godot 4.8** (`old/wizrless_2d` sigue en 4.6.2).
@@ -20,12 +21,17 @@ Motor: **Godot 4.8** (`old/wizrless_2d` sigue en 4.6.2).
 ```
 project.godot            proyecto principal (Wizardless)
 scenes/main.tscn         escena de prueba: sala isométrica 12x12
-scripts/main.gd          monta la sala por código (TileMapLayer iso, Y-sort, cámara, personajes)
+scripts/main.gd          monta la sala por código (TileMapLayer iso, Y-sort, cámara, personajes) y controla a Halbert
+scripts/combat/          combate: AttackData, StatusData + StatusEffects (estados genéricos), Projectile, Enemy, Vfx, Iso
+scripts/hud.gd           icono del ataque con su enfriamiento
+data/attacks/            ataques como datos (crystal_lance.tres); data/status/ estados (cristalizado.tres)
+shaders/hit_flash.gdshader  destello de impacto y tinte de estado (respeta la sombra horneada)
 assets/
   characters/halbert/    hojas idle/walk/cast (8 dir x 8 fotogramas), halbert.tres, halbert_sheets.json
   characters/soldier/    hojas idle/walk/thrust, soldier.tres, soldier_sheets.json
-  environment/claustro/  losas (rombo 256x128, 3 variantes + atlas), muros bajos u/v, iso_props.json
+  environment/claustro/  losas (atlas de rombos 256x128), muros por lado y columna (cloister_kit.py), cloister.json
   props/                 brasero.png
+  vfx/crystal/           lanza, esquirlas, coraza e icono de cristal (tools/artgen/blender/vfx_crystal.py)
 art/        (ignorado por Godot) fuentes: .glb/.blend, concepts y pruebas de fase 0, capturas, prototipo iso_test
 tools/      (ignorado por Godot) pipeline de arte (tools/artgen) y el generador 2D antiguo (tools/comfyui)
 docs/engine-reference/   notas de API de Godot 4.4-4.6 (falta 4.7-4.8)
@@ -34,6 +40,15 @@ old/        (ignorado por Godot) Wizrless 2D completo: proyecto, escenas, script
 
 `AnimatedSprite2D.offset` de cada personaje está en `godot_offset` de su `*_sheets.json` (pies en el origen del nodo).
 Escala común: 115 px por unidad del mundo; Halbert mide ~230 px.
+
+## Añadir un ataque
+
+1. Crear `data/attacks/<id>.tres` (AttackData): daño, enfriamiento, velocidad, alcance, altura, estado que aplica,
+   texturas de proyectil/esquirlas e icono. Sin escena propia usa el proyectil recto genérico; para otro
+   comportamiento (arco, área, rayo) se asigna `projectile_scene` con un nodo que tenga `setup(attack, arena, pos, dir)`.
+2. Si aplica un estado nuevo, crear `data/status/<id>.tres` (StatusData): acumulaciones, duración, ralentización por
+   acumulación, inmovilización al máximo, tinte. `StatusEffects` lo gestiona en cualquier entidad.
+3. Asignarlo en `main.gd` (`attack`); el HUD toma el icono.
 
 ## Pipeline de arte (tools/artgen)
 
