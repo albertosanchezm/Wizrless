@@ -174,7 +174,7 @@ func push(world_vec_units: Vector2) -> void:
 	var to := position
 	var step := Iso.to_screen(world_vec_units) / 8.0 * Iso.PPU
 	for i in 8:
-		if arena.can_walk(to + step):
+		if arena.can_walk(to + step, data.flying):
 			to += step
 	_push_t = 0.25
 	var tw := create_tween()
@@ -377,7 +377,7 @@ func _release_attack() -> void:
 			var to := position
 			var step := (_atk_point - position) / 10.0
 			for i in 10:
-				if arena.can_walk(to + step):
+				if arena.can_walk(to + step, data.flying):
 					to += step
 				else:
 					break

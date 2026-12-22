@@ -1,11 +1,12 @@
 extends Node2D
-## Prueba de alquimia (hito M2) en la sala isometrica. Tres armas, cada una de una rama con un ataque basico y
-## uno potente (data/weapons, data/attacks); estados (data/status) y reacciones por tabla (data/reactions).
+## Prueba de combate (hito M3): el Refectorio. Halbert con vida contra los cuatro tipos de enemigo de la Orden
+## (novicio, acolito de Sal, familiar, centinela; data/enemies) en tres oleadas. Todos los ataques son magicos
+## y avisan antes (linea, circulo o brillo): sin esquiva, se evitan moviendose. Armas y reacciones del M2.
 ## Teclas 1/2/3 equipan Sal / Aurum / Azufre (max. 2; la tercera sustituye a la mas antigua).
 ## 1 arma (100 %): clic izq. basico, clic der. potente. 2 armas (60 % cada una): clic izq./der. basicos de
 ## arma 1/2, Q/E potentes. Mando: RT/LT basicos, RB/LB potentes. WASD / stick izq. mover; apuntar con el
-## cursor (stick der.). R reaparece enemigos, Tab abre el grimorio. Espacio queda libre (esquiva).
-## Demos grabables: `-- --demo-alchemy` (alquimia), `-- --demo` (lanza), `-- --demo-ash` (cenizas).
+## cursor (stick der.). R reinicia el encuentro, Tab abre el grimorio. Espacio queda libre (esquiva).
+## Demo grabable: `-- --demo-refectorio` (piloto automatico, scripts/combat/demo_bot.gd).
 
 const ROOM := 12
 const PPU := 115.0              # px por unidad del mundo (igual que los sprites)
@@ -26,16 +27,29 @@ const WEAPONS := {
 	&"aurum": preload("res://data/weapons/solar_lens.tres"),
 	&"azufre": preload("res://data/weapons/father_ember.tres"),
 }
-const CRYSTAL := preload("res://data/status/cristalizado.tres")
-# enemigos: [rol, rejilla]
-const SPAWNS := [
-	[&"soldier", Vector2(2.0, 10.3)], [&"soldier", Vector2(10.4, 9.6)], [&"acolyte", Vector2(10.2, 2.2)],
-	[&"sentinel", Vector2(1.8, 2.6)], [&"soldier", Vector2(6.2, 10.8)],
+const ENEMY_TYPES := {
+	&"novice": preload("res://data/enemies/novice.tres"),
+	&"acolyte_sal": preload("res://data/enemies/acolyte_sal.tres"),
+	&"familiar": preload("res://data/enemies/familiar.tres"),
+	&"sentinel": preload("res://data/enemies/sentinel.tres"),
+}
+# Refectorio: oleadas [[tipo, cantidad], ...]
+const WAVES := [
+	[[&"novice", 3]],
+	[[&"acolyte_sal", 2], [&"familiar", 4]],
+	[[&"sentinel", 1], [&"novice", 2], [&"familiar", 3]],
 ]
+const START := Vector2(6.5, 6.0)
+# mesas largas del refectorio (rectangulos en la rejilla: se rodean al andar; los hechizos pasan por encima)
+const TABLES := [Rect2(3.0, 2.3, 6.0, 0.62), Rect2(3.0, 9.1, 6.0, 0.62)]
 
 var floor_layer: TileMapLayer
 var world: Node2D
 var halbert: AnimatedSprite2D
+var hero: Hero
+var ground_fx: Node2D             # avisos en el suelo, bajo los personajes
+var encounter: Encounter
+var bot: DemoBot
 var cam: Camera2D
 var enemies: Array = []           # Enemy
 var barriers: Array = []          # FrostWall
@@ -45,14 +59,11 @@ var combat: Combat
 var hud: CanvasLayer
 var equipped: Array = []          # [StringName] ramas equipadas, por orden de equipado
 var cooldowns := {}               # id de ataque -> s restantes
-var soldier_frames: SpriteFrames
-var soldier_offset: Vector2
+var _frames := {}                 # sprite_id -> [SpriteFrames, offset de los pies]
 var shell_tex: Texture2D
 var shell_pivot: Vector2
 var demo := false
-var demo_i := 0
-var demo_wait := 0.0
-var demo_shots := 0
+var _dead_t := 0.0
 var frame := 0
 var casting := false
 var released := false
@@ -64,70 +75,44 @@ var _keys_prev := {}
 var _shake := 0.0
 var _mode_time := {}              # modo de armas -> s
 
-# guion de demo: ["wait", s] | ["goto", rejilla] | ["equip", [ramas]] | ["use", "b1"/"p1"/"b2"/"p2", objetivo, n]
-# | ["respawn"] | ["grimoire", 1/0]; objetivo: nearest, crystal, acolyte, sentinel, cluster
-var demo_script := [
-	["wait", 1.0], ["fire", 3], ["wait", 0.9], ["fire", 1], ["goto", Vector2(6.0, 7.4)], ["fire", 4], ["wait", 0.3],
-	["goto", Vector2(7.2, 6.2)], ["fire", 8], ["wait", 1.0], ["respawn"], ["wait", 2.2],
-	["fire", 3], ["goto", Vector2(5.6, 5.4)], ["fire", 6], ["wait", 3.0],
-]
-var demo_alchemy := [
-	["equip", [&"sal"]], ["wait", 1.6],
-	["use", "b1", "nearest", 2], ["use", "p1", "cluster", 1], ["wait", 1.4],
-	["equip", [&"sal", &"azufre"]], ["wait", 0.5],
-	["use", "b1", "nearest", 2], ["use", "b2", "crystal", 1], ["wait", 1.2],
-	["use", "p2", "cluster", 1], ["wait", 1.6],
-	["equip", [&"azufre", &"aurum"]], ["wait", 0.6],
-	["use", "b2", "acolyte", 1], ["wait", 1.0], ["use", "b2", "acolyte", 1], ["wait", 0.8],
-	["use", "b2", "sentinel", 1], ["wait", 0.2], ["use", "b1", "sentinel", 1], ["wait", 1.2],
-	["use", "b1", "sentinel", 2], ["wait", 0.8],
-	["respawn"], ["equip", [&"aurum"]], ["wait", 2.6],
-	["use", "b1", "nearest", 3], ["use", "p1", "cluster", 1], ["wait", 1.0], ["use", "b1", "nearest", 3],
-	["equip", [&"azufre"]], ["wait", 0.4], ["use", "p1", "cluster", 1], ["wait", 0.6], ["use", "b1", "nearest", 6],
-	["wait", 0.6], ["equip", [&"aurum", &"azufre"]], ["wait", 0.5],
-	["use", "b1", "sentinel", 1], ["wait", 0.2], ["use", "b2", "sentinel", 1], ["wait", 0.9], ["use", "b2", "sentinel", 3],
-	["use", "b1", "acolyte", 2], ["use", "b2", "acolyte", 3],
-	["wait", 0.8], ["grimoire", 1], ["wait", 2.8], ["grimoire", 0], ["wait", 0.4],
-]
-
-
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	demo = "--demo" in args or "--demo-ash" in args or "--demo-alchemy" in args
-	if "--demo-ash" in args:
-		# demo corta de muertes en cenizas: Halbert quieto, abate a los que llegan
-		demo_script = [["wait", 2.2], ["fire", 18], ["wait", 4.0]]
-	if "--demo-alchemy" in args:
-		demo_script = demo_alchemy
-	seed(7)
+	demo = "--demo-refectorio" in args
+	seed(11)
+	for a in args:
+		if a.begins_with("--seed="):
+			seed(int(a.get_slice("=", 1)))
 	var props: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ENV + "iso_props.json"))
 	_build_floor(props)
+	ground_fx = Node2D.new()
+	add_child(ground_fx)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
 	_build_cloister()
 	for c in [Vector2(1.5, 1.5), Vector2(10.5, 1.5)]:
-		_add_prop(props, "brasero", _grid_to_screen(c))
-	halbert = _make_char("halbert", _grid_to_screen(Vector2(6.5, 6.0)))
+		_add_prop(props, "brasero", grid_to_screen(c))
+	_build_tables(props)
+	halbert = _make_char("halbert", grid_to_screen(START))
 	halbert.animation_finished.connect(_on_halbert_anim_finished)
 	halbert.frame_changed.connect(_on_halbert_frame)
-	var smeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "soldier/soldier_sheets.json"))
-	soldier_frames = load(CHARS + "soldier/soldier.tres")
-	soldier_offset = Vector2(smeta["godot_offset"][0], smeta["godot_offset"][1])
 	var vmeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VFX + "vfx.json"))
 	shell_tex = load(VFX + "crystal_shell.png")
 	shell_pivot = Vector2(vmeta["shell"]["pivot"][0], vmeta["shell"]["pivot"][1])
 	combat = Combat.new()
 	combat.arena = self
 	add_child(combat)
+	hero = Hero.new()
+	halbert.add_child(hero)
+	hero.setup(self, halbert, shell_tex, shell_pivot)
 	cam = Camera2D.new()
 	cam.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
-	var c0 := _grid_to_screen(Vector2(0, ROOM))
-	var c1 := _grid_to_screen(Vector2(ROOM, 0))
+	var c0 := grid_to_screen(Vector2(0, ROOM))
+	var c1 := grid_to_screen(Vector2(ROOM, 0))
 	cam.limit_left = int(c0.x - 300)
 	cam.limit_right = int(c1.x + 300)
 	cam.limit_top = -520
-	cam.limit_bottom = int(_grid_to_screen(Vector2(ROOM, ROOM)).y + 260)
+	cam.limit_bottom = int(grid_to_screen(Vector2(ROOM, ROOM)).y + 260)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 6.0
 	halbert.add_child(cam)
@@ -137,30 +122,86 @@ func _ready() -> void:
 	hud.main = self
 	add_child(hud)
 	combat.reaction_triggered.connect(_on_reaction)
-	_spawn_enemies()
-	_set_equipped([&"sal"])
+	hero.damaged.connect(func(_a, _b): hud.set_health(hero.hp, hero.max_hp))
+	hero.statuses_changed.connect(func(): hud.set_player_status(hero.status.active()))
+	hero.died.connect(_on_hero_died)
+	encounter = Encounter.new()
+	encounter.arena = self
+	add_child(encounter)
+	encounter.wave_started.connect(func(i, n):
+		hud.show_banner("Oleada %d de %d" % [i + 1, n], Color(0.95, 0.85, 0.65))
+		hud.set_wave("Refectorio · oleada %d / %d" % [i + 1, n]))
+	encounter.cleared.connect(func():
+		if demo:
+			print("demo: refectorio despejado en %.1f s, vida %d" % [frame / 30.0, int(hero.hp)])
+		hud.show_banner("Refectorio despejado", Color(0.8, 0.95, 0.85))
+		hud.set_wave("Refectorio · despejado"))
+	if demo:
+		bot = DemoBot.new(self)
+	_set_equipped([&"sal", &"azufre"])
+	_restart()
 
 
-func _spawn_enemies() -> void:
+func _restart() -> void:
+	## sala reiniciada: sin enemigos ni hechizos, Halbert en el punto de inicio con toda la vida
 	for e in enemies:
 		if is_instance_valid(e):
 			e.queue_free()
 	enemies.clear()
-	for sp in SPAWNS:
-		var e := Enemy.new()
-		e.role = sp[0]
-		e.setup(self, soldier_frames, soldier_offset, _grid_to_screen(sp[1]), shell_tex, shell_pivot)
-		e.stride = STRIDE["soldier"]
-		match e.role:
-			&"acolyte":
-				e.acolyte_status = CRYSTAL
-				e.max_hp = 50.0
-				e.speed = 1.3
-			&"sentinel":
-				e.max_hp = 60.0
-				e.speed = 1.1
-		world.add_child(e)
-		enemies.append(e)
+	for b in barriers:
+		if is_instance_valid(b):
+			b.queue_free()
+	barriers.clear()
+	for c in world.get_children():
+		if c is Projectile or c is EmberMine:
+			c.queue_free()
+	for c in ground_fx.get_children():
+		c.queue_free()
+	halbert.position = grid_to_screen(START)
+	hero.reset()
+	casting = false
+	facing = "se"
+	halbert.speed_scale = 1.0
+	halbert.play("idle_se")
+	hud.set_health(hero.hp, hero.max_hp)
+	hud.set_player_status([])
+	hud.show_death(false)
+	encounter.start(WAVES)
+
+
+func near_table(p: Vector2, margin_tiles: float) -> bool:
+	var g := screen_to_grid(p)
+	for t: Rect2 in TABLES:
+		if t.grow(margin_tiles).has_point(g):
+			return true
+	return false
+
+
+func spawn_enemy(id: StringName, pos: Vector2, alerted := true) -> Enemy:
+	var d: EnemyData = ENEMY_TYPES[id]
+	var fr: Array = _frames_for(d.sprite_id)
+	var e := Enemy.new()
+	e.setup(self, d, fr[0], fr[1], pos, shell_tex, shell_pivot)
+	world.add_child(e)
+	enemies.append(e)
+	if alerted:
+		e.ai.alert()  # emboscada: los de las oleadas ya saben donde esta Halbert
+	return e
+
+
+func _frames_for(sprite_id: String) -> Array:
+	if not _frames.has(sprite_id):
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + sprite_id + "/" + sprite_id + "_sheets.json"))
+		_frames[sprite_id] = [load(CHARS + sprite_id + "/" + sprite_id + ".tres"),
+				Vector2(meta["godot_offset"][0], meta["godot_offset"][1])]
+	return _frames[sprite_id]
+
+
+func _on_hero_died() -> void:
+	casting = false
+	_dead_t = 2.0
+	hud.show_death(true)
+	shake(8.0)
 
 
 # ---------------------------------------------------------------- consultas del combate (arena)
@@ -172,8 +213,9 @@ func fx_parent() -> Node:
 	return world
 
 
-func can_walk(p: Vector2) -> bool:
-	if not _in_room(p):
+func can_walk(p: Vector2, flying := false) -> bool:
+	## los que vuelan pasan por encima de las mesas (no de columnas ni muros)
+	if not _in_room(p, flying):
 		return false
 	for b in barriers:
 		if b.blocks(p):
@@ -182,7 +224,7 @@ func can_walk(p: Vector2) -> bool:
 
 
 func projectile_blocked(p: Vector2) -> bool:
-	var g := _screen_to_grid(p)
+	var g := screen_to_grid(p)
 	if g.x < 0.08 or g.y < 0.08 or g.x > ROOM - 0.08 or g.y > ROOM - 0.08:
 		return true
 	for o in obstacles:
@@ -193,9 +235,29 @@ func projectile_blocked(p: Vector2) -> bool:
 
 func enemy_at(p: Vector2, radius_units: float) -> Node:
 	for e in enemies:
-		if not e.dead and Iso.dist_units(p, e.position) < radius_units + Enemy.RADIUS:
+		if not e.dead and Iso.dist_units(p, e.position) < radius_units + e.data.radius:
 			return e
 	return null
+
+
+func barrier_at(p: Vector2) -> bool:
+	for b in barriers:
+		if b.blocks(p):
+			return true
+	return false
+
+
+func player_alive() -> bool:
+	return not hero.dead
+
+
+func player_hit_at(p: Vector2, radius_units: float) -> bool:
+	return not hero.dead and Iso.dist_units(p, halbert.position) < radius_units + 0.3
+
+
+func hurt_player(attack: EnemyAttackData, source: Node, dir: Vector2) -> void:
+	if hero.take_hit(attack, source, dir) and (hero.hurt > 0.0 or hero.dead or hero.rooted()):
+		casting = false  # un golpe fuerte interrumpe el lanzamiento
 
 
 func power_factor() -> float:
@@ -215,23 +277,28 @@ func shake(amount: float) -> void:
 
 
 # ---------------------------------------------------------------- rejilla
-func _grid_to_screen(g: Vector2) -> Vector2:
+func grid_to_screen(g: Vector2) -> Vector2:
 	# (u, v) en tiles; la casilla (0,0) ocupa u,v en [0,1) (TILE_LAYOUT_DIAMOND_DOWN, rombo 256x128)
 	return Vector2(128.0 + (g.x - g.y) * 128.0, (g.x + g.y) * 64.0)
 
 
-func _screen_to_grid(p: Vector2) -> Vector2:
+func screen_to_grid(p: Vector2) -> Vector2:
 	var dx := (p.x - 128.0) / 128.0
 	var dy := p.y / 64.0
 	return Vector2((dy + dx) * 0.5, (dy - dx) * 0.5)
 
 
-func _in_room(p: Vector2) -> bool:
-	var g := _screen_to_grid(p)
+func _in_room(p: Vector2, over_tables := false) -> bool:
+	var g := screen_to_grid(p)
 	if not (g.x > WALL_MARGIN and g.y > WALL_MARGIN and g.x < ROOM - WALL_MARGIN and g.y < ROOM - WALL_MARGIN):
 		return false
 	for o in obstacles:
 		if (g - o).length() < 0.4:
+			return false
+	if over_tables:
+		return true
+	for t: Rect2 in TABLES:
+		if t.grow(0.22).has_point(g):
 			return false
 	return true
 
@@ -268,8 +335,8 @@ func _build_cloister() -> void:
 		var d: Dictionary = kit["sides"][side]
 		var tex: Texture2D = load(ENV + d["file"])
 		var piv := Vector2(d["pivot"][0], d["pivot"][1])
-		var a := _grid_to_screen(Vector2(d["start"][0], d["start"][1]))
-		var b := _grid_to_screen(Vector2(d["end"][0], d["end"][1]))
+		var a := grid_to_screen(Vector2(d["start"][0], d["start"][1]))
+		var b := grid_to_screen(Vector2(d["end"][0], d["end"][1]))
 		var top_left := a - piv
 		var w := int(tex.get_width())
 		var x := 0
@@ -297,9 +364,56 @@ func _build_cloister() -> void:
 		c.texture = ctex
 		c.centered = false
 		c.offset = -Vector2(col["pivot"][0], col["pivot"][1])
-		c.position = _grid_to_screen(g)
+		c.position = grid_to_screen(g)
 		world.add_child(c)
 		obstacles.append(g)
+
+
+func _build_tables(_props: Dictionary) -> void:
+	## mesas largas del refectorio: render de Blender (refectory_table.png, tools/artgen/blender/refectory_kit.py)
+	## partido en tiras con su punto de orden, como los muros; si aun no existe, un bloque provisional
+	var path := ENV + "refectory.json"
+	if FileAccess.file_exists(path):
+		var kit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var tex: Texture2D = load(ENV + kit["table"]["file"])
+		var piv := Vector2(kit["table"]["pivot"][0], kit["table"]["pivot"][1])
+		for r: Rect2 in TABLES:
+			# el pivote es el centro del tablero en el suelo; se ordena por tiras a lo largo de la mesa
+			var center := grid_to_screen(r.get_center())
+			var a := grid_to_screen(Vector2(r.position.x, r.get_center().y))
+			var b := grid_to_screen(Vector2(r.end.x, r.get_center().y))
+			var top_left := center - piv
+			var w := int(tex.get_width())
+			var x := 0
+			while x < w:
+				var sw := mini(WALL_STRIP, w - x)
+				var cx := top_left.x + x + sw * 0.5
+				var t := clampf((cx - a.x) / (b.x - a.x), 0.0, 1.0)
+				var s := Sprite2D.new()
+				s.texture = tex
+				s.centered = false
+				s.region_enabled = true
+				s.region_rect = Rect2(x, 0, sw, tex.get_height())
+				s.position = Vector2(cx, lerpf(a.y, b.y, t) + 30.0)
+				s.offset = top_left + Vector2(x, 0) - s.position
+				world.add_child(s)
+				x += sw
+		return
+	for r: Rect2 in TABLES:
+		var poly := Polygon2D.new()
+		var g0 := r.position
+		var pts := PackedVector2Array([grid_to_screen(g0), grid_to_screen(Vector2(r.end.x, g0.y)),
+				grid_to_screen(r.end), grid_to_screen(Vector2(g0.x, r.end.y))])
+		for i in pts.size():
+			pts[i] += Iso.height(0.75)
+		poly.polygon = pts
+		poly.color = Color(0.35, 0.24, 0.16)
+		poly.position = Vector2.ZERO
+		var holder := Node2D.new()
+		holder.position = grid_to_screen(r.get_center())
+		poly.position = -holder.position
+		holder.add_child(poly)
+		world.add_child(holder)
 
 
 func _add_prop(props: Dictionary, name: String, pos: Vector2) -> Sprite2D:
@@ -346,11 +460,10 @@ func _add_mood() -> void:
 		l.color = Color(1.0, 0.62, 0.45)
 		l.energy = 0.4
 		l.texture_scale = 1.6
-		l.position = _grid_to_screen(c) + Vector2(0, -40)
+		l.position = grid_to_screen(c) + Vector2(0, -40)
 		add_child(l)
 
 
-# ---------------------------------------------------------------- Halbert (fin construccion)
 # ---------------------------------------------------------------- armas
 func _set_equipped(list: Array) -> void:
 	equipped = list.duplicate()
@@ -445,82 +558,6 @@ func _mouse_aim_point() -> Vector2:
 	return m
 
 
-func _pick_target(kind: String) -> Enemy:
-	var best: Enemy = null
-	var bd := INF
-	for e in enemies:
-		if e.dead:
-			continue
-		var ok := true
-		match kind:
-			"crystal":
-				ok = e.status.has(&"cristalizado") and e.role != &"acolyte"
-			"acolyte":
-				ok = e.role == &"acolyte"
-			"sentinel":
-				ok = e.role == &"sentinel"
-		if not ok:
-			continue
-		var d := Iso.dist_units(halbert.position, e.position)
-		if kind == "cluster":
-			var n := 0
-			for o in enemies:
-				if not o.dead and Iso.dist_units(e.position, o.position) < 2.5:
-					n += 1
-			d -= n * 3.0
-		if d < bd:
-			bd = d
-			best = e
-	if best == null and kind == "crystal":
-		return _pick_target("nearest")
-	return best
-
-
-func _demo_step(delta: float) -> Dictionary:
-	# devuelve {"move": Vector2 mundo, "slot": String, "aim": Vector2 pantalla}
-	var out := {"move": Vector2.ZERO, "slot": "", "aim": aim_point}
-	if demo_i >= demo_script.size():
-		return out
-	var st: Array = demo_script[demo_i]
-	match st[0]:
-		"wait":
-			demo_wait += delta
-			if demo_wait >= st[1]:
-				demo_wait = 0.0
-				demo_i += 1
-		"goto":
-			var to := _grid_to_screen(st[1]) - halbert.position
-			if to.length() < 6.0:
-				demo_i += 1
-			else:
-				out["move"] = Iso.to_world(to).normalized()
-		"equip":
-			_set_equipped(st[1])
-			demo_i += 1
-		"respawn":
-			_spawn_enemies()
-			demo_i += 1
-		"grimoire":
-			hud.toggle_grimoire(combat.reactions, combat.grimoire, st[1])
-			demo_i += 1
-		"fire", "use":
-			var slot: String = "b1" if st[0] == "fire" else st[1]
-			var t := _pick_target("nearest" if st[0] == "fire" else st[2])
-			var n: int = st[1] if st[0] == "fire" else st[3]
-			var a := _slot_attack(slot)
-			if t == null or a == null:
-				demo_i += 1
-				demo_shots = 0
-			elif cooldowns.get(a.id, 0.0) <= 0.0 and not casting:
-				out["slot"] = slot
-				out["aim"] = t.position
-				demo_shots += 1
-				if demo_shots >= n:
-					demo_shots = 0
-					demo_i += 1
-	return out
-
-
 func _process(delta: float) -> void:
 	frame += 1
 	for k in cooldowns.keys():
@@ -531,7 +568,7 @@ func _process(delta: float) -> void:
 		var m := weapons_mode()
 		_mode_time[m] = _mode_time.get(m, 0.0) + delta
 	if _pressed(KEY_R):
-		_spawn_enemies()
+		_restart()
 	if _pressed(KEY_TAB):
 		hud.toggle_grimoire(combat.reactions, combat.grimoire)
 	if _pressed(KEY_1):
@@ -540,10 +577,18 @@ func _process(delta: float) -> void:
 		_toggle_weapon(&"aurum")
 	if _pressed(KEY_3):
 		_toggle_weapon(&"azufre")
+	_fade_front_walls(delta)
+	_update_shake(delta)
+	if hero.dead:
+		# Halbert ha caido: a los 2 s reaparece en el inicio con la sala reiniciada (aun no hay altares)
+		_dead_t -= delta
+		if _dead_t <= 0.0:
+			_restart()
+		return
 	var v: Vector2
 	var slot := ""
 	if demo:
-		var d := _demo_step(delta)
+		var d := bot.think(delta)
 		v = d["move"]
 		slot = d["slot"]
 		aim_point = d["aim"]
@@ -555,6 +600,8 @@ func _process(delta: float) -> void:
 			aim_point = halbert.position + Iso.to_screen(rs.normalized()) * 4.0 * PPU
 		else:
 			aim_point = _mouse_aim_point()
+	if hero.rooted() or hero.hurt > 0.0:
+		return  # encerrado en cristal o encajando un golpe fuerte
 	var a := _slot_attack(slot) if slot != "" else null
 	if a != null and cooldowns.get(a.id, 0.0) <= 0.0 and not casting:
 		# Halbert se planta, se orienta (8 direcciones) y lanza; el ataque sale en su fotograma de golpe
@@ -566,7 +613,7 @@ func _process(delta: float) -> void:
 		if w.length() > 1.0:
 			aim_dir = w.normalized()
 		facing = _dir_name(aim_dir)
-		halbert.speed_scale = a.cast_speed
+		halbert.speed_scale = a.cast_speed * (0.6 + 0.4 * hero.speed_multiplier())
 		halbert.play("cast_" + facing)
 	# tras soltar, moverse cancela el resto de la animacion (respuesta inmediata)
 	if casting and released and v.length() > 0.1:
@@ -574,18 +621,20 @@ func _process(delta: float) -> void:
 	if not casting:
 		if v.length() > 0.1:
 			facing = _dir_name(v)
-			var step := Vector2(v.x, v.y * 0.5) * SPEED_UNITS * PPU * delta
+			var sp := SPEED_UNITS * hero.speed_multiplier()
+			var step := Vector2(v.x, v.y * 0.5) * sp * PPU * delta
 			if _in_room(halbert.position + step):
 				halbert.position += step
 			elif _in_room(halbert.position + Vector2(step.x, 0)):
 				halbert.position.x += step.x
 			elif _in_room(halbert.position + Vector2(0, step.y)):
 				halbert.position.y += step.y
-			_play(halbert, "walk_" + facing)
+			_play(halbert, "walk_" + facing, sp)
 		else:
 			_play(halbert, "idle_" + facing)
-	_fade_front_walls(delta)
-	# temblor de camara
+
+
+func _update_shake(delta: float) -> void:
 	if _shake > 0.0:
 		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
 		_shake = maxf(_shake - delta * 40.0, 0.0)
@@ -651,7 +700,7 @@ func _release_attack(a: AttackData) -> void:
 				if e.dead:
 					continue
 				var d := Iso.to_world(e.position - halbert.position) / PPU
-				if d.length() <= a.reach + Enemy.RADIUS and rad_to_deg(absf(aim_dir.angle_to(d))) <= a.cone_angle * 0.5 + 8.0:
+				if d.length() <= a.reach + e.data.radius and rad_to_deg(absf(aim_dir.angle_to(d))) <= a.cone_angle * 0.5 + 8.0:
 					combat.hit(e, a, halbert.position)
 		&"wall":
 			var fw := FrostWall.new()
@@ -703,12 +752,14 @@ func _on_reaction(r: ReactionData, chain: int) -> void:
 func _on_halbert_anim_finished() -> void:
 	if halbert.animation.begins_with("cast"):
 		casting = false
+	elif halbert.animation.begins_with("hit") and not hero.dead:
+		halbert.play("idle_" + facing)
 
 
-func _play(a: AnimatedSprite2D, anim: String) -> void:
+func _play(a: AnimatedSprite2D, anim: String, move_speed := SPEED_UNITS) -> void:
 	# andar: la animacion va a la velocidad real de desplazamiento (pies sin patinar)
 	if anim.begins_with("walk"):
-		a.speed_scale = SPEED_UNITS / STRIDE["halbert"]
+		a.speed_scale = move_speed / STRIDE["halbert"]
 	elif not anim.begins_with("cast"):
 		a.speed_scale = 1.0
 	if a.animation != anim:
@@ -720,4 +771,10 @@ func _play(a: AnimatedSprite2D, anim: String) -> void:
 
 func _exit_tree() -> void:
 	if demo:
-		print("demo: alma ", combat.soul, " tiempo por modo ", _mode_time, " estadisticas ", combat.stats)
+		for e in enemies:
+			if not e.dead:
+				print("demo: queda ", e.role, " en ", screen_to_grid(e.position), " estado ", e.ai.state, " alerta ", e.ai.alerted,
+						" vida ", e.hp)
+		print("demo: halbert en ", screen_to_grid(halbert.position))
+		print("demo: oleada ", encounter.index + 1, " vida ", hero.hp, " muertes ", combat.deaths, " recibido ",
+				combat.taken, " tiempo por modo ", _mode_time, " estadisticas ", combat.stats)

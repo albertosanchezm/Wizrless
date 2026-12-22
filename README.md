@@ -6,15 +6,19 @@ Sustituye al Wizrless 2D, que está archivado en `old/wizrless_2d/` (proyecto Go
 ## Arrancar
 
 - Doble clic en `jugar.bat` (juego) o `abrir_editor.bat` (editor). Usan `%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe`.
-- Controles de la prueba de alquimia: WASD / stick izquierdo = mover; apuntar con el cursor (stick derecho).
+- Prueba de combate (Refectorio): tres oleadas de la Orden (novicios; acólitos de Sal + familiares; centinela +
+  novicios + familiares). Halbert tiene 100 de vida; todos los ataques enemigos avisan antes (línea o círculo en
+  el suelo, brillo) y se evitan moviéndose. Al caer, reaparece a los 2 s con la sala reiniciada.
+- Controles: WASD / stick izquierdo = mover; apuntar con el cursor (stick derecho).
   Teclas 1/2/3 equipan Sal / Áurum / Azufre (máx. 2; la tercera sustituye a la más antigua).
   1 arma (100 %): clic izq. = básico, clic der. = potente. 2 armas (60 % cada una): clic izq./der. = básicos de
-  arma 1/2, Q/E = potentes. Mando: RT/LT básicos, RB/LB potentes. R = reaparecer enemigos, Tab = grimorio.
-  Espacio queda libre (esquiva). Registro de golpes: `%APPDATA%\Godot\app_userdata\Wizardless\combat_log.csv`.
-- Demo grabable (recorrido fijo, Movie Maker):
+  arma 1/2, Q/E = potentes. Mando: RT/LT básicos, RB/LB potentes. R = reiniciar el encuentro, Tab = grimorio.
+  Espacio queda libre (esquiva). Registro: `%APPDATA%\Godot\app_userdata\Wizardless\combat_log.csv` (golpes dados
+  y recibidos —objetivo `halbert`, columna reacción = `de_<enemigo>`—, muertes y oleadas).
+- Demo grabable (piloto automático que juega las tres oleadas con dos armas, Movie Maker):
 
 ```
-Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 1060 -- --demo-alchemy
+Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 1800 -- --demo-refectorio
 ```
 
 Motor: **Godot 4.8** (`old/wizrless_2d` sigue en 4.6.2).
@@ -26,15 +30,22 @@ project.godot            proyecto principal (Wizardless)
 scenes/main.tscn         escena de prueba: sala isométrica 12x12
 scripts/main.gd          monta la sala por código (TileMapLayer iso, Y-sort, cámara, personajes) y controla a Halbert
 scripts/combat/          combate: WeaponData, AttackData, StatusData + StatusEffects, ReactionData + Combat (tabla de
-                         reacciones, Alma, grimorio, registro), Projectile, FrostWall, EmberMine, Enemy, AshDissolve, Vfx, Iso
-scripts/hud.gd           armas equipadas (iconos, teclas, enfriamientos), Alma, rótulo de reacción, grimorio
+                         reacciones, Alma, grimorio, registro), Projectile, FrostWall, EmberMine, AshDissolve, Vfx, Iso;
+                         enemigos: EnemyData + EnemyAttackData (datos), EnemyAI (IA común), Enemy, Telegraph (avisos);
+                         Hero (vida de Halbert), Encounter (oleadas), DemoBot (piloto de la demo)
+scripts/hud.gd           vida y estados de Halbert, oleada, armas equipadas (iconos, teclas, enfriamientos), Alma,
+                         rótulos de reacción y de oleada, pantalla de muerte, grimorio
 data/weapons/            armas (rama + básico + potente); data/attacks/ ataques; data/status/ estados;
 data/reactions/          reacciones (estado previo + rama del golpe -> efecto)
+data/enemies/            tipos de enemigo (EnemyData); data/enemy_attacks/ sus ataques con aviso (EnemyAttackData)
 shaders/entity.gdshader  destello, tinte de estado y disolucion en cenizas (respeta la sombra horneada)
 assets/
   characters/halbert/    hojas idle/walk/cast (8 dir x 8 fotogramas), halbert.tres, halbert_sheets.json
-  characters/soldier/    hojas idle/walk/thrust, soldier.tres, soldier_sheets.json
-  environment/claustro/  losas (atlas de rombos 256x128), muros por lado y columna (cloister_kit.py), cloister.json
+  characters/soldier/    hojas idle/walk/thrust/hit/death (centinela), soldier.tres, soldier_sheets.json
+  characters/novice/     novicio y acolyte/ acólito de Sal: modelo de Halbert con túnica propia (render_iso.py --recolor)
+  characters/familiar/   familiar de la Orden, lechuza de cristal y luz (tools/artgen/blender/familiar.py)
+  environment/claustro/  losas (atlas de rombos 256x128), muros por lado y columna (cloister_kit.py), cloister.json,
+                         mesa larga del refectorio (refectory_kit.py), refectory.json
   props/                 brasero.png
   vfx/crystal/           lanza, esquirlas, coraza e icono de cristal (tools/artgen/blender/vfx_crystal.py)
   ui/icons/              iconos de ataque del HUD (tools/artgen/icons_combat.py)
@@ -57,6 +68,10 @@ Escala común: 115 px por unidad del mundo; Halbert mide ~230 px.
 4. Reacción: `data/reactions/<id>.tres` (ReactionData): estado previo + rama del golpe → efecto (prism, powder,
    calcination), multiplicador, radio, empuje, cadena, rompe escudos, Alma, colores, descripción del grimorio.
    El orden importa: la pareja inversa no reacciona. Un efecto nuevo se añade en `Combat._react`.
+5. Enemigo: `data/enemies/<id>.tres` (EnemyData: sprite, vida, velocidad, banda de distancia, ataque, escudo,
+   estado permanente, huida, frases) y su ataque `data/enemy_attacks/<id>.tres` (EnemyAttackData: `kind`
+   projectile / wave / burst, aviso en s y forma line / circle / glow, daño, alcance, estado, golpe fuerte). Se
+   registra en `ENEMY_TYPES` de main.gd y se usa en `WAVES`. La conducta (EnemyAI) es común a todos.
 
 ## Pipeline de arte (tools/artgen)
 

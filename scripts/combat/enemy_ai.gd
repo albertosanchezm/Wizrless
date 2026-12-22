@@ -149,11 +149,11 @@ func steer(want: Vector2) -> Vector2:
 	var probe := 0.55
 	if _side_t > 0.0:
 		var c := dir.rotated(_side)
-		if arena.can_walk(enemy.position + Iso.to_screen(c) * probe * Iso.PPU):
+		if arena.can_walk(enemy.position + Iso.to_screen(c) * probe * Iso.PPU, data.flying):
 			return c * mag
 	for ang in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1]:
 		var cand := dir.rotated(ang)
-		if arena.can_walk(enemy.position + Iso.to_screen(cand) * probe * Iso.PPU):
+		if arena.can_walk(enemy.position + Iso.to_screen(cand) * probe * Iso.PPU, data.flying):
 			if ang != 0.0:
 				_side = ang
 				_side_t = 0.6
