@@ -37,7 +37,8 @@ def args_parse():
     p.add_argument("--out-dir", required=True)
     p.add_argument("--tile-w", type=int, default=256)
     p.add_argument("--tile-units", type=float, default=1.574)
-    p.add_argument("--variants", type=int, default=3)
+    p.add_argument("--period", type=int, default=6, help="el suelo se repite cada P x P tiles (atlas P x P)")
+    p.add_argument("--tex-res", type=int, default=3072)
     p.add_argument("--walls", action="store_true")
     p.add_argument("--wall-height", type=float, default=0.85)
     p.add_argument("--prop", action="append", default=[], help="ruta.glb:nombre:altura_unidades[:tilt]")
@@ -53,15 +54,17 @@ def args_parse():
 
 # ---------------------------------------------------------------- textura de losas (numpy)
 def value_noise(rng, n, cells):
-    g = rng.random((cells + 1, cells + 1))
+    """Ruido de valor PERIODICO (la textura se repite sin costura cada n pixeles)."""
+    g = rng.random((cells, cells))
     t = np.linspace(0, cells, n, endpoint=False)
-    i = t.astype(int)
-    f = t - i
+    i = t.astype(int) % cells
+    j = (i + 1) % cells
+    f = t - np.floor(t)
     f = f * f * (3 - 2 * f)
     a = g[i][:, i]
-    b = g[i][:, i + 1]
-    c = g[i + 1][:, i]
-    d = g[i + 1][:, i + 1]
+    b = g[i][:, j]
+    c = g[j][:, i]
+    d = g[j][:, j]
     fx, fy = f[None, :], f[:, None]
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 
@@ -128,6 +131,65 @@ def stone_texture(seed, n=1024, grout=0.022, bevel=0.03):
     dirt = (height < 0.15)[..., None]
     col = np.where(dirt, col * (0.75 + 0.3 * fine[..., None]), col)
     return np.clip(col, 0, 1), np.clip(height, 0, 1)
+
+
+def flagstones_periodic(seed, period, n, grout=0.016, bevel=0.035):
+    """Losas en hiladas irregulares (anchos y altos aleatorios) sobre un cuadrado de `period` x `period` tiles,
+    periodico en ambos ejes: las juntas NO coinciden con los bordes del tile. Medidas en unidades de tile."""
+    rng = np.random.default_rng(seed)
+    P = period
+    rows, y = [], 0.0
+    while y < P - 0.3:
+        h = rng.uniform(0.24, 0.44)
+        rows.append([y, min(y + h, P)])
+        y += h
+    rows[-1][1] = P
+    coord = (np.arange(n, dtype=np.float32) + 0.5) / n * P
+    X = np.broadcast_to(coord[None, :], (n, n))
+    Y = np.broadcast_to(coord[:, None], (n, n))
+    d = np.zeros((n, n), np.float32)
+    sid = np.zeros((n, n), np.int32)
+    k = 0
+    for (y0, y1) in rows:
+        ws, tot = [], 0.0
+        while tot < P - 0.2:
+            w = rng.uniform(0.28, 0.66)
+            ws.append(w)
+            tot += w
+        ws = np.array(ws) * (P / sum(ws))
+        bounds = np.concatenate([[0], np.cumsum(ws)])
+        off = rng.uniform(0, P)
+        r0, r1 = int(y0 / P * n), int(y1 / P * n)
+        xs = (X[r0:r1] - off) % P
+        idx = np.clip(np.searchsorted(bounds, xs, side="right") - 1, 0, len(ws) - 1)
+        dx = np.minimum(xs - bounds[idx], bounds[idx + 1] - xs)
+        dy = np.minimum(Y[r0:r1] - y0, y1 - Y[r0:r1])
+        d[r0:r1] = np.minimum(dx, dy)
+        sid[r0:r1] = idx + k
+        k += len(ws)
+    big = fbm(rng, n, (3 * P, 6 * P, 12 * P))
+    fine = fbm(rng, n, (24 * P, 48 * P, 96 * P))
+    stain = fbm(rng, n, (2 * P, 4 * P))
+    d = d + (big - 0.5) * 0.02  # bordes algo irregulares
+    h = np.clip((d - grout / 2) / bevel, 0, 1) ** 0.6
+    tone = rng.uniform(0.85, 1.1, k)[sid]
+    warm = rng.uniform(-0.015, 0.015, k)[sid]
+    base = np.array([0.30, 0.285, 0.265], np.float32)
+    col = base[None, None, :] * tone[..., None]
+    col[..., 0] += warm
+    col[..., 2] -= warm
+    col = col * (0.8 + 0.3 * big[..., None]) * (0.9 + 0.2 * fine[..., None])
+    # manchas de humedad / desgaste
+    st = np.clip((stain - 0.58) * 3.0, 0, 1)
+    col = col * (1 - 0.35 * st[..., None])
+    # junta: fina y del tono de la piedra, solo algo mas oscura
+    grout_m = (d < grout / 2)[..., None]
+    col = np.where(grout_m, col * 0.6, col * (0.92 + 0.08 * h[..., None]))
+    # desconchones
+    chips = (fine > 0.78) & (h > 0.5)
+    col[chips] *= 0.82
+    h = np.where(chips, h * 0.7, h)
+    return np.clip(col, 0, 1).astype(np.float32), np.clip(h, 0, 1).astype(np.float32)
 
 
 def np_to_image(name, arr):
@@ -239,27 +301,66 @@ def grid_axes():
 
 
 def make_floor(args, scene, out, meta):
-    a = args.tile_units
-    w = args.tile_w
-    tiles = []
-    for i in range(args.variants):
-        clear_objects()
-        col, h = stone_texture(args.seed + i)
-        mat = stone_material(f"floor{i}", np_to_image(f"fc{i}", col), np_to_image(f"fh{i}", h))
-        bpy.ops.mesh.primitive_plane_add(size=a, location=(0, 0, 0), rotation=(0, 0, math.radians(45)))
-        pl = bpy.context.active_object
-        pl.data.materials.append(mat)
-        aim_camera(scene, (0, 0, 0), a * math.sqrt(2), w * SS, w * SS // 2, args.elev)
-        px = render_px(scene, os.path.join(out, f"_floor{i}.png"))
-        im = resize(px, w, w // 2)
-        path = os.path.join(out, f"floor_v{i + 1}.png")
-        render_iso.save_rgba(im, path)
-        os.remove(os.path.join(out, f"_floor{i}.png"))
-        tiles.append(im)
-        print("tile", path)
-    render_iso.save_rgba(np.concatenate(tiles, axis=1), os.path.join(out, "floor_atlas.png"))
-    meta["floor"] = {"atlas": "floor_atlas.png", "tile_size": [w, w // 2], "variants": args.variants,
-                     "tile_units": a, "px_per_unit": w / (a * math.sqrt(2))}
+    """Renderiza un bloque de period x period tiles con losas continuas y lo corta en rombos 256x128.
+    Atlas de period x period: la casilla (x, y) del TileMapLayer usa el tile (x % P, y % P) y todo encaja."""
+    a, w, P = args.tile_units, args.tile_w, args.period
+    clear_objects()
+    col, h = flagstones_periodic(args.seed, P, args.tex_res)
+    mat = stone_material("floor", np_to_image("fc", col), np_to_image("fh", h), bump=0.6)
+    bpy.ops.mesh.primitive_plane_add(size=a * P, location=(0, 0, 0), rotation=(0, 0, math.radians(45)))
+    pl = bpy.context.active_object
+    pl.data.materials.append(mat)
+    W = P * w
+    aim_camera(scene, (0, 0, 0), a * P * math.sqrt(2), W * SS, W * SS // 2, args.elev)
+    px = render_px(scene, os.path.join(out, "_floor.png"))
+    os.remove(os.path.join(out, "_floor.png"))
+    big = resize(px, W, W // 2)
+    th = w // 2
+    # mascara de rombo inflada 1 px (los vecinos se solapan con el mismo contenido: sin rendijas)
+    yy, xx = np.mgrid[0:th, 0:w].astype(np.float32) + 0.5
+    mask = (np.abs(xx - w / 2) / (w / 2) + np.abs(yy - th / 2) / (th / 2)) <= 1.0 + 2.0 / th
+    atlas = np.zeros((P * th, P * w, 4), np.float32)
+    # orientacion: decidir que esquina del render es el tile (0,0) probando ambos ejes de pantalla
+    for i in range(P):
+        for j in range(P):
+            tx = W // 2 + (i - j) * (w // 2) - w // 2
+            ty = (i + j) * (th // 2)
+            tile = np.zeros((th, w, 4), np.float32)
+            src = big[max(ty, 0):ty + th, max(tx, 0):tx + w]
+            tile[:src.shape[0], :src.shape[1]] = src
+            tile[..., 3] = np.where(mask, 1.0, 0.0)
+            # dentro del rombo inflado puede faltar contenido en el borde exterior del bloque: envolver
+            atlas[j * th:(j + 1) * th, i * w:(i + 1) * w] = tile
+    # los tiles del borde del bloque no tienen el vecino dentro del render: completar con el lado opuesto
+    atlas = _wrap_fill(big, atlas, P, w, th, mask)
+    render_iso.save_rgba(atlas, os.path.join(out, "floor_atlas.png"))
+    render_iso.save_rgba(big, os.path.join(out, "_floor_block.png"))
+    meta["floor"] = {"atlas": "floor_atlas.png", "tile_size": [w, th], "period": P, "atlas_grid": [P, P],
+                     "tile_units": a, "px_per_unit": w / (a * math.sqrt(2)),
+                     "usage": "set_cell(Vector2i(x, y), 0, Vector2i(x % P, y % P)) con TILE_LAYOUT_DIAMOND_DOWN"}
+    print("suelo", P, "x", P, "tiles")
+
+
+def _wrap_fill(big, atlas, P, w, th, mask):
+    """Rellena cada tile leyendo el bloque como un toro: pixel a pixel, coordenadas de rejilla modulo P."""
+    H, W = big.shape[:2]
+    yy, xx = np.mgrid[0:th, 0:w].astype(np.float32) + 0.5
+    for i in range(P):
+        for j in range(P):
+            X = W / 2 + (i - j) * (w / 2) - w / 2 + xx
+            Y = (i + j) * (th / 2) + yy
+            # pantalla -> rejilla (u, v) en tiles, envolver, -> pantalla
+            u = (X - W / 2) / w + Y / th
+            v = Y / th - (X - W / 2) / w
+            u, v = u % P, v % P
+            Xs = W / 2 + (u - v) * (w / 2)
+            Ys = (u + v) * (th / 2)
+            xi = np.clip(Xs.astype(int), 0, W - 1)
+            yi = np.clip(Ys.astype(int), 0, H - 1)
+            t = big[yi, xi].copy()
+            t[..., 3] = np.where(mask, 1.0, 0.0)
+            atlas[j * th:(j + 1) * th, i * w:(i + 1) * w] = t
+    return atlas
 
 
 def resize(px, w, h):
@@ -314,6 +415,24 @@ def make_walls(args, scene, out, meta):
             bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
             o.select_set(False)
         render_prop(args, scene, out, axis_name, meta, extent=a * 1.25)
+    # pilar de esquina: une dos muros en cualquier angulo (esquina interior o exterior)
+    clear_objects()
+    ph = args.wall_height + 0.3
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, ph / 2), rotation=(0, 0, math.radians(45)))
+    body = bpy.context.active_object
+    body.scale = (0.44, 0.44, ph)
+    body.data.materials.append(brick_material("pillar"))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, ph + 0.06), rotation=(0, 0, math.radians(45)))
+    cap = bpy.context.active_object
+    cap.scale = (0.54, 0.54, 0.12)
+    col, h = stone_texture(args.seed + 51, n=512)
+    cap.data.materials.append(stone_material("pcap", np_to_image("pc", col), np_to_image("ph", h), 0.3))
+    for o in (body, cap):
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        o.select_set(False)
+    render_prop(args, scene, out, "pillar", meta, extent=1.6)
 
 
 def make_prop(args, scene, out, spec, meta):

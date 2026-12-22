@@ -6,9 +6,14 @@
       256,
       128
     ],
-    "variants": 3,
+    "period": 6,
+    "atlas_grid": [
+      6,
+      6
+    ],
     "tile_units": 1.574,
-    "px_per_unit": 115.00593137468623
+    "px_per_unit": 115.00593137468623,
+    "usage": "set_cell(Vector2i(x, y), 0, Vector2i(x % P, y % P)) con TILE_LAYOUT_DIAMOND_DOWN"
   },
   "wall_u": {
     "file": "wall_u.png",
@@ -32,15 +37,26 @@
       137.1
     ]
   },
+  "pillar": {
+    "file": "pillar.png",
+    "size": [
+      92,
+      159
+    ],
+    "pivot": [
+      46.0,
+      139.8
+    ]
+  },
   "brasero": {
     "file": "res://assets/props/brasero.png",
     "size": [
-      91,
-      86
+      98,
+      93
     ],
     "pivot": [
-      45.5,
-      82.0
+      48.8,
+      89.0
     ]
   }
 }
