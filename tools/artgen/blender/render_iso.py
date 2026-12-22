@@ -49,6 +49,8 @@ def parse_args():
     p.add_argument("--glow", type=float, default=2.5,
                    help="emision suave en zonas cian saturadas de la textura (cristal); 0 = sin emision")
     p.add_argument("--dirs", type=int, default=8)
+    p.add_argument("--recolor", default=None, choices=[None, "novice", "acolyte"],
+                   help="tunica de otro miembro de la Orden sobre el mismo modelo (ver RECOLOR)")
     p.add_argument("--height", type=int, default=256)
     p.add_argument("--elev", type=float, default=30.0)
     p.add_argument("--yaw-offset", type=float, default=0.0)
@@ -242,6 +244,77 @@ def add_glow(strength, hue=0.52, hue_width=0.07, sat_min=0.5):
     return n_done
 
 
+# tunicas de otros miembros de la Orden a partir de un modelo existente: los tonos oscuros y no muy saturados
+# (tela, pelo) pasan a una rampa nueva por luminosidad; piel, madera y el cristal (claros o saturados) quedan
+RECOLOR = {
+    "novice": {"dark": (0.09, 0.055, 0.03), "light": (0.5, 0.36, 0.2), "gain": 2.6, "sat": 0.28},
+    "acolyte": {"dark": (0.2, 0.24, 0.3), "light": (0.82, 0.88, 0.94), "gain": 2.4, "sat": 0.28},
+}
+
+
+def add_recolor(preset):
+    if not preset:
+        return 0
+    cfg = RECOLOR[preset]
+    n_done = 0
+    for mat in bpy.data.materials:
+        if not mat.use_nodes:
+            continue
+        nt = mat.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if not bsdf or not bsdf.inputs["Base Color"].is_linked:
+            continue
+        src = bsdf.inputs["Base Color"].links[0].from_socket
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        sep.mode = "HSV"
+        nt.links.new(src, sep.inputs[0])
+        # mascara: oscuro (V < ~0.5) y no muy saturado (S < ~0.6); piel: tono anaranjado fuera
+        mv = nt.nodes.new("ShaderNodeMapRange")
+        mv.inputs["From Min"].default_value = 0.55
+        mv.inputs["From Max"].default_value = 0.42
+        nt.links.new(sep.outputs[2], mv.inputs["Value"])
+        ms = nt.nodes.new("ShaderNodeMapRange")
+        ms.inputs["From Min"].default_value = 0.7
+        ms.inputs["From Max"].default_value = 0.55
+        nt.links.new(sep.outputs[1], ms.inputs["Value"])
+        hd = nt.nodes.new("ShaderNodeMath")
+        hd.operation = "ABSOLUTE"
+        hs = nt.nodes.new("ShaderNodeMath")
+        hs.operation = "SUBTRACT"
+        hs.inputs[1].default_value = 0.07
+        nt.links.new(sep.outputs[0], hs.inputs[0])
+        nt.links.new(hs.outputs[0], hd.inputs[0])
+        mh = nt.nodes.new("ShaderNodeMapRange")  # 0 en tonos de piel (H ~ 0.07), 1 en el resto
+        mh.inputs["From Min"].default_value = 0.05
+        mh.inputs["From Max"].default_value = 0.1
+        nt.links.new(hd.outputs[0], mh.inputs["Value"])
+        m1 = nt.nodes.new("ShaderNodeMath")
+        m1.operation = "MULTIPLY"
+        nt.links.new(mv.outputs[0], m1.inputs[0])
+        nt.links.new(ms.outputs[0], m1.inputs[1])
+        mk = nt.nodes.new("ShaderNodeMath")
+        mk.operation = "MULTIPLY"
+        nt.links.new(m1.outputs[0], mk.inputs[0])
+        nt.links.new(mh.outputs[0], mk.inputs[1])
+        gain = nt.nodes.new("ShaderNodeMath")
+        gain.operation = "MULTIPLY"
+        gain.use_clamp = True
+        gain.inputs[1].default_value = cfg["gain"]
+        nt.links.new(sep.outputs[2], gain.inputs[0])
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        ramp.color_ramp.elements[0].color = cfg["dark"] + (1,)
+        ramp.color_ramp.elements[1].color = cfg["light"] + (1,)
+        nt.links.new(gain.outputs[0], ramp.inputs["Fac"])
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        nt.links.new(mk.outputs[0], mix.inputs["Factor"])
+        nt.links.new(src, mix.inputs["A"])
+        nt.links.new(ramp.outputs["Color"], mix.inputs["B"])
+        nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
+        n_done += 1
+    return n_done
+
+
 DIR_NAMES = ["s", "sw", "w", "nw", "n", "ne", "e", "se"]   # indice = giro de 45 en sentido horario
 SHEET_ROWS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"]  # orden de filas en las hojas
 
@@ -307,6 +380,7 @@ def anim_mode(args):
     args.res = args.res or 512
     scene = setup_scene(args)
     print(f"emision en {add_glow(args.glow)} material(es)")
+    print(f"tunica recoloreada en {add_recolor(args.recolor)} material(es)")
     if args.shadow_catcher:
         add_shadow_catcher(scene)
     scene.frame_start, scene.frame_end = 1, max(nf.values())

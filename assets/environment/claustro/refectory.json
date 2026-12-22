@@ -1,0 +1,15 @@
+{
+  "table": {
+    "file": "refectory_table.png",
+    "size": [
+      962,
+      534
+    ],
+    "pivot": [
+      472.8,
+      285.6
+    ],
+    "tiles": 6.0,
+    "width_tiles": 1.21
+  }
+}
