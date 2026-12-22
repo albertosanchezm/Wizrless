@@ -56,6 +56,9 @@ def parse_args():
                    help="giro corrector en X (grados) si el modelo sale inclinado (p.ej. de una imagen cenital)")
     p.add_argument("--res", type=int, default=None, help="resolucion de render cuadrada antes de recortar")
     p.add_argument("--engine", choices=["eevee", "cycles"], default="eevee")
+    p.add_argument("--ortho", type=float, default=3.2, help="ancho visible en unidades (agrandar si la sombra o la muerte se cortan)")
+    p.add_argument("--shadow-catcher", action="store_true",
+                   help="(cycles) plano en z=0 que recoge la sombra y la oclusion de contacto dentro del sprite")
     p.add_argument("--samples", type=int, default=64)
     p.add_argument("--frames-dir", default=None)
     return p.parse_args(argv)
@@ -152,7 +155,7 @@ def setup_scene(args):
     target = Vector((0, 0, 1.0))
     cam.location = target + Vector((0, -math.cos(el) * dist, math.sin(el) * dist))
     cam.rotation_euler = (math.pi / 2 - el, 0, 0)
-    cam_data.ortho_scale = 3.2
+    cam_data.ortho_scale = getattr(args, "ortho", 3.2)
     cam_data.clip_end = 100
     scene.camera = cam
 
@@ -160,15 +163,31 @@ def setup_scene(args):
     key = bpy.data.objects.new("key", bpy.data.lights.new("key", "SUN"))
     key.data.energy = 3.5
     key.data.angle = math.radians(8)
-    key.rotation_euler = (math.radians(40), math.radians(-35), math.radians(-30))
+    # sol alto (unos 60 grados): sombras cortas y legibles en isometrica; misma luz para personajes y entorno
+    key.rotation_euler = (math.radians(28), math.radians(-24), math.radians(-30))
     scene.collection.objects.link(key)
     # relleno frio y tenue desde la derecha
     fill = bpy.data.objects.new("fill", bpy.data.lights.new("fill", "SUN"))
     fill.data.energy = 0.8
     fill.data.color = (0.75, 0.85, 1.0)
     fill.rotation_euler = (math.radians(70), math.radians(45), math.radians(40))
+    fill.data.use_shadow = False  # el relleno no proyecta sombra (una sola sombra, la de la luz clave)
     scene.collection.objects.link(fill)
     return scene
+
+
+def add_shadow_catcher(scene, size=40.0):
+    """Plano en el suelo (z=0) que solo deja ver la sombra que recibe (Cycles). La sombra sale con la misma luz
+    clave que el entorno, y el plano tambien recoge la oclusion de contacto bajo los pies."""
+    if scene.render.engine != "CYCLES":
+        raise SystemExit("--shadow-catcher necesita --engine cycles")
+    bpy.ops.mesh.primitive_plane_add(size=size, location=(0, 0, 0))
+    pl = bpy.context.active_object
+    pl.name = "shadow_catcher"
+    pl.is_shadow_catcher = True
+    scene.cycles.use_denoising = True
+    scene.render.film_transparent = True
+    return pl
 
 
 def render_dir(scene, path):
@@ -288,6 +307,8 @@ def anim_mode(args):
     args.res = args.res or 512
     scene = setup_scene(args)
     print(f"emision en {add_glow(args.glow)} material(es)")
+    if args.shadow_catcher:
+        add_shadow_catcher(scene)
     scene.frame_start, scene.frame_end = 1, max(nf.values())
     tmp = os.path.join(tempfile.gettempdir(), "render_iso_tmp")
     os.makedirs(tmp, exist_ok=True)
@@ -305,8 +326,10 @@ def anim_mode(args):
                 raw[(an, di, f)] = render_dir(scene, os.path.join(tmp, "f.png"))
         print(f"{an}: {8 * nf[an]} fotogramas")
     # encuadre comun a TODO (mismo tamano de celda y mismo pivote en todas las hojas)
+    for r in raw.values():  # ruido del shadow catcher: alfas minimas fuera
+        r[r[:, :, 3] < 0.03] = 0.0
     alpha = np.max(np.stack([r[:, :, 3] for r in raw.values()]), axis=0)
-    ys, xs = np.nonzero(alpha > 0.01)
+    ys, xs = np.nonzero(alpha > 0.03)
     pad = 4
     y0, y1 = max(0, ys.min() - pad), min(args.res, ys.max() + 1 + pad)
     # centrado horizontal en el pivote para que el sprite no "baile" al voltear
