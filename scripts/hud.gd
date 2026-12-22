@@ -1,6 +1,7 @@
 extends CanvasLayer
-## HUD de la prueba de alquimia: armas equipadas con sus ataques (icono, tecla, enfriamiento, color de rama),
-## barra de Alma (depuracion), rotulo de reaccion y grimorio (Tab).
+## HUD de combate: vida y estados de Halbert (arriba a la izquierda) y oleada, armas equipadas con sus ataques
+## (icono, tecla, enfriamiento, color de rama), barra de Alma (depuracion), rotulos de reaccion y de oleada,
+## pantalla de muerte y grimorio (Tab).
 
 const BRANCH_NAMES := {&"sal": "Sal", &"aurum": "Áurum", &"azufre": "Azufre"}
 
@@ -12,6 +13,12 @@ var grimoire: PanelContainer
 var grimoire_list: VBoxContainer
 var mode_label: Label
 var slots := []        # [{attack, slot}]
+var health: _Health
+var status_label: Label
+var wave_label: Label
+var wave_banner: Label
+var death: ColorRect
+var death_label: Label
 
 
 func _ready() -> void:
@@ -20,7 +27,7 @@ func _ready() -> void:
 	bar_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar_root)
 	var hint := Label.new()
-	hint.text = "1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reaparecer   Tab: grimorio"
+	hint.text = "1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reiniciar   Tab: grimorio"
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	hint.position = Vector2(12, 8)
@@ -62,7 +69,96 @@ func _ready() -> void:
 	banner.pivot_offset = Vector2(400, 40)
 	banner.modulate.a = 0.0
 	add_child(banner)
+	health = _Health.new()
+	health.position = Vector2(16, 34)
+	health.size = Vector2(300, 26)
+	add_child(health)
+	status_label = Label.new()
+	status_label.position = Vector2(16, 64)
+	status_label.add_theme_font_size_override("font_size", 16)
+	status_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	status_label.add_theme_constant_override("outline_size", 5)
+	add_child(status_label)
+	wave_label = Label.new()
+	wave_label.position = Vector2(16, 88)
+	wave_label.add_theme_font_size_override("font_size", 15)
+	wave_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72, 0.85))
+	wave_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	wave_label.add_theme_constant_override("outline_size", 5)
+	add_child(wave_label)
+	wave_banner = Label.new()
+	wave_banner.add_theme_font_size_override("font_size", 46)
+	wave_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	wave_banner.add_theme_constant_override("outline_size", 12)
+	wave_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	wave_banner.anchor_left = 0.5
+	wave_banner.anchor_right = 0.5
+	wave_banner.anchor_top = 0.5
+	wave_banner.anchor_bottom = 0.5
+	wave_banner.offset_left = -400
+	wave_banner.offset_right = 400
+	wave_banner.offset_top = -220
+	wave_banner.offset_bottom = -160
+	wave_banner.modulate.a = 0.0
+	add_child(wave_banner)
+	death = ColorRect.new()
+	death.set_anchors_preset(Control.PRESET_FULL_RECT)
+	death.color = Color(0.03, 0.0, 0.0, 0.0)
+	death.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(death)
+	death_label = Label.new()
+	death_label.text = "Halbert ha caído"
+	death_label.add_theme_font_size_override("font_size", 72)
+	death_label.add_theme_color_override("font_color", Color(0.85, 0.2, 0.18))
+	death_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	death_label.add_theme_constant_override("outline_size", 14)
+	death_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	death_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	death_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	death_label.modulate.a = 0.0
+	add_child(death_label)
 	_build_grimoire()
+
+
+func set_health(hp: float, max_hp: float) -> void:
+	health.target = hp / max_hp
+	health.text = "Halbert  %d / %d" % [int(ceil(hp)), int(max_hp)]
+	health.queue_redraw()
+
+
+func set_player_status(active: Array) -> void:
+	var parts := []
+	var col := Color.WHITE
+	for st in active:
+		var d: StatusData = st["data"]
+		parts.append("%s ×%d" % [d.display_name, st["stacks"]])
+		col = d.tint.lightened(0.3)
+	status_label.text = "  ".join(parts)
+	status_label.add_theme_color_override("font_color", col)
+
+
+func set_wave(text: String) -> void:
+	wave_label.text = text
+
+
+func show_banner(text: String, color: Color) -> void:
+	wave_banner.text = text
+	wave_banner.add_theme_color_override("font_color", color)
+	wave_banner.modulate.a = 0.0
+	var tw := wave_banner.create_tween()
+	tw.tween_property(wave_banner, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(1.3)
+	tw.tween_property(wave_banner, "modulate:a", 0.0, 0.4)
+
+
+func show_death(on: bool) -> void:
+	if on:
+		var tw := create_tween().set_parallel()
+		tw.tween_property(death, "color:a", 0.7, 0.9)
+		tw.tween_property(death_label, "modulate:a", 1.0, 0.6).set_delay(0.3)
+	else:
+		death.color.a = 0.0
+		death_label.modulate.a = 0.0
 
 
 func set_weapons(weapons: Array, keys: Array) -> void:
@@ -241,3 +337,26 @@ class _Soul:
 				Color(0, 0, 0, 0.9))
 		draw_string(font, Vector2(0, 0), "Alma %+.1f" % value, HORIZONTAL_ALIGNMENT_CENTER, w, 13,
 				Color(1, 1, 1, 0.75))
+
+
+class _Health:
+	extends Control
+	## barra de vida de Halbert: rojo que baja al instante y un rastro claro que le sigue despacio
+	var target := 1.0
+	var shown := 1.0
+	var trail := 1.0
+	var text := "Halbert"
+
+	func _process(delta: float) -> void:
+		shown = target
+		trail = move_toward(trail, target, delta * 0.5) if trail > target else target
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(0, 0, w * trail, size.y), Color(0.95, 0.75, 0.6, 0.8))
+		draw_rect(Rect2(0, 0, w * shown, size.y), Color(0.72, 0.1, 0.1) if shown > 0.3 else Color(0.9, 0.15, 0.1))
+		var font := ThemeDB.fallback_font
+		draw_string_outline(font, Vector2(8, size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.9))
+		draw_string(font, Vector2(8, size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.9))
