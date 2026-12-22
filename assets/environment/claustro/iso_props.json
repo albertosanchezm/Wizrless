@@ -15,39 +15,6 @@
     "px_per_unit": 115.00593137468623,
     "usage": "set_cell(Vector2i(x, y), 0, Vector2i(x % P, y % P)) con TILE_LAYOUT_DIAMOND_DOWN"
   },
-  "wall_u": {
-    "file": "wall_u.png",
-    "size": [
-      167,
-      177
-    ],
-    "pivot": [
-      83.2,
-      137.1
-    ]
-  },
-  "wall_v": {
-    "file": "wall_v.png",
-    "size": [
-      167,
-      177
-    ],
-    "pivot": [
-      83.2,
-      137.1
-    ]
-  },
-  "pillar": {
-    "file": "pillar.png",
-    "size": [
-      92,
-      159
-    ],
-    "pivot": [
-      46.0,
-      139.8
-    ]
-  },
   "brasero": {
     "file": "res://assets/props/brasero.png",
     "size": [

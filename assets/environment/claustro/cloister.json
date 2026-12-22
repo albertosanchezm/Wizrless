@@ -1,0 +1,100 @@
+{
+  "room": 12,
+  "tile_units": 1.574,
+  "px_per_unit": 115.00593137468623,
+  "height": 3.0,
+  "front_height": 1.35,
+  "sides": {
+    "v0": {
+      "file": "wall_v0.png",
+      "size": [
+        1865,
+        1278
+      ],
+      "pivot": [
+        166.6,
+        391.6
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        12,
+        0
+      ],
+      "front": false
+    },
+    "u0": {
+      "file": "wall_u0.png",
+      "size": [
+        1865,
+        1278
+      ],
+      "pivot": [
+        1698.4,
+        391.6
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        0,
+        12
+      ],
+      "front": false
+    },
+    "vN": {
+      "file": "wall_vN.png",
+      "size": [
+        1865,
+        1088
+      ],
+      "pivot": [
+        162.5,
+        204.2
+      ],
+      "start": [
+        0,
+        12
+      ],
+      "end": [
+        12,
+        12
+      ],
+      "front": true
+    },
+    "uN": {
+      "file": "wall_uN.png",
+      "size": [
+        1815,
+        1157
+      ],
+      "pivot": [
+        1652.5,
+        273.2
+      ],
+      "start": [
+        12,
+        0
+      ],
+      "end": [
+        12,
+        12
+      ],
+      "front": true
+    }
+  },
+  "column": {
+    "file": "column.png",
+    "size": [
+      354,
+      357
+    ],
+    "pivot": [
+      78.5,
+      300.7
+    ]
+  }
+}

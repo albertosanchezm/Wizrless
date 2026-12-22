@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cslijsehyspyi"
-path="res://.godot/imported/pillar.png-29967de6ad28054cd096a1afd1934364.ctex"
+uid="uid://667awqdrb35x"
+path="res://.godot/imported/column.png-ca149cc639fdae2643276f7126166832.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environment/claustro/pillar.png"
-dest_files=["res://.godot/imported/pillar.png-29967de6ad28054cd096a1afd1934364.ctex"]
+source_file="res://assets/environment/claustro/column.png"
+dest_files=["res://.godot/imported/column.png-ca149cc639fdae2643276f7126166832.ctex"]
 
 [params]
 
