@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 	_light.energy = 0.6 + 0.3 * sin(_t * 9.0)
 	if _t >= ARM:
 		for e in arena.enemies:
-			if not e.dead and Iso.dist_units(position, e.position) < TRIGGER + Enemy.RADIUS:
+			if not e.dead and Iso.dist_units(position, e.position) < TRIGGER + e.data.radius:
 				_explode()
 				return
 	if _t >= attack.lifetime:

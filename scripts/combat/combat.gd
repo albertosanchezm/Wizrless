@@ -15,6 +15,8 @@ var reactions: Array = []        # ReactionData
 var grimoire := {}               # id -> ReactionData (descubiertas)
 var soul := 15.0
 var stats := {}                  # modo de armas -> {"damage", "hits", "reactions"}
+var taken := {}                  # modo de armas -> dano recibido por Halbert
+var deaths := 0                  # muertes de Halbert
 var _log: FileAccess
 var _t0 := 0
 
@@ -31,6 +33,7 @@ func _ready() -> void:
 		_log.seek_end()
 		if not exists:
 			_log.store_line("t,sesion,ataque,rama,objetivo,dano,reaccion,bloqueado,armas")
+	# filas de dano recibido: objetivo = halbert, reaccion = de_<enemigo>; sucesos: ataque = muerte / muerte_halbert / oleada
 
 
 func find_reaction(target: Enemy, branch: StringName) -> ReactionData:
@@ -82,7 +85,7 @@ func area(center: Vector2, radius_units: float, attack: AttackData, opts := {}) 
 	## golpe en area (mina, explosion): cada alcanzado pasa por hit() (puede reaccionar)
 	var hit_list := []
 	for e in arena.enemies.duplicate():
-		if not e.dead and Iso.dist_units(center, e.position) <= radius_units + Enemy.RADIUS:
+		if not e.dead and Iso.dist_units(center, e.position) <= radius_units + e.data.radius:
 			hit_list.append(e)
 	for e in hit_list:
 		var o := opts.duplicate()
@@ -137,7 +140,7 @@ func _powder(r: ReactionData, source: Enemy, attack: AttackData, chain: int) -> 
 	arena.shake(10.0 + 4.0 * chain)
 	var next := []
 	for e in arena.enemies.duplicate():
-		if e == source or e.dead or Iso.dist_units(center, e.position) > r.radius + Enemy.RADIUS:
+		if e == source or e.dead or Iso.dist_units(center, e.position) > r.radius + e.data.radius:
 			continue
 		var d := Iso.to_world(e.position - center)
 		var dirw := d.normalized() if d.length() > 1.0 else Vector2.DOWN
@@ -193,9 +196,27 @@ func _stat(dmg: float, reacted: bool) -> void:
 
 
 func _write(id: StringName, branch: StringName, target: Enemy, dmg: float, r: ReactionData, blocked: bool) -> void:
+	_row(id, branch, target.role, dmg, r.id if r else "", blocked)
+
+
+func log_player_hit(attack: AttackData, source: Node, dmg: float) -> void:
+	## dano recibido por Halbert: objetivo "halbert", reaccion = quien le golpeo
+	_row(attack.id, attack.branch, "halbert", dmg, "de_" + String(source.role) if source else "", false)
+	var mode: String = arena.weapons_mode()
+	taken[mode] = taken.get(mode, 0.0) + dmg
+
+
+func log_event(kind: String, who: StringName, value: float) -> void:
+	## sucesos: muerte de un enemigo, muerte de Halbert, oleada
+	_row(kind, "", who, value, "", false)
+	if kind == "muerte_halbert":
+		deaths += 1
+
+
+func _row(id, branch, target, dmg: float, extra, blocked: bool) -> void:
 	if _log == null:
 		return
 	var t := (Time.get_ticks_msec() - _t0) / 1000.0
-	_log.store_line("%.2f,%d,%s,%s,%s,%.1f,%s,%s,%s" % [t, _t0, id, branch, target.role, dmg,
-			r.id if r else "", "1" if blocked else "0", arena.weapons_label()])
+	_log.store_line("%.2f,%d,%s,%s,%s,%.1f,%s,%s,%s" % [t, _t0, id, branch, target, dmg, extra,
+			"1" if blocked else "0", arena.weapons_label()])
 	_log.flush()

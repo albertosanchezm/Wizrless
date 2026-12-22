@@ -13,7 +13,8 @@ signal ticked(data: StatusData, damage: float)      ## dano periodico
 var _active := {}  # id -> {"data", "stacks", "time", "root", "tick", "permanent", "source"}
 
 
-func apply(data: StatusData, stacks := 1, source: StringName = &"", permanent := false) -> void:
+## max_root (>= 0): tope de inmovilizacion para quien lo sufre (Halbert no queda inmovil mas de 0,8 s)
+func apply(data: StatusData, stacks := 1, source: StringName = &"", permanent := false, max_root := -1.0) -> void:
 	var e: Dictionary = _active.get(data.id, {})
 	if e.is_empty():
 		e = {"data": data, "stacks": 0, "time": 0.0, "root": 0.0, "tick": data.tick, "permanent": false,
@@ -27,7 +28,7 @@ func apply(data: StatusData, stacks := 1, source: StringName = &"", permanent :=
 	e["time"] = data.duration
 	applied.emit(data, e["stacks"])
 	if data.root_at_max and e["stacks"] >= data.max_stacks:
-		e["root"] = data.root_duration
+		e["root"] = data.root_duration if max_root < 0.0 else minf(data.root_duration, max_root)
 		root_started.emit(data)
 
 

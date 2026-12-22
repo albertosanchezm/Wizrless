@@ -2,6 +2,7 @@ class_name Projectile
 extends Node2D
 ## Proyectil recto generico que vuela a la altura del ataque sobre su punto de suelo (position).
 ## El Y-sort del mundo lo ordena por su punto de suelo. El "arena" responde a las consultas de choque.
+## hostile = lo lanza un enemigo: golpea a Halbert y lo para el Muro de escarcha.
 
 var attack: AttackData
 var arena: Node          # projectile_blocked(pos) -> bool, enemy_at(pos, radius_units) -> Node, fx_parent() -> Node
@@ -11,6 +12,8 @@ var body: Node2D
 var trail: Line2D
 var light: PointLight2D
 var _done := false
+var hostile := false
+var source: Node         # enemigo que lo lanzo (si hostile)
 
 
 func setup(a: AttackData, ar: Node, ground_pos: Vector2, world_dir: Vector2) -> void:
@@ -28,14 +31,19 @@ func _ready() -> void:
 	# halo
 	body.add_child(Vfx.glow_sprite(Color(attack.color, 0.75), 120.0))
 	# la lanza, girada en pantalla y escorzada segun lo que se aleje en profundidad
+	if attack.projectile_texture == null:
+		# chispa sin forma: un nucleo brillante
+		var c := Vfx.glow_sprite(Color(attack.color.lightened(0.5), 1.0), 54.0)
+		body.add_child(c)
 	var s := Sprite2D.new()
-	s.texture = attack.projectile_texture
+	s.texture = attack.projectile_texture if attack.projectile_texture else Vfx.radial()
 	var len_px := attack.projectile_length * Iso.PPU * sdir.length()
 	var k := len_px / float(s.texture.get_width())
 	s.scale = Vector2(k, attack.projectile_length * Iso.PPU / float(s.texture.get_width()))
 	s.rotation = sdir.angle()
 	s.offset = Vector2(-s.texture.get_width() * 0.2, 0)  # la punta adelantada respecto al centro
-	body.add_child(s)
+	if attack.projectile_texture:
+		body.add_child(s)
 	var core := Vfx.glow_sprite(Color(0.85, 0.97, 1.0, 0.9), 46.0)
 	core.position = sdir.normalized() * len_px * 0.3
 	body.add_child(core)
@@ -86,11 +94,20 @@ func _process(delta: float) -> void:
 	for i in n:
 		position += Iso.to_screen(dir) * (step_units / n) * Iso.PPU
 		travelled += step_units / n
-		var e: Node = arena.enemy_at(position, attack.radius)
-		if e != null:
-			arena.combat.hit(e, attack, position - Iso.to_screen(dir) * Iso.PPU, {"dir": dir})
-			_explode(1.0)
-			return
+		if hostile:
+			if arena.player_hit_at(position, attack.radius):
+				arena.hurt_player(attack, source, dir)
+				_explode(1.0)
+				return
+			if arena.barrier_at(position):
+				_explode(0.9)
+				return
+		else:
+			var e: Node = arena.enemy_at(position, attack.radius)
+			if e != null:
+				arena.combat.hit(e, attack, position - Iso.to_screen(dir) * Iso.PPU, {"dir": dir})
+				_explode(1.0)
+				return
 		if arena.projectile_blocked(position):
 			_explode(0.85)
 			return
@@ -104,6 +121,9 @@ func _process(delta: float) -> void:
 
 func _explode(power: float) -> void:
 	_done = true
-	Vfx.shard_burst(arena.fx_parent(), position, attack.height, attack.shard_texture, attack.shard_cells,
-			attack.color, int(10 * power) + 4, -Iso.to_screen(dir), power)
+	if attack.shard_texture:
+		Vfx.shard_burst(arena.fx_parent(), position, attack.height, attack.shard_texture, attack.shard_cells,
+				attack.color, int(10 * power) + 4, -Iso.to_screen(dir), power)
+	else:
+		Vfx.fire_burst(arena.fx_parent(), position, 0.4, attack.color, attack.color.lightened(0.6), 0.35 * power)
 	queue_free()

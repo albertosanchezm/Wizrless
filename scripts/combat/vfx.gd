@@ -282,3 +282,79 @@ static func ring_tex() -> GradientTexture2D:
 		_ring.width = 128
 		_ring.height = 128
 	return _ring
+
+
+static func status_particles(d: StatusData, body_scale := 1.0, lift := 0.0) -> CPUParticles2D:
+	## particulas de un estado alterado sobre un cuerpo (escarcha, fuego, luz), apagadas al crear
+	var p := CPUParticles2D.new()
+	p.emitting = false
+	p.lifetime = 0.9
+	p.position = Iso.height(0.9 * body_scale + lift)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(34, 80) * body_scale
+	p.texture = radial()
+	p.material = additive()
+	p.gravity = Vector2(0, -40)
+	p.initial_velocity_min = 0.0
+	p.initial_velocity_max = 15.0
+	p.scale_amount_min = 0.04
+	p.scale_amount_max = 0.09
+	p.color = d.tint.lightened(0.35)
+	match d.particles:
+		&"fire":
+			# lenguas de fuego que suben rapido y se apagan
+			p.lifetime = 0.55
+			p.emission_rect_extents = Vector2(30, 70) * body_scale
+			p.gravity = Vector2(0, -260)
+			p.initial_velocity_max = 40.0
+			p.scale_amount_min = 0.1
+			p.scale_amount_max = 0.22
+			var sc := Curve.new()
+			sc.add_point(Vector2(0, 1))
+			sc.add_point(Vector2(1, 0.2))
+			p.scale_amount_curve = sc
+			p.color = d.tint
+		&"light":
+			p.lifetime = 0.6
+			p.gravity = Vector2.ZERO
+			p.emission_rect_extents = Vector2(40, 90) * body_scale
+			p.scale_amount_min = 0.05
+			p.scale_amount_max = 0.12
+	var f := Gradient.new()
+	f.set_color(0, Color(1, 1, 1, 0))
+	f.add_point(0.25, Color(1, 1, 1, 1))
+	f.set_color(f.get_point_count() - 1, Color(1, 1, 1, 0))
+	p.color_ramp = f
+	return p
+
+
+static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.4) -> void:
+	## bocadillo de texto sobre un personaje (sigue al personaje: va de hijo suyo)
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.96, 0.93, 0.86, 0.94)
+	sb.border_color = Color(0.25, 0.2, 0.15, 0.9)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	pc.add_theme_stylebox_override("panel", sb)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 26)
+	l.add_theme_color_override("font_color", Color(0.15, 0.12, 0.1))
+	pc.add_child(l)
+	pc.z_index = 90
+	pc.z_as_relative = false
+	parent.add_child(pc)
+	pc.modulate.a = 0.0
+	# centrado sobre la cabeza cuando ya conoce su tamano
+	pc.resized.connect(func(): pc.position = pos - Vector2(pc.size.x / 2.0, pc.size.y))
+	pc.position = pos
+	var tw := pc.create_tween()
+	tw.tween_property(pc, "modulate:a", 1.0, 0.12)
+	tw.tween_interval(life)
+	tw.tween_property(pc, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(pc.queue_free)
