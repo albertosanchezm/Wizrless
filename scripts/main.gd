@@ -1,100 +1,175 @@
 extends Node2D
-## Escena de prueba: sala isometrica 12x12 con Halbert (WASD / stick), 2 soldados y un brasero.
-## Todo se monta por codigo para no depender de recursos serializados a mano.
-## Demo grabable: `-- --demo` mueve a Halbert con una ruta fija y guarda capturas/captura.png.
+## Escena de prueba: sala isometrica 12x12 con Halbert (WASD / stick, Espacio = lanzar), 2 soldados y braseros.
+## Todo se monta por codigo. Demo grabable: `-- --demo` sigue un guion fijo y guarda art/capturas/captura.png.
+## Prueba de golpes (sin sistema de combate): un lanzamiento cerca de un soldado = hit; al tercero, death.
 
 const ROOM := 12
-const PPU := 115.0             # px por unidad del mundo (igual que los sprites)
-const SPEED_UNITS := 2.2       # unidades/s en el mundo
+const PPU := 115.0              # px por unidad del mundo (igual que los sprites)
+const SPEED_UNITS := 2.2        # unidades/s
+const HIT_RANGE_UNITS := 3.0    # alcance de la prueba de golpe
+const WALL_MARGIN := 0.38       # distancia minima a los muros, en tiles
 const CHARS := "res://assets/characters/"
 const ENV := "res://assets/environment/claustro/"
-const DIRS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]  # sector 0 = este, sentido horario en pantalla
+const DIRS := ["e", "se", "s", "sw", "w", "nw", "n", "ne"]
+const WALL_TINT := Color(0.74, 0.74, 0.78)
 
 var floor_layer: TileMapLayer
 var world: Node2D
 var halbert: AnimatedSprite2D
-var soldiers: Array = []
+var soldiers: Array = []          # [{node, mode: "idle"/"patrol", a, b, hits, dead, facing}]
+var front_walls: Array = []       # sprites que se aclaran cuando Halbert pasa por detras
 var demo := false
 var demo_t := 0.0
+var demo_i := 0
+var demo_wait := 0.0
 var frame := 0
 var casting := false
+var cast_hit_done := false
 var facing := "se"
+var shadow_tex: GradientTexture2D
 
-# ruta de la demo: (segundos, direccion en el mundo [x, y] con y hacia el fondo = arriba en pantalla)
-var demo_path := [
-	[1.0, Vector2.ZERO], [1.6, Vector2(1, 1)], [1.4, Vector2(1, 0)], [1.4, Vector2(1, -1)],
-	[1.4, Vector2(0, -1)], [1.4, Vector2(-1, -1)], [1.6, Vector2(-1, 0)], [1.4, Vector2(-1, 1)],
-	[1.4, Vector2(0, 1)], [0.6, Vector2.ZERO], [1.2, Vector2(-1, 0)], [1.5, Vector2.ZERO],
+# guion de la demo: ir a (u, v) en coordenadas de rejilla, esperar, lanzar mirando a un soldado
+var demo_script := [
+	["wait", 0.8], ["goto", Vector2(10.9, 6.0)], ["goto", Vector2(10.9, 10.9)], ["goto", Vector2(6.0, 10.9)],
+	["goto", Vector2(4.7, 9.6)], ["wait", 0.3],
+	["cast", 0], ["wait", 0.5], ["cast", 0], ["wait", 0.5], ["cast", 0], ["wait", 1.4],
+	["goto", Vector2(6.5, 6.5)], ["wait", 1.0],
 ]
 
 
 func _ready() -> void:
 	demo = "--demo" in OS.get_cmdline_user_args()
 	var props: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ENV + "iso_props.json"))
-	_build_floor()
+	shadow_tex = _make_shadow_tex()
+	_build_floor(props)
+	var fx := Node2D.new()          # efectos sobre el suelo (oclusion al pie de los muros)
+	add_child(fx)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
-	_build_walls(props)
-	_add_prop(props, "brasero", _cell(2, 2) + Vector2(0, 0))
-	_add_prop(props, "brasero", _cell(9, 2))
-	halbert = _make_char("halbert", _cell(6, 7))
-	var s1 := _make_char("soldier", _cell(3, 9))
-	s1.play("idle_ne")
-	var s2 := _make_char("soldier", _cell(8, 4))
+	_build_walls(props, fx)
+	for c in [Vector2(1.5, 1.5), Vector2(10.5, 1.5)]:
+		var b := _add_prop(props, "brasero", _grid_to_screen(c))
+		_add_shadow(b, 62.0, Vector2(0, -6))
+	halbert = _make_char("halbert", _grid_to_screen(Vector2(6.5, 6.0)), 70.0)
+	halbert.animation_finished.connect(_on_halbert_anim_finished)
+	halbert.frame_changed.connect(_on_halbert_frame)
+	var s1 := _make_char("soldier", _grid_to_screen(Vector2(3.5, 9.5)), 78.0)
+	var s2 := _make_char("soldier", _grid_to_screen(Vector2(8.5, 3.5)), 78.0)
 	soldiers = [
-		{"node": s1, "a": s1.position, "b": s1.position, "t": 0.0},
-		{"node": s2, "a": _cell(8, 3), "b": _cell(8, 9), "t": 0.0},
+		{"node": s1, "mode": "idle", "hits": 0, "dead": false, "facing": "ne"},
+		{"node": s2, "mode": "patrol", "a": _grid_to_screen(Vector2(8.5, 3.0)),
+			"b": _grid_to_screen(Vector2(8.5, 8.5)), "hits": 0, "dead": false, "facing": "se"},
 	]
-	halbert.animation_finished.connect(func(): casting = false)
+	for s in soldiers:
+		var n: AnimatedSprite2D = s["node"]
+		n.animation_finished.connect(_on_soldier_anim_finished.bind(s))
+	s1.play("idle_ne")
 	var cam := Camera2D.new()
-	cam.zoom = Vector2(0.8, 0.8)
+	cam.zoom = Vector2(1.0, 1.0)
 	cam.position_smoothing_enabled = true
 	cam.position_smoothing_speed = 6.0
 	halbert.add_child(cam)
-	cam.position = Vector2(0, -100)
+	cam.position = Vector2(0, -90)
 	_add_mood()
 
 
-func _cell(i: int, j: int) -> Vector2:
-	return floor_layer.map_to_local(Vector2i(i, j))
+# ---------------------------------------------------------------- rejilla
+func _grid_to_screen(g: Vector2) -> Vector2:
+	# (u, v) en tiles; la casilla (0,0) ocupa u,v en [0,1) (TILE_LAYOUT_DIAMOND_DOWN, rombo 256x128)
+	return Vector2(128.0 + (g.x - g.y) * 128.0, (g.x + g.y) * 64.0)
 
 
-func _build_floor() -> void:
+func _screen_to_grid(p: Vector2) -> Vector2:
+	var dx := (p.x - 128.0) / 128.0
+	var dy := p.y / 64.0
+	return Vector2((dy + dx) * 0.5, (dy - dx) * 0.5)
+
+
+func _in_room(p: Vector2) -> bool:
+	var g := _screen_to_grid(p)
+	return g.x > WALL_MARGIN and g.y > WALL_MARGIN and g.x < ROOM - WALL_MARGIN and g.y < ROOM - WALL_MARGIN
+
+
+# ---------------------------------------------------------------- construccion
+func _build_floor(props: Dictionary) -> void:
+	var fl: Dictionary = props["floor"]
+	var period: int = int(fl["period"])
 	var ts := TileSet.new()
 	ts.tile_shape = TileSet.TILE_SHAPE_ISOMETRIC
 	ts.tile_layout = TileSet.TILE_LAYOUT_DIAMOND_DOWN
 	ts.tile_size = Vector2i(256, 128)
 	var src := TileSetAtlasSource.new()
-	src.texture = load(ENV + "floor_atlas.png")
+	src.texture = load(ENV + fl["atlas"])
 	src.texture_region_size = Vector2i(256, 128)
-	var n: int = src.texture.get_width() / 256
-	for k in n:
-		src.create_tile(Vector2i(k, 0))
+	for x in period:
+		for y in period:
+			src.create_tile(Vector2i(x, y))
 	ts.add_source(src, 0)
 	floor_layer = TileMapLayer.new()
 	floor_layer.tile_set = ts
+	floor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # sin mezclar con el borde transparente del atlas
 	add_child(floor_layer)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
 	for i in ROOM:
 		for j in ROOM:
-			floor_layer.set_cell(Vector2i(i, j), 0, Vector2i(rng.randi() % n, 0))
+			floor_layer.set_cell(Vector2i(i, j), 0, Vector2i(i % period, j % period))
 
 
-func _build_walls(props: Dictionary) -> void:
-	# muros bajos en los dos lados del fondo (-i y -j); el sprite se elige por la direccion del borde en pantalla
+func _build_walls(props: Dictionary, fx: Node2D) -> void:
+	# fondo: lados v=0 (arriba-derecha) y u=0 (arriba-izquierda); primer plano: u=ROOM y v=ROOM
 	for k in ROOM:
-		_wall_on_edge(props, Vector2i(k, 0), Vector2i(0, -1))
-		_wall_on_edge(props, Vector2i(0, k), Vector2i(-1, 0))
+		_wall_segment(props, fx, Vector2(k, 0), Vector2(k + 1, 0), "wall_u", false)
+		_wall_segment(props, fx, Vector2(0, k), Vector2(0, k + 1), "wall_v", false)
+		_wall_segment(props, fx, Vector2(ROOM, k), Vector2(ROOM, k + 1), "wall_v", true)
+		_wall_segment(props, fx, Vector2(k, ROOM), Vector2(k + 1, ROOM), "wall_u", true)
+	# pilares: esquinas y cada 4 tiles
+	for k in range(0, ROOM + 1, 4):
+		for g in [Vector2(k, 0), Vector2(0, k), Vector2(ROOM, k), Vector2(k, ROOM)]:
+			var front: bool = g.x == ROOM or g.y == ROOM
+			var p := _add_prop(props, "pillar", _grid_to_screen(g))
+			p.modulate = WALL_TINT
+			# el pilar sobresale del muro: se ordena un poco por delante de los tramos que llegan a el
+			p.position.y += 24.0
+			p.offset.y -= 24.0
+			if front:
+				front_walls.append(p)
 
 
-func _wall_on_edge(props: Dictionary, c: Vector2i, out: Vector2i) -> void:
-	var mid := (floor_layer.map_to_local(c) + floor_layer.map_to_local(c + out)) * 0.5
-	var along := Vector2i(out.y, out.x).abs()
-	var d := floor_layer.map_to_local(c + along) - floor_layer.map_to_local(c)
-	var wall := "wall_u" if d.x * d.y > 0 else "wall_v"
-	_add_prop(props, wall, mid)
+func _wall_segment(props: Dictionary, fx: Node2D, g0: Vector2, g1: Vector2, kind: String, front: bool) -> void:
+	# el muro de una casilla se dibuja en dos mitades (izquierda/derecha) con su propio punto de orden:
+	# asi el Y-sort de un muro largo no falla en los extremos de cada tramo
+	var p0 := _grid_to_screen(g0)
+	var p1 := _grid_to_screen(g1)
+	var mid := (p0 + p1) * 0.5
+	var info: Dictionary = props[kind]
+	var tex: Texture2D = load(ENV + info["file"])
+	var piv := Vector2(info["pivot"][0], info["pivot"][1])
+	var size := tex.get_size()
+	var left := p0 if p0.x < p1.x else p1
+	var right := p1 if p0.x < p1.x else p0
+	for half in 2:
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.centered = false
+		s.region_enabled = true
+		var q := (left + mid) * 0.5 if half == 0 else (mid + right) * 0.5
+		var rx := 0.0 if half == 0 else piv.x
+		var rw := piv.x if half == 0 else size.x - piv.x
+		s.region_rect = Rect2(rx, 0, rw, size.y)
+		s.position = q
+		s.offset = mid - piv + Vector2(rx, 0) - q
+		s.modulate = WALL_TINT
+		world.add_child(s)
+		if front:
+			front_walls.append(s)
+	# oclusion: franja oscura y difuminada sobre el suelo, hacia el interior de la sala
+	var inward := (_grid_to_screen(Vector2(ROOM, ROOM) * 0.5) - mid)
+	inward = Vector2(inward.x, inward.y * 2.0).normalized()
+	inward = Vector2(inward.x, inward.y * 0.5) * 34.0
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array([p0, p1, p1 + inward, p0 + inward])
+	poly.vertex_colors = PackedColorArray([Color(0, 0, 0, 0.5), Color(0, 0, 0, 0.5), Color(0, 0, 0, 0), Color(0, 0, 0, 0)])
+	fx.add_child(poly)
 
 
 func _add_prop(props: Dictionary, name: String, pos: Vector2) -> Sprite2D:
@@ -109,7 +184,32 @@ func _add_prop(props: Dictionary, name: String, pos: Vector2) -> Sprite2D:
 	return s
 
 
-func _make_char(name: String, pos: Vector2) -> AnimatedSprite2D:
+func _make_shadow_tex() -> GradientTexture2D:
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0.55))
+	grad.set_color(1, Color(0, 0, 0, 0))
+	grad.add_point(0.55, Color(0, 0, 0, 0.35))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	return tex
+
+
+func _add_shadow(parent: Node2D, width_px: float, off := Vector2.ZERO) -> void:
+	# sombra de contacto: ovalo 2:1 bajo los pies, detras del sprite
+	var s := Sprite2D.new()
+	s.texture = shadow_tex
+	s.scale = Vector2(width_px / 128.0, width_px * 0.5 / 128.0)
+	s.position = off
+	s.show_behind_parent = true
+	parent.add_child(s)
+
+
+func _make_char(name: String, pos: Vector2, shadow_w: float) -> AnimatedSprite2D:
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + name + "/" + name + "_sheets.json"))
 	var a := AnimatedSprite2D.new()
 	a.sprite_frames = load(CHARS + name + "/" + name + ".tres")
@@ -117,13 +217,13 @@ func _make_char(name: String, pos: Vector2) -> AnimatedSprite2D:
 	a.position = pos
 	a.play("idle_se")
 	world.add_child(a)
+	_add_shadow(a, shadow_w)
 	return a
 
 
 func _add_mood() -> void:
-	# penumbra general + luz calida en los braseros
 	var cm := CanvasModulate.new()
-	cm.color = Color(0.72, 0.72, 0.78)
+	cm.color = Color(0.74, 0.74, 0.8)
 	add_child(cm)
 	var grad := Gradient.new()
 	grad.set_color(0, Color(1, 1, 1, 1))
@@ -135,32 +235,29 @@ func _add_mood() -> void:
 	tex.fill_to = Vector2(1.0, 0.5)
 	tex.width = 512
 	tex.height = 512
-	for c in [_cell(2, 2), _cell(9, 2)]:
+	for c in [Vector2(1.5, 1.5), Vector2(10.5, 1.5)]:
 		var l := PointLight2D.new()
 		l.texture = tex
 		l.color = Color(1.0, 0.62, 0.45)
-		l.energy = 0.45
-		l.texture_scale = 1.4
-		l.position = c + Vector2(0, -40)
+		l.energy = 0.4
+		l.texture_scale = 1.6
+		l.position = _grid_to_screen(c) + Vector2(0, -40)
 		add_child(l)
 
 
+# ---------------------------------------------------------------- logica
 func _dir_name(world_v: Vector2) -> String:
-	var ang := atan2(world_v.y, world_v.x)
-	var k := int(round(ang / (PI / 4.0))) % 8
+	var k := int(round(atan2(world_v.y, world_v.x) / (PI / 4.0))) % 8
 	if k < 0:
 		k += 8
 	return DIRS[k]
 
 
-func _input_vector() -> Vector2:
-	if demo:
-		var acc := 0.0
-		for step in demo_path:
-			acc += step[0]
-			if demo_t < acc:
-				return (step[1] as Vector2).normalized()
-		return Vector2.ZERO
+func _to_world(screen_v: Vector2) -> Vector2:
+	return Vector2(screen_v.x, screen_v.y * 2.0)
+
+
+func _input_vector(delta: float) -> Vector2:
 	var v := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
@@ -170,23 +267,52 @@ func _input_vector() -> Vector2:
 	return v.limit_length(1.0)
 
 
-func _in_room(p: Vector2) -> bool:
-	var c := floor_layer.local_to_map(p)
-	return c.x >= 0 and c.y >= 0 and c.x < ROOM and c.y < ROOM
+func _demo_step(delta: float) -> Dictionary:
+	# devuelve {"move": Vector2 mundo, "cast": bool}
+	var out := {"move": Vector2.ZERO, "cast": false}
+	if demo_i >= demo_script.size():
+		return out
+	var st: Array = demo_script[demo_i]
+	match st[0]:
+		"wait":
+			demo_wait += delta
+			if demo_wait >= st[1]:
+				demo_wait = 0.0
+				demo_i += 1
+		"goto":
+			var to := _grid_to_screen(st[1]) - halbert.position
+			if to.length() < 6.0:
+				demo_i += 1
+			else:
+				out["move"] = _to_world(to).normalized()
+		"cast":
+			if not casting:
+				var target: AnimatedSprite2D = soldiers[st[1]]["node"]
+				facing = _dir_name(_to_world(target.position - halbert.position))
+				out["cast"] = true
+				demo_i += 1
+	return out
 
 
 func _process(delta: float) -> void:
 	demo_t += delta
 	frame += 1
-	var v := _input_vector()
-	var want_cast := Input.is_physical_key_pressed(KEY_SPACE) or (demo and demo_t > 14.2 and demo_t < 14.3)
+	var v: Vector2
+	var want_cast := false
+	if demo:
+		var d := _demo_step(delta)
+		v = d["move"]
+		want_cast = d["cast"]
+	else:
+		v = _input_vector(delta)
+		want_cast = Input.is_physical_key_pressed(KEY_SPACE)
 	if want_cast and not casting:
 		casting = true
+		cast_hit_done = false
 		halbert.play("cast_" + facing)
 	if not casting:
 		if v.length() > 0.1:
 			facing = _dir_name(v)
-			# mundo -> pantalla: el eje vertical se ve a la mitad (2:1)
 			var step := Vector2(v.x, v.y * 0.5) * SPEED_UNITS * PPU * delta
 			if _in_room(halbert.position + step):
 				halbert.position += step
@@ -198,28 +324,74 @@ func _process(delta: float) -> void:
 		else:
 			_play(halbert, "idle_" + facing)
 	_patrol(delta)
-	if demo and frame == 150:
+	_fade_front_walls(delta)
+	if demo and frame == 440:
 		get_viewport().get_texture().get_image().save_png("res://art/capturas/captura.png")
 
 
-func _patrol(delta: float) -> void:
-	var s: Dictionary = soldiers[1]
-	var n: AnimatedSprite2D = s["node"]
-	var target: Vector2 = s["b"]
-	var to := target - n.position
-	if to.length() < 4.0:  # llegar a un extremo: invertir la ruta
-		s["b"] = s["a"]
-		s["a"] = target
+func _fade_front_walls(delta: float) -> void:
+	# muro en primer plano que tapa a Halbert (el esta detras: su y es menor) -> semitransparente
+	var head := halbert.position + Vector2(0, -110)
+	for w in front_walls:
+		var s: Sprite2D = w
+		var r := Rect2(s.position + s.offset, s.region_rect.size if s.region_enabled else s.texture.get_size())
+		var behind := halbert.position.y < s.position.y and (r.has_point(head) or r.has_point(halbert.position + Vector2(0, -40)))
+		var target := 0.35 if behind else 1.0
+		s.modulate.a = move_toward(s.modulate.a, target, delta * 4.0)
+
+
+func _on_halbert_frame() -> void:
+	# el golpe del lanzamiento sale en el fotograma 3 de cast
+	if not casting or cast_hit_done or not halbert.animation.begins_with("cast") or halbert.frame < 3:
 		return
-	var world_v := Vector2(to.x, to.y * 2.0).normalized()
-	var step := Vector2(world_v.x, world_v.y * 0.5) * 1.4 * PPU * delta
-	n.position += step if step.length() < to.length() else to
-	_play(n, "walk_" + _dir_name(world_v))
+	cast_hit_done = true
+	for s in soldiers:
+		if s["dead"]:
+			continue
+		var n: AnimatedSprite2D = s["node"]
+		if _to_world(n.position - halbert.position).length() <= HIT_RANGE_UNITS * PPU:
+			s["hits"] += 1
+			s["facing"] = _dir_name(_to_world(halbert.position - n.position))
+			if s["hits"] >= 3:
+				s["dead"] = true
+				n.play("death_" + s["facing"])
+			else:
+				n.play("hit_" + s["facing"])
+
+
+func _on_halbert_anim_finished() -> void:
+	casting = false
+
+
+func _on_soldier_anim_finished(s: Dictionary) -> void:
+	var n: AnimatedSprite2D = s["node"]
+	if s["dead"]:
+		return  # se queda en el ultimo fotograma de death
+	if n.animation.begins_with("hit"):
+		n.play("idle_" + s["facing"])
+
+
+func _patrol(delta: float) -> void:
+	for s in soldiers:
+		var n: AnimatedSprite2D = s["node"]
+		if s["mode"] != "patrol" or s["dead"] or n.animation.begins_with("hit"):
+			continue
+		var target: Vector2 = s["b"]
+		var to := target - n.position
+		if to.length() < 4.0:
+			s["b"] = s["a"]
+			s["a"] = target
+			continue
+		var wv := _to_world(to).normalized()
+		var step := Vector2(wv.x, wv.y * 0.5) * 1.4 * PPU * delta
+		n.position += step if step.length() < to.length() else to
+		s["facing"] = _dir_name(wv)
+		_play(n, "walk_" + s["facing"])
 
 
 func _play(a: AnimatedSprite2D, anim: String) -> void:
 	if a.animation != anim:
 		var f := a.frame
 		a.play(anim)
-		if anim.begins_with("walk") and a.animation.begins_with("walk"):
+		if anim.begins_with("walk"):
 			a.frame = f
