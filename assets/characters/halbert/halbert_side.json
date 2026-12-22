@@ -1,0 +1,414 @@
+{
+ "name": "halbert",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  320,
+  288
+ ],
+ "frames": {
+  "idle": 8,
+  "run": 8,
+  "jump_rise": 3,
+  "jump_apex": 2,
+  "fall": 3,
+  "land": 3,
+  "cast": 4,
+  "hit": 3,
+  "cast_heavy": 8,
+  "dash": 5,
+  "double_jump": 4,
+  "glide": 3,
+  "dive": 3,
+  "grapple_throw": 3,
+  "grapple_hang": 4,
+  "swim": 6,
+  "interact": 3,
+  "kneel_in": 4,
+  "kneel_loop": 2,
+  "kneel_out": 3,
+  "pickup": 3,
+  "turn": 2,
+  "death": 8,
+  "dash_frost": 5,
+  "dash_shadow": 5
+ },
+ "anims": {
+  "idle": "halbert_idle.png",
+  "run": "halbert_run.png",
+  "jump_rise": "halbert_jump_rise.png",
+  "jump_apex": "halbert_jump_apex.png",
+  "fall": "halbert_fall.png",
+  "land": "halbert_land.png",
+  "cast": "halbert_cast.png",
+  "hit": "halbert_hit.png",
+  "cast_heavy": "halbert_cast_heavy.png",
+  "dash": "halbert_dash.png",
+  "double_jump": "halbert_double_jump.png",
+  "glide": "halbert_glide.png",
+  "dive": "halbert_dive.png",
+  "grapple_throw": "halbert_grapple_throw.png",
+  "grapple_hang": "halbert_grapple_hang.png",
+  "swim": "halbert_swim.png",
+  "interact": "halbert_interact.png",
+  "kneel_in": "halbert_kneel_in.png",
+  "kneel_loop": "halbert_kneel_loop.png",
+  "kneel_out": "halbert_kneel_out.png",
+  "pickup": "halbert_pickup.png",
+  "turn": "halbert_turn.png",
+  "death": "halbert_death.png",
+  "dash_frost": "halbert_dash_frost.png",
+  "dash_shadow": "halbert_dash_shadow.png"
+ },
+ "loop": {
+  "idle": true,
+  "run": true,
+  "jump_rise": false,
+  "jump_apex": true,
+  "fall": true,
+  "land": false,
+  "cast": false,
+  "hit": false,
+  "cast_heavy": false,
+  "dash": false,
+  "double_jump": false,
+  "glide": true,
+  "dive": true,
+  "grapple_throw": false,
+  "grapple_hang": true,
+  "swim": true,
+  "interact": false,
+  "kneel_in": false,
+  "kneel_loop": true,
+  "kneel_out": false,
+  "pickup": false,
+  "turn": false,
+  "death": false,
+  "dash_frost": false,
+  "dash_shadow": false
+ },
+ "fps": {
+  "idle": 6,
+  "run": 12,
+  "jump_rise": 12,
+  "jump_apex": 8,
+  "fall": 10,
+  "land": 16,
+  "cast": 14,
+  "hit": 12,
+  "cast_heavy": 12,
+  "dash": 16,
+  "double_jump": 16,
+  "glide": 8,
+  "dive": 12,
+  "grapple_throw": 12,
+  "grapple_hang": 6,
+  "swim": 8,
+  "interact": 10,
+  "kneel_in": 8,
+  "kneel_loop": 2,
+  "kneel_out": 8,
+  "pickup": 10,
+  "turn": 16,
+  "death": 8,
+  "dash_frost": 16,
+  "dash_shadow": 16
+ },
+ "arm_layer": [
+  "idle",
+  "run",
+  "jump_rise",
+  "jump_apex",
+  "fall",
+  "land",
+  "cast",
+  "hit"
+ ],
+ "soul": {
+  "idle": [
+   "halbert_idle_eyes.png",
+   "halbert_idle_cracks.png"
+  ],
+  "run": [
+   "halbert_run_eyes.png",
+   "halbert_run_cracks.png"
+  ],
+  "jump_rise": [
+   "halbert_jump_rise_eyes.png",
+   "halbert_jump_rise_cracks.png"
+  ],
+  "jump_apex": [
+   "halbert_jump_apex_eyes.png",
+   "halbert_jump_apex_cracks.png"
+  ],
+  "fall": [
+   "halbert_fall_eyes.png",
+   "halbert_fall_cracks.png"
+  ],
+  "land": [
+   "halbert_land_eyes.png",
+   "halbert_land_cracks.png"
+  ],
+  "cast": [
+   "halbert_cast_eyes.png",
+   "halbert_cast_cracks.png"
+  ],
+  "hit": [
+   "halbert_hit_eyes.png",
+   "halbert_hit_cracks.png"
+  ],
+  "cast_heavy": [
+   "halbert_cast_heavy_eyes.png",
+   "halbert_cast_heavy_cracks.png"
+  ],
+  "dash": [
+   "halbert_dash_eyes.png",
+   "halbert_dash_cracks.png"
+  ],
+  "double_jump": [
+   "halbert_double_jump_eyes.png",
+   "halbert_double_jump_cracks.png"
+  ],
+  "glide": [
+   "halbert_glide_eyes.png",
+   "halbert_glide_cracks.png"
+  ],
+  "dive": [
+   "halbert_dive_eyes.png",
+   "halbert_dive_cracks.png"
+  ],
+  "grapple_throw": [
+   "halbert_grapple_throw_eyes.png",
+   "halbert_grapple_throw_cracks.png"
+  ],
+  "grapple_hang": [
+   "halbert_grapple_hang_eyes.png",
+   "halbert_grapple_hang_cracks.png"
+  ],
+  "swim": [
+   "halbert_swim_eyes.png",
+   "halbert_swim_cracks.png"
+  ],
+  "interact": [
+   "halbert_interact_eyes.png",
+   "halbert_interact_cracks.png"
+  ],
+  "kneel_in": [
+   "halbert_kneel_in_eyes.png",
+   "halbert_kneel_in_cracks.png"
+  ],
+  "kneel_loop": [
+   "halbert_kneel_loop_eyes.png",
+   "halbert_kneel_loop_cracks.png"
+  ],
+  "kneel_out": [
+   "halbert_kneel_out_eyes.png",
+   "halbert_kneel_out_cracks.png"
+  ],
+  "pickup": [
+   "halbert_pickup_eyes.png",
+   "halbert_pickup_cracks.png"
+  ],
+  "turn": [
+   "halbert_turn_eyes.png",
+   "halbert_turn_cracks.png"
+  ],
+  "dash_frost": [
+   "halbert_dash_frost_eyes.png",
+   "halbert_dash_frost_cracks.png"
+  ],
+  "dash_shadow": [
+   "halbert_dash_shadow_eyes.png",
+   "halbert_dash_shadow_cracks.png"
+  ]
+ },
+ "pivot": [
+  156,
+  288
+ ],
+ "godot_offset": [
+  4.0,
+  -144.0
+ ],
+ "arm": {
+  "file": "halbert_arm.png",
+  "angles": [
+   -90,
+   -75,
+   -60,
+   -45,
+   -30,
+   -15,
+   0,
+   15,
+   30,
+   45,
+   60,
+   75,
+   90
+  ],
+  "cell": [
+   320,
+   320
+  ],
+  "shoulder": [
+   44,
+   -112
+  ],
+  "length": 144,
+  "shoulder_shift": {
+   "idle": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "run": [
+    [
+     9.5,
+     -1.0
+    ],
+    [
+     9.5,
+     3.0
+    ],
+    [
+     9.5,
+     7.0
+    ],
+    [
+     9.5,
+     3.0
+    ],
+    [
+     9.5,
+     -1.0
+    ],
+    [
+     9.5,
+     3.0
+    ],
+    [
+     9.5,
+     7.0
+    ],
+    [
+     9.5,
+     3.0
+    ]
+   ],
+   "jump_rise": [
+    [
+     -0.5,
+     -7.6
+    ],
+    [
+     1.5,
+     -3.4
+    ],
+    [
+     2.9,
+     -0.2
+    ]
+   ],
+   "jump_apex": [
+    [
+     2.2,
+     1.4
+    ],
+    [
+     2.2,
+     1.4
+    ]
+   ],
+   "fall": [
+    [
+     -4.6,
+     -2.6
+    ],
+    [
+     -4.6,
+     -2.6
+    ],
+    [
+     -4.6,
+     -2.6
+    ]
+   ],
+   "land": [
+    [
+     14.8,
+     22.5
+    ],
+    [
+     5.7,
+     9.6
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "cast": [
+    [
+     -6.9,
+     -3.8
+    ],
+    [
+     -3.4,
+     -2.0
+    ],
+    [
+     8.5,
+     6.2
+    ],
+    [
+     4.4,
+     2.9
+    ]
+   ],
+   "hit": [
+    [
+     -28.7,
+     -7.8
+    ],
+    [
+     -18.5,
+     -5.5
+    ],
+    [
+     -8.6,
+     -2.6
+    ]
+   ]
+  }
+ }
+}

@@ -30,7 +30,17 @@ var facing := 1.0
 var aim := Vector2.RIGHT           # direccion exacta de apuntado
 var aim_angle := 0.0               # grados, -90 abajo .. +90 arriba, respecto a donde mira
 var _meta: Dictionary
-var _staff := 112.0                # del hombro a la punta del baculo (del json)
+var _staff := 144.0                # del hombro a la punta del baculo (del json)
+var _angles: Array = []
+var _arm_anims: Array = []
+## capas del alma (lado del Legado): ojos encendidos, grietas de brasa y sombra desfasada. Tecla L o legacy = true.
+var legacy := false
+var _soul_eyes: AnimatedSprite2D
+var _soul_cracks: AnimatedSprite2D
+var _shadow: AnimatedSprite2D
+var _l_prev := false
+var _forced := ""
+var _forced_t := 0.0
 var _shoulder := Vector2.ZERO
 var _coyote := 0.0
 var _buffer := 0.0
@@ -53,23 +63,69 @@ func _ready() -> void:
 	shape.shape = cap
 	shape.position = Vector2(0, -88)
 	add_child(shape)
-	var ch := SideFrames.load_char(CHARS + "halbert_px/", "halbert",
-			{"idle": 5.0, "run": 10.0, "jump": 8.0, "fall": 8.0, "land": 18.0, "hit": 12.0, "death": 6.0})
-	_meta = ch["meta"]
+	# hojas del pipeline por piezas (tools/artgen/pixel/halbert_anims.py): SpriteFrames + datos del brazo
+	_meta = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "halbert/halbert_side.json"))
 	body = AnimatedSprite2D.new()
-	body.sprite_frames = ch["frames"]
-	body.offset = ch["offset"]
+	body.sprite_frames = load(CHARS + "halbert/halbert.tres")
+	body.offset = Vector2(_meta["godot_offset"][0], _meta["godot_offset"][1])
 	body.material = _entity_material()
 	add_child(body)
 	body.play("idle")
 	arm = Sprite2D.new()
-	arm.texture = ch["arm_tex"]
-	arm.centered = false
-	arm.offset = -Vector2(_meta["arm"]["pivot"][0], _meta["arm"]["pivot"][1])
+	arm.texture = load(CHARS + "halbert/" + String(_meta["arm"]["file"]))
+	_angles = _meta["arm"]["angles"]
+	arm.hframes = _angles.size()  # celdas centradas en el hombro, una por angulo (giradas con RotSprite)
 	_staff = float(_meta["arm"]["length"])
+	_arm_anims = _meta["arm_layer"]
+	var soul: SpriteFrames = load(CHARS + "halbert/halbert_soul.tres")
+	_shadow = AnimatedSprite2D.new()
+	_shadow.sprite_frames = body.sprite_frames
+	_shadow.offset = body.offset
+	_shadow.modulate = Color(0.16, 0.04, 0.24, 0.55)
+	_shadow.z_index = -1
+	_soul_eyes = AnimatedSprite2D.new()
+	_soul_cracks = AnimatedSprite2D.new()
+	for l in [_soul_cracks, _soul_eyes]:
+		l.sprite_frames = soul
+		l.offset = body.offset
+		l.z_index = 1
+	for l in [_shadow, _soul_cracks, _soul_eyes]:
+		l.visible = false
+		add_child(l)
 	arm.material = body.material
 	add_child(arm)
 	_shoulder = Vector2(_meta["arm"]["shoulder"][0], _meta["arm"]["shoulder"][1])
+
+
+func show_anim(anim: String, secs: float) -> void:
+	## fuerza una animacion durante secs (vitrina de la demo para habilidades sin mecanica)
+	_forced = anim
+	_forced_t = secs
+	body.play(anim)
+
+
+func _update_soul() -> void:
+	var l_now := Input.is_physical_key_pressed(KEY_L)
+	if l_now and not _l_prev:
+		legacy = not legacy
+	_l_prev = l_now
+	var an := String(body.animation)
+	_shadow.visible = legacy
+	if legacy:
+		# sombra desfasada: el cuerpo, oscuro y medio paso por detras
+		_shadow.animation = body.animation
+		_shadow.frame = body.frame
+		_shadow.flip_h = body.flip_h
+		_shadow.position = Vector2(-12.0 * facing, 4.0) + Vector2(sin(Time.get_ticks_msec() * 0.004) * 4.0, 0)
+	for pair in [[_soul_eyes, "_eyes"], [_soul_cracks, "_cracks"]]:
+		var spr: AnimatedSprite2D = pair[0]
+		var name: String = an + String(pair[1])
+		spr.visible = legacy and spr.sprite_frames.has_animation(name)
+		if spr.visible:
+			spr.animation = name
+			spr.frame = body.frame
+			spr.flip_h = body.flip_h
+			spr.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
 
 
 func _entity_material() -> ShaderMaterial:
@@ -83,7 +139,17 @@ func shoulder_global() -> Vector2:
 
 
 func staff_tip() -> Vector2:
-	return shoulder_global() + aim * _staff
+	## punta del baculo segun el angulo dibujado (el disparo sale de donde se ve)
+	var a := deg_to_rad(float(_angles[_arm_index()]))
+	return shoulder_global() + Vector2(cos(a) * facing, -sin(a)) * _staff
+
+
+func _arm_index() -> int:
+	var best := 0
+	for i in _angles.size():
+		if absf(float(_angles[i]) - aim_angle) < absf(float(_angles[best]) - aim_angle):
+			best = i
+	return best
 
 
 func _shoulder_shift() -> Vector2:
@@ -161,13 +227,19 @@ func cast_fx() -> void:
 
 func _animate(delta: float, move: float) -> void:
 	body.flip_h = facing < 0.0
-	arm.flip_v = body.flip_h  # el brazo gira hasta la direccion exacta; mirando a la izquierda va del reves
+	arm.flip_h = body.flip_h
 	_landing = maxf(_landing - delta, 0.0)
 	var on_floor := is_on_floor()
 	var an := String(body.animation)
 	var want := an
-	if not on_floor:
-		want = "jump" if velocity.y < 0.0 else "fall"
+	_forced_t = maxf(_forced_t - delta, 0.0)
+	if _forced_t > 0.0:
+		want = _forced
+	elif not on_floor:
+		if absf(velocity.y) < 260.0 and an != "fall":
+			want = "jump_apex"
+		else:
+			want = "jump_rise" if velocity.y < 0.0 else "fall"
 	elif _landing > 0.0:
 		want = "land"
 	elif absf(velocity.x) > 40.0:
@@ -184,8 +256,9 @@ func _animate(delta: float, move: float) -> void:
 		body.speed_scale = (-1.0 if back else 1.0) * clampf(absf(velocity.x) / RUN, 0.5, 1.0)
 	else:
 		body.speed_scale = 1.0
-	arm.rotation = aim.angle()
-	arm.visible = an != "death"
+	arm.frame = _arm_index()
+	arm.visible = _arm_anims.has(String(body.animation))
+	_update_soul()
 	_kick = maxf(_kick - delta, 0.0)
 	var kick := -aim * 10.0 * (_kick / 0.09)
 	arm.position = Vector2(_shoulder.x * facing, _shoulder.y) + _shoulder_shift() + kick

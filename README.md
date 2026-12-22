@@ -38,6 +38,7 @@ Motor: **Godot 4.8**.
   del 2D (`old/wizrless_2d/design/art/art-bible.md`, `tools/comfyui/palette.py`).
 - `tools/artgen/pixel/pixel_kit.py` genera el kit: el nativo va a `art/pixel/` (para revisar) y el x4 a `assets/`.
   `tools/artgen/pixel/pixelize.py` pixeliza renders de perfil de Blender (alternativa probada y descartada).
+- Halbert sale del pipeline por piezas `tools/artgen/pixel/halbert_anims.py` (ver `tools/artgen/pixel/README.md`).
 
 ## Estructura
 
@@ -56,7 +57,9 @@ scripts/combat/          del iso sin cambios salvo Iso -> Side: AttackData, Weap
 data/                    armas, ataques, estados, reacciones y enemigos (del iso)
 shaders/entity.gdshader  destello, tinte de estado y disolución en cenizas
 assets/
-  characters/halbert_px/ Halbert del 2D original sin báculo (idle, run, jump, fall, land, hit, death) + brazo
+  characters/halbert/    Halbert: 25 animaciones del pipeline por piezas (tools/artgen/pixel/README.md), halbert.tres,
+                         halbert_soul.tres (capas del alma, tecla L), brazo con báculo en 13 ángulos, halbert_side.json
+  characters/halbert_px/ primera versión pixel (ya no se usa)
   characters/novice_px/  novicio: Halbert con sayal pardo y ojos ámbar
   environment/claustro_px/ tiles 16 px, fondos de paralaje, pilar de cristal, side_kit.json
   vfx/crystal/, ui/icons/  efectos e iconos (del iso)

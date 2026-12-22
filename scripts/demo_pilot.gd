@@ -42,6 +42,21 @@ func _init(m: Node) -> void:
 		{"fire": "b1", "at": "aim", "n": 1},                     # hacia abajo
 		{"go": 690},
 		{"floor": true},
+		{"show": "cast_heavy", "secs": 0.7},
+		{"show": "dash_frost", "secs": 0.35},
+		{"show": "dash_shadow", "secs": 0.35},
+		{"show": "double_jump", "secs": 0.3},
+		{"show": "glide", "secs": 0.6},
+		{"show": "dive", "secs": 0.45},
+		{"show": "grapple_throw", "secs": 0.3},
+		{"show": "grapple_hang", "secs": 0.9},
+		{"show": "swim", "secs": 0.9},
+		{"show": "interact", "secs": 0.4},
+		{"show": "pickup", "secs": 0.4},
+		{"show": "kneel_in", "secs": 0.5},
+		{"show": "kneel_loop", "secs": 0.8},
+		{"show": "kneel_out", "secs": 0.4},
+		{"legacy": true},
 		{"go": 840, "jump_at": 680, "hold": 0.4},                # a la repisa media
 		{"fire": "b1", "at": "e0", "n": 1, "air": true},         # disparo en el aire
 		{"floor": true},
@@ -131,6 +146,15 @@ func step(delta: float) -> void:
 	if s.has("wait"):
 		move = 0.0
 		done = t >= float(s["wait"])
+	elif s.has("legacy"):
+		h.legacy = s["legacy"]
+		done = true
+	elif s.has("show"):
+		# vitrina: animaciones de habilidades que aun no tienen mecanica
+		move = 0.0
+		if t <= delta * 1.5:
+			h.show_anim(s["show"], float(s.get("secs", 0.6)))
+		done = t >= float(s.get("secs", 0.6))
 	elif s.has("aim"):
 		aim = s["aim"]
 		_aim_set = true
