@@ -1,57 +1,243 @@
 extends CanvasLayer
-## HUD minimo de la prueba de combate: icono del ataque con su enfriamiento (abajo al centro).
+## HUD de la prueba de alquimia: armas equipadas con sus ataques (icono, tecla, enfriamiento, color de rama),
+## barra de Alma (depuracion), rotulo de reaccion y grimorio (Tab).
 
-var slot: _Slot
+const BRANCH_NAMES := {&"sal": "Sal", &"aurum": "Áurum", &"azufre": "Azufre"}
+
+var main: Node
+var bar_root: Control
+var soul_bar: _Soul
+var banner: Label
+var grimoire: PanelContainer
+var grimoire_list: VBoxContainer
+var mode_label: Label
+var slots := []        # [{attack, slot}]
 
 
 func _ready() -> void:
-	slot = _Slot.new()
-	slot.anchor_left = 0.5
-	slot.anchor_right = 0.5
-	slot.anchor_top = 1.0
-	slot.anchor_bottom = 1.0
-	slot.offset_left = -36
-	slot.offset_right = 36
-	slot.offset_top = -92
-	slot.offset_bottom = -20
-	add_child(slot)
+	bar_root = Control.new()
+	bar_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bar_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar_root)
 	var hint := Label.new()
-	hint.text = "Clic izq.: lanzar   WASD: mover   R: reaparecer soldados"
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	hint.text = "1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reaparecer   Tab: grimorio"
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	hint.position = Vector2(12, 8)
 	add_child(hint)
+	mode_label = Label.new()
+	mode_label.add_theme_font_size_override("font_size", 15)
+	mode_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	mode_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	mode_label.add_theme_constant_override("outline_size", 5)
+	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mode_label.anchor_left = 0.5
+	mode_label.anchor_right = 0.5
+	mode_label.anchor_top = 1.0
+	mode_label.anchor_bottom = 1.0
+	mode_label.offset_left = -300
+	mode_label.offset_right = 300
+	mode_label.offset_top = -124
+	mode_label.offset_bottom = -104
+	add_child(mode_label)
+	soul_bar = _Soul.new()
+	soul_bar.anchor_left = 0.5
+	soul_bar.anchor_right = 0.5
+	soul_bar.offset_left = -110
+	soul_bar.offset_right = 110
+	soul_bar.offset_top = 30
+	soul_bar.offset_bottom = 52
+	add_child(soul_bar)
+	banner = Label.new()
+	banner.add_theme_font_size_override("font_size", 64)
+	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	banner.add_theme_constant_override("outline_size", 14)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.anchor_left = 0.5
+	banner.anchor_right = 0.5
+	banner.offset_left = -400
+	banner.offset_right = 400
+	banner.offset_top = 78
+	banner.offset_bottom = 160
+	banner.pivot_offset = Vector2(400, 40)
+	banner.modulate.a = 0.0
+	add_child(banner)
+	_build_grimoire()
 
 
-func set_attack(a: AttackData) -> void:
-	slot.icon = a.icon
-	slot.color = a.color
-	slot.queue_redraw()
+func set_weapons(weapons: Array, keys: Array) -> void:
+	## weapons: [WeaponData]; keys: por arma [tecla basico, tecla potente]
+	for c in bar_root.get_children():
+		c.queue_free()
+	slots.clear()
+	var n := weapons.size()
+	var group_w := 2 * 72 + 12
+	var total := n * group_w + (n - 1) * 36
+	var x0 := -total / 2.0
+	for i in n:
+		var w: WeaponData = weapons[i]
+		for j in 2:
+			var a: AttackData = w.basic if j == 0 else w.power
+			var s := _Slot.new()
+			s.icon = a.icon
+			s.color = w.color
+			s.key = keys[i][j]
+			s.small = j == 1
+			s.anchor_left = 0.5
+			s.anchor_right = 0.5
+			s.anchor_top = 1.0
+			s.anchor_bottom = 1.0
+			var x := x0 + i * (group_w + 36) + j * (72 + 12)
+			s.offset_left = x
+			s.offset_right = x + 72
+			s.offset_top = -96
+			s.offset_bottom = -24
+			bar_root.add_child(s)
+			slots.append({"attack": a, "slot": s})
+		var name := Label.new()
+		name.text = "%s · %s" % [w.display_name, BRANCH_NAMES.get(w.branch, w.branch)]
+		name.add_theme_font_size_override("font_size", 13)
+		name.add_theme_color_override("font_color", w.color.lightened(0.3))
+		name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		name.add_theme_constant_override("outline_size", 4)
+		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name.anchor_left = 0.5
+		name.anchor_right = 0.5
+		name.anchor_top = 1.0
+		name.anchor_bottom = 1.0
+		var gx := x0 + i * (group_w + 36)
+		name.offset_left = gx - 20
+		name.offset_right = gx + group_w + 20
+		name.offset_top = -22
+		name.offset_bottom = -4
+		bar_root.add_child(name)
+	mode_label.text = "" if n == 0 else ("1 arma · potencia 100 %" if n == 1 else "2 armas · potencia 60 % cada una")
 
 
-func set_cooldown(frac: float) -> void:
-	if not is_equal_approx(frac, slot.frac):
-		slot.frac = frac
-		slot.queue_redraw()
+func update_cooldowns(cd: Dictionary) -> void:
+	for e in slots:
+		var a: AttackData = e["attack"]
+		var f: float = cd.get(a.id, 0.0) / a.cooldown
+		var s: _Slot = e["slot"]
+		if not is_equal_approx(f, s.frac):
+			s.frac = f
+			s.queue_redraw()
+
+
+func set_soul(v: float) -> void:
+	soul_bar.value = v
+	soul_bar.queue_redraw()
+
+
+func show_reaction(r: ReactionData, chain: int) -> void:
+	banner.text = r.display_name + ("  ×%d" % (chain + 1) if chain > 0 else "")
+	banner.add_theme_color_override("font_color", r.color_a.lerp(r.color_b, 0.5).lightened(0.25))
+	banner.scale = Vector2(1.25, 1.25)
+	banner.modulate.a = 1.0
+	var tw := banner.create_tween()
+	tw.tween_property(banner, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.75)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.25)
+
+
+func _build_grimoire() -> void:
+	grimoire = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.05, 0.07, 0.92)
+	sb.border_color = Color(0.75, 0.65, 0.45)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(18)
+	grimoire.add_theme_stylebox_override("panel", sb)
+	grimoire.anchor_left = 0.5
+	grimoire.anchor_right = 0.5
+	grimoire.anchor_top = 0.5
+	grimoire.anchor_bottom = 0.5
+	grimoire.offset_left = -330
+	grimoire.offset_right = 330
+	grimoire.offset_top = -200
+	grimoire.offset_bottom = 200
+	grimoire.visible = false
+	add_child(grimoire)
+	grimoire_list = VBoxContainer.new()
+	grimoire_list.add_theme_constant_override("separation", 12)
+	grimoire.add_child(grimoire_list)
+
+
+func toggle_grimoire(all_reactions: Array, known: Dictionary, show := -1) -> void:
+	grimoire.visible = (not grimoire.visible) if show < 0 else show == 1
+	if not grimoire.visible:
+		return
+	for c in grimoire_list.get_children():
+		c.queue_free()
+	var title := Label.new()
+	title.text = "Grimorio · reacciones descubiertas %d / %d" % [known.size(), all_reactions.size()]
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.95, 0.85, 0.6))
+	grimoire_list.add_child(title)
+	for r in all_reactions:
+		var l := Label.new()
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(620, 0)
+		l.add_theme_font_size_override("font_size", 16)
+		if known.has(r.id):
+			l.text = "%s — %s" % [r.display_name, r.description]
+			l.add_theme_color_override("font_color", r.color_a.lerp(r.color_b, 0.5).lightened(0.35))
+		else:
+			l.text = "???  — %s + %s" % [BRANCH_NAMES.get(_branch_of(r.requires_status), "?"),
+					BRANCH_NAMES.get(r.trigger_branch, "?")]
+			l.add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
+		grimoire_list.add_child(l)
+
+
+func _branch_of(status_id: StringName) -> StringName:
+	return {&"cristalizado": &"sal", &"iluminado": &"aurum", &"inflamado": &"azufre"}.get(status_id, &"")
 
 
 class _Slot:
 	extends Control
 	var icon: Texture2D
 	var color := Color.WHITE
+	var key := ""
+	var small := false
 	var frac := 0.0  # enfriamiento restante (1 = recien lanzado)
 
 	func _draw() -> void:
 		var c := size / 2
-		var r := size.x / 2
-		draw_circle(c, r, Color(0.05, 0.06, 0.08, 0.85))
+		var r := size.x / 2 * (0.86 if small else 1.0)
+		draw_circle(c, r, Color(0.05, 0.06, 0.08, 0.88))
+		draw_circle(c, r, Color(color, 0.12))
 		if icon:
-			draw_texture_rect(icon, Rect2(c - Vector2(r, r) * 0.82, Vector2(r, r) * 1.64), false)
+			draw_texture_rect(icon, Rect2(c - Vector2(r, r) * 0.8, Vector2(r, r) * 1.6), false)
 		if frac > 0.0:
 			var pts := PackedVector2Array([c])
 			var n := 32
 			for i in n + 1:
 				var a := -PI / 2 + TAU * frac * float(i) / n
 				pts.append(c + Vector2(cos(a), sin(a)) * r)
-			draw_colored_polygon(pts, Color(0, 0, 0, 0.62))
-		draw_arc(c, r - 1.5, 0, TAU, 48, color if frac <= 0.0 else Color(0.4, 0.45, 0.5), 3.0, true)
+			draw_colored_polygon(pts, Color(0, 0, 0, 0.64))
+		draw_arc(c, r - 1.5, 0, TAU, 48, color if frac <= 0.0 else Color(color.darkened(0.5), 0.8), 3.0, true)
+		var font := ThemeDB.fallback_font
+		draw_string_outline(font, Vector2(c.x + r * 0.35, c.y + r), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5,
+				Color(0, 0, 0, 0.9))
+		draw_string(font, Vector2(c.x + r * 0.35, c.y + r), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+
+
+class _Soul:
+	extends Control
+	## barra de depuracion: Alma en [-50, 50], marca en el valor inicial (+15)
+	var value := 15.0
+
+	func _draw() -> void:
+		var w := size.x
+		draw_rect(Rect2(0, 6, w, 10), Color(0, 0, 0, 0.6))
+		var mid := w / 2
+		var x := mid + clampf(value / 50.0, -1.0, 1.0) * mid
+		var col := Color(0.95, 0.95, 1.0) if value >= 0.0 else Color(0.85, 0.2, 0.4)
+		draw_rect(Rect2(minf(mid, x), 8, absf(x - mid), 6), col)
+		draw_line(Vector2(mid, 3), Vector2(mid, 19), Color(1, 1, 1, 0.5), 1.0)
+		var font := ThemeDB.fallback_font
+		draw_string_outline(font, Vector2(0, 0), "Alma %+.1f" % value, HORIZONTAL_ALIGNMENT_CENTER, w, 13, 4,
+				Color(0, 0, 0, 0.9))
+		draw_string(font, Vector2(0, 0), "Alma %+.1f" % value, HORIZONTAL_ALIGNMENT_CENTER, w, 13,
+				Color(1, 1, 1, 0.75))
