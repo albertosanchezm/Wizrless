@@ -32,7 +32,7 @@ def write_tres(meta, sheet_dir, fps, no_loop, out):
         ext.append(f'[ext_resource type="Texture2D" path="{res_path(sheet_dir / fname)}" id="{eid}"]')
         for ri, dn in enumerate(meta["rows"]):
             frames = []
-            for f in range(meta["frames"]):
+            for f in range(meta.get("anim_frames", {}).get(an, meta["frames"])):
                 sid = f"AtlasTexture_{an}_{dn}_{f}"
                 subs.append(f'[sub_resource type="AtlasTexture" id="{sid}"]\natlas = ExtResource("{eid}")\n'
                             f"region = Rect2({f * cw}, {ri * ch}, {cw}, {ch})")
@@ -50,11 +50,11 @@ def write_tres(meta, sheet_dir, fps, no_loop, out):
 def write_gif(meta, sheet_dir, fps, direction, out, loops=None, bg=(28, 28, 34)):
     cw, ch = meta["cell"]
     ri = meta["rows"].index(direction)
-    loops = loops or {"idle": 2, "walk": 3, "cast": 1}
+    loops = loops or {"idle": 2, "walk": 3, "cast": 1, "thrust": 1, "hit": 1, "death": 1}
     frames, durs = [], []
     for an, fname in meta["anims"].items():
         sheet = Image.open(sheet_dir / fname).convert("RGBA")
-        cells = [sheet.crop((f * cw, ri * ch, (f + 1) * cw, (ri + 1) * ch)) for f in range(meta["frames"])]
+        cells = [sheet.crop((f * cw, ri * ch, (f + 1) * cw, (ri + 1) * ch)) for f in range(meta.get("anim_frames", {}).get(an, meta["frames"]))]
         for _ in range(loops.get(an, 1)):
             for c in cells:
                 im = Image.new("RGBA", (cw, ch), bg + (255,))

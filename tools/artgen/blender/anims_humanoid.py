@@ -17,7 +17,7 @@ import math
 import sys
 
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 STYLE = {
     "walk": {"thigh": 32, "knee": 45, "foot": 12, "bob": 0.045, "hip_twist": 9, "chest_counter": 8,
@@ -81,7 +81,7 @@ def _key(arm, f, pose, s):
     tilt = pose.get("_staff_tilt")
     slide = pose.get("_prop_slide", 0.0)
     for name, val in pose.items():
-        if name in ("_staff_tilt", "_prop_slide"):
+        if name in ("_staff_tilt", "_prop_slide", "_fall", "_lift"):
             continue
         if name == "_sway":  # balanceo lateral de la cadera (rotacion Z local del hueso vertical)
             pb = arm.pose.bones["hips"]
@@ -103,6 +103,15 @@ def _key(arm, f, pose, s):
         e = pb.rotation_euler.copy()
         e.x = math.radians(val) * s[name]
         pb.rotation_euler = e
+    if pose.get("_fall") or pose.get("_lift"):
+        # caida de todo el cuerpo: giro del hueso raiz sobre los talones (eje X del mundo), + hacia atras
+        bpy.context.view_layer.update()
+        pb = arm.pose.bones["root"]
+        heel = Vector((0, 0.12, 0))
+        m = (Matrix.Translation(heel + Vector((0, 0, pose.get("_lift", 0.0))))
+             @ Matrix.Rotation(-math.radians(pose.get("_fall", 0.0)), 4, "X") @ Matrix.Translation(-heel))
+        pb.matrix = m @ pb.matrix
+        bpy.context.view_layer.update()
     if tilt is not None:
         _aim_prop(arm, tilt, slide=slide)
     for pb in arm.pose.bones:
@@ -207,7 +216,48 @@ def thrust_pose(t, st):
 
 STYLE["thrust"] = {"draw_arm": 30, "draw_forearm": 35, "lunge_arm": 45, "twist": 15, "lean": 10, "step": 22,
                    "level": 88, "slide": 1.0}
-ANIMS = {"idle": idle_pose, "walk": walk_pose, "cast": cast_pose, "thrust": thrust_pose}
+def _ease(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def hit_pose(t, st):
+    """Golpe recibido: retroceso brusco del tronco y la cabeza (pico en t~0.25) y vuelta a la guardia."""
+    k = _ease(t / 0.25) * (1 - _ease((t - 0.25) / 0.75))
+    return {
+        "spine": -st["recoil"] * k, "chest": -st["recoil"] * 0.7 * k, "head": -st["head"] * k,
+        "chest_twist": st["twist"] * k, "neck": -4 * k,
+        "upper_arm.L": -st["arm"] * k, "forearm.L": 20 * k,
+        "upper_arm.R": -st["arm"] * 0.5 * k, "forearm.R": 12 * k,
+        "thigh.L": -st["step"] * k, "shin.L": -8 * k, "thigh.R": 6 * k,
+        "_bob": -0.03 * k,
+    }
+
+
+def death_pose(t, st):
+    """Muerte: 0-0.3 se dobla (rodillas, retroceso), 0.3-0.85 cae de espaldas acelerando, 0.85-1 asienta."""
+    buckle = _ease(t / 0.3)
+    fall = min(1.0, max(0.0, (t - 0.25) / 0.6)) ** 1.8
+    settle = _ease((t - 0.85) / 0.15)
+    return {
+        "spine": -14 * buckle - 6 * fall, "chest": -8 * buckle, "head": -18 * buckle + 10 * settle,
+        "chest_twist": 10 * buckle,
+        "thigh.R": 25 * buckle * (1 - fall) + 10 * fall, "thigh.L": 35 * buckle * (1 - fall) + 18 * fall,
+        "shin.R": -45 * buckle * (1 - fall) - 15 * fall, "shin.L": -55 * buckle * (1 - fall) - 25 * fall,
+        "upper_arm.L": -30 * buckle - 50 * fall, "forearm.L": 30 * buckle,
+        "upper_arm.R": -20 * buckle - 40 * fall, "forearm.R": 25 * buckle,
+        "_bob": -st["drop"] * buckle * (1 - fall),
+        "_fall": st["fall"] * fall - 3 * settle,
+        "_lift": 0.10 * fall,
+    }
+
+
+STYLE["hit"] = {"recoil": 14, "head": 16, "twist": 10, "arm": 25, "step": 12}
+STYLE["death"] = {"drop": 0.18, "fall": 86}
+ANIMS = {"idle": idle_pose, "walk": walk_pose, "cast": cast_pose, "thrust": thrust_pose,
+         "hit": hit_pose, "death": death_pose}
+FRAMES = {"hit": 5, "death": 10}      # fotogramas por defecto si no se indican
+ONE_SHOT = {"hit", "death"}           # sin bucle: el ultimo fotograma es la pose final (t = 1)
 
 
 def held_tilt(pose, arm, side="R"):
@@ -240,12 +290,15 @@ def _aim_prop(arm, tilt_deg, side="R", slide=0.0):
 
 
 def make_actions(arm, frames=8, names=("idle", "walk", "cast")):
+    """`frames`: entero comun o {animacion: fotogramas}. Las de ONE_SHOT acaban en t = 1."""
     s = calibrate(arm)
     out = {}
     for name in names:
+        n = frames.get(name, FRAMES.get(name, 8)) if isinstance(frames, dict) else FRAMES.get(name, frames)
         act = _new_action(arm, f"{name}")
-        for i in range(frames):
-            _key(arm, i + 1, held_tilt(ANIMS[name](i / frames, STYLE[name]), arm), s)
+        for i in range(n):
+            t = i / (n - 1) if name in ONE_SHOT else i / n
+            _key(arm, i + 1, held_tilt(ANIMS[name](t, STYLE[name]), arm), s)
         out[name] = act
     for pb in arm.pose.bones:
         pb.rotation_euler = (0, 0, 0)

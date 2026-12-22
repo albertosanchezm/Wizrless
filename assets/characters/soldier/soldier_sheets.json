@@ -2,7 +2,7 @@
  "name": "soldier",
  "cell": [
   368,
-  318
+  368
  ],
  "pivot": [
   184.0,
@@ -21,19 +21,30 @@
   "nw"
  ],
  "frames": 8,
+ "anim_frames": {
+  "idle": 8,
+  "walk": 8,
+  "thrust": 8,
+  "hit": 5,
+  "death": 10
+ },
  "elevation": 30.0,
  "anims": {
   "idle": "soldier_idle_sheet.png",
   "walk": "soldier_walk_sheet.png",
-  "thrust": "soldier_thrust_sheet.png"
+  "thrust": "soldier_thrust_sheet.png",
+  "hit": "soldier_hit_sheet.png",
+  "death": "soldier_death_sheet.png"
  },
  "godot_offset": [
   0.0,
-  -124.6
+  -99.6
  ],
  "fps": {
   "idle": 12.0,
   "walk": 12.0,
-  "thrust": 15.0
+  "thrust": 15.0,
+  "hit": 15.0,
+  "death": 12.0
  }
 }

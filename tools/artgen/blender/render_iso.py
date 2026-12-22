@@ -275,15 +275,20 @@ def anim_mode(args):
     bpy.context.scene.collection.objects.link(yaw)
     arm.parent = yaw
     yaw.scale = (args.model_scale,) * 3
-    names = [n.strip() for n in args.anims.split(",") if n.strip()]
+    # "--anims idle,walk,hit:5,death:10": fotogramas por animacion (por defecto --frames o los de anims_humanoid)
+    nf = {}
+    for item in [n.strip() for n in args.anims.split(",") if n.strip()]:
+        n, _, k = item.partition(":")
+        nf[n] = int(k) if k else ah.FRAMES.get(n, args.frames)
+    names = list(nf)
     acts = {n: bpy.data.actions.get(n) for n in names}
     missing = [n for n, a in acts.items() if a is None]
     if missing:  # el .blend no las trae: crearlas
-        acts.update(ah.make_actions(arm, args.frames, missing))
+        acts.update(ah.make_actions(arm, {n: nf[n] for n in missing}, missing))
     args.res = args.res or 512
     scene = setup_scene(args)
     print(f"emision en {add_glow(args.glow)} material(es)")
-    scene.frame_start, scene.frame_end = 1, args.frames
+    scene.frame_start, scene.frame_end = 1, max(nf.values())
     tmp = os.path.join(tempfile.gettempdir(), "render_iso_tmp")
     os.makedirs(tmp, exist_ok=True)
     # pivote: el origen (pies) proyectado en la imagen
@@ -295,10 +300,10 @@ def anim_mode(args):
         ah.set_action(arm, acts[an])
         for di in range(8):
             yaw.rotation_euler = (0, 0, math.radians(args.yaw_offset - di * 45.0))
-            for f in range(args.frames):
+            for f in range(nf[an]):
                 scene.frame_set(f + 1)
                 raw[(an, di, f)] = render_dir(scene, os.path.join(tmp, "f.png"))
-        print(f"{an}: {8 * args.frames} fotogramas")
+        print(f"{an}: {8 * nf[an]} fotogramas")
     # encuadre comun a TODO (mismo tamano de celda y mismo pivote en todas las hojas)
     alpha = np.max(np.stack([r[:, :, 3] for r in raw.values()]), axis=0)
     ys, xs = np.nonzero(alpha > 0.01)
@@ -319,13 +324,13 @@ def anim_mode(args):
     ch, cw = next(iter(cells.values())).shape[:2]
     pivot = [round((piv_x - x0) * scale, 1), round((y1 - piv_y) * scale, 1)]  # desde arriba-izquierda de la celda
     os.makedirs(args.out_dir, exist_ok=True)
-    meta = {"name": args.name, "cell": [cw, ch], "pivot": pivot, "ppu": args.ppu, "model_scale": args.model_scale, "rows": SHEET_ROWS, "frames": args.frames,
+    meta = {"name": args.name, "cell": [cw, ch], "pivot": pivot, "ppu": args.ppu, "model_scale": args.model_scale, "rows": SHEET_ROWS, "frames": args.frames, "anim_frames": nf,
             "elevation": args.elev, "anims": {}}
     for an in names:
         rows = []
         for dn in SHEET_ROWS:
             di = DIR_NAMES.index(dn)
-            rows.append(np.concatenate([cells[(an, di, f)] for f in range(args.frames)], axis=1))
+            rows.append(np.concatenate([cells[(an, di, f)] for f in range(nf[an])], axis=1))
         sheet = np.concatenate(rows, axis=0)
         path = os.path.join(args.out_dir, f"{args.name}_{an}_sheet.png")
         save_rgba(sheet, path)

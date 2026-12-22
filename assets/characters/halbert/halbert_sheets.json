@@ -1,11 +1,11 @@
 {
  "name": "halbert",
  "cell": [
-  352,
-  302
+  368,
+  355
  ],
  "pivot": [
-  176.0,
+  184.0,
   270.9
  ],
  "ppu": 115.0,
@@ -21,19 +21,30 @@
   "nw"
  ],
  "frames": 8,
+ "anim_frames": {
+  "idle": 8,
+  "walk": 8,
+  "cast": 8,
+  "hit": 5,
+  "death": 10
+ },
  "elevation": 30.0,
  "anims": {
   "idle": "halbert_idle_sheet.png",
   "walk": "halbert_walk_sheet.png",
-  "cast": "halbert_cast_sheet.png"
+  "cast": "halbert_cast_sheet.png",
+  "hit": "halbert_hit_sheet.png",
+  "death": "halbert_death_sheet.png"
  },
  "godot_offset": [
   0.0,
-  -119.9
+  -93.4
  ],
  "fps": {
   "idle": 12.0,
   "walk": 12.0,
-  "cast": 15.0
+  "cast": 15.0,
+  "hit": 15.0,
+  "death": 12.0
  }
 }
