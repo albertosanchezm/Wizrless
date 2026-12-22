@@ -5,15 +5,15 @@ Sustituye al Wizrless 2D, que está archivado en `old/wizrless_2d/` (proyecto Go
 
 ## Arrancar
 
-- Doble clic en `jugar.bat` (juego) o `abrir_editor.bat` (editor). Usan `%USERPROFILE%\Desktop\Godot_v4.6.2-stable_win64.exe`.
+- Doble clic en `jugar.bat` (juego) o `abrir_editor.bat` (editor). Usan `%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe`.
 - Controles de la escena de prueba: WASD o stick izquierdo (8 direcciones), Espacio para lanzar.
 - Demo grabable (recorrido fijo, Movie Maker):
 
 ```
-Godot_v4.6.2-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 460 -- --demo
+Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 460 -- --demo
 ```
 
-Motor: **Godot 4.6.2** (el diseño apunta a 4.8, aún no instalada).
+Motor: **Godot 4.8** (`old/wizrless_2d` sigue en 4.6.2).
 
 ## Estructura
 
@@ -28,7 +28,7 @@ assets/
   props/                 brasero.png
 art/        (ignorado por Godot) fuentes: .glb/.blend, concepts y pruebas de fase 0, capturas, prototipo iso_test
 tools/      (ignorado por Godot) pipeline de arte (tools/artgen) y el generador 2D antiguo (tools/comfyui)
-docs/engine-reference/   notas de API de Godot 4.4-4.6
+docs/engine-reference/   notas de API de Godot 4.4-4.6 (falta 4.7-4.8)
 old/        (ignorado por Godot) Wizrless 2D completo: proyecto, escenas, scripts, assets, addons, GDD, ADR, producción
 ```
 

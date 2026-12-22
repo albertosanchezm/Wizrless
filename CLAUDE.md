@@ -5,13 +5,15 @@ CLAUDE.md, GDD y ADR); no se toca salvo que se pida.
 
 ## Technology Stack
 
-- **Engine**: Godot 4.6.2 (el diseño apunta a 4.8, aún no instalada)
+- **Engine**: Godot 4.8 (el 2D archivado en old/ sigue en 4.6.2)
 - **Language**: GDScript
 - **Arte**: sprites prerenderizados desde 3D — ver `README.md` → Pipeline de arte (`tools/artgen`)
 
 ## Engine Version Reference
 
 @docs/engine-reference/godot/VERSION.md
+
+Esa referencia está fijada en 4.6: las novedades de 4.7 y 4.8 no están documentadas ahí; verificar APIs en la documentación oficial.
 
 ## Convenciones
 
