@@ -125,10 +125,10 @@ static func shard_burst(parent: Node, ground_pos: Vector2, h_units: float, tex: 
 	_auto_free(root, 1.0)
 
 
-static func float_text(parent: Node, pos: Vector2, text: String, color: Color) -> void:
+static func float_text(parent: Node, pos: Vector2, text: String, color: Color, size := 38) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 38)
+	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	l.add_theme_constant_override("outline_size", 10)
@@ -139,3 +139,146 @@ static func float_text(parent: Node, pos: Vector2, text: String, color: Color) -
 	tw.tween_property(l, "position:y", l.position.y - 70.0, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.8).set_delay(0.35)
 	tw.tween_callback(l.queue_free)
+
+
+static func beam(parent: Node, a: Vector2, b: Vector2, color: Color, width: float, life := 0.18) -> void:
+	## haz instantaneo (coordenadas de pantalla absolutas): nucleo claro + halo de color, se desvanece
+	var root := Node2D.new()
+	parent.add_child(root)
+	root.top_level = true
+	root.z_index = 50
+	for layer in [[width * 2.6, Color(color, 0.35)], [width, Color(color.lightened(0.3), 0.9)],
+			[width * 0.35, Color(1, 1, 0.95, 1)]]:
+		var l := Line2D.new()
+		l.points = PackedVector2Array([a, b])
+		l.width = layer[0]
+		l.default_color = layer[1]
+		l.material = additive()
+		l.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		l.end_cap_mode = Line2D.LINE_CAP_ROUND
+		root.add_child(l)
+	var g := glow_sprite(color.lightened(0.4), width * 7.0)
+	g.position = b
+	root.add_child(g)
+	var tw := root.create_tween()
+	tw.tween_property(root, "modulate:a", 0.0, life).set_delay(life * 0.3)
+	tw.tween_callback(root.queue_free)
+
+
+static func flame_cone(parent: Node, ground_pos: Vector2, h_units: float, dir_world: Vector2, reach_units: float,
+		angle_deg: float, color: Color, amount := 70) -> void:
+	## llamarada en cono: llamas aditivas que salen en abanico y se apagan al llegar al alcance
+	var root := Node2D.new()
+	root.position = ground_pos
+	parent.add_child(root)
+	var sdir := Iso.to_screen(dir_world)
+	var p := CPUParticles2D.new()
+	p.position = Iso.height(h_units) + sdir.normalized() * 30.0
+	p.one_shot = true
+	p.explosiveness = 0.75
+	p.amount = amount
+	p.lifetime = 0.42
+	p.texture = radial()
+	p.material = additive()
+	p.direction = sdir.normalized()
+	p.spread = angle_deg * 0.5 * (0.55 + 0.45 * sdir.length())  # el abanico se aplana al mirar en profundidad
+	var v := reach_units * Iso.PPU * sdir.length() / 0.42 * 1.25
+	p.initial_velocity_min = v * 0.55
+	p.initial_velocity_max = v
+	p.damping_min = v * 1.2
+	p.damping_max = v * 1.8
+	p.gravity = Vector2(0, -80)
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.55
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.35))
+	sc.add_point(Vector2(0.35, 1.0))
+	sc.add_point(Vector2(1, 0.4))
+	p.scale_amount_curve = sc
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.95, 0.9, 1.0))
+	g.add_point(0.2, color.lightened(0.15))
+	g.add_point(0.65, Color(color.darkened(0.45), 0.7))
+	g.set_color(g.get_point_count() - 1, Color(0.1, 0.02, 0.05, 0.0))
+	p.color_ramp = g
+	p.emitting = true
+	root.add_child(p)
+	var li := point_light(color, reach_units * Iso.PPU * 0.6, 1.2)
+	li.position = sdir * reach_units * Iso.PPU * 0.4
+	root.add_child(li)
+	var tl := li.create_tween()
+	tl.tween_property(li, "energy", 0.0, 0.4)
+	_auto_free(root, 0.9)
+
+
+static func fire_burst(parent: Node, ground_pos: Vector2, radius_units: float, color: Color, hot := Color.WHITE,
+		power := 1.0) -> void:
+	## explosion de fuego en area: bola que se expande, anillo en el suelo, brasas y luz
+	var root := Node2D.new()
+	root.position = ground_pos
+	parent.add_child(root)
+	var r_px := radius_units * Iso.PPU
+	# anillo de onda sobre el suelo (elipse 2:1)
+	var ring := Sprite2D.new()
+	ring.texture = ring_tex()
+	ring.material = additive()
+	ring.modulate = color.lightened(0.2)
+	ring.scale = Vector2(0.2, 0.1)
+	root.add_child(ring)
+	var tr := ring.create_tween()
+	tr.tween_property(ring, "scale", Vector2(r_px * 2.0 / 128.0, r_px / 128.0), 0.28).set_ease(Tween.EASE_OUT)
+	tr.parallel().tween_property(ring, "modulate:a", 0.0, 0.4)
+	var p := CPUParticles2D.new()
+	p.position = Iso.height(0.5)
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = int(60 * power)
+	p.lifetime = 0.6
+	p.texture = radial()
+	p.material = additive()
+	p.spread = 180.0
+	p.initial_velocity_min = r_px * 0.8
+	p.initial_velocity_max = r_px * 2.2
+	p.damping_min = r_px * 2.5
+	p.damping_max = r_px * 3.5
+	p.gravity = Vector2(0, -160)
+	p.scale_amount_min = 0.3 * power
+	p.scale_amount_max = 0.7 * power
+	var g := Gradient.new()
+	g.set_color(0, Color(hot, 1.0))
+	g.add_point(0.25, color.lightened(0.1))
+	g.add_point(0.7, Color(color.darkened(0.5), 0.6))
+	g.set_color(g.get_point_count() - 1, Color(0.05, 0.02, 0.03, 0.0))
+	p.color_ramp = g
+	p.emitting = true
+	root.add_child(p)
+	var fl := glow_sprite(Color(hot, 0.7), r_px * 1.3)
+	fl.position = Iso.height(0.5)
+	root.add_child(fl)
+	var tw := fl.create_tween()
+	tw.tween_property(fl, "modulate:a", 0.0, 0.2)
+	var li := point_light(color, r_px * 1.8, 1.1 * power)
+	root.add_child(li)
+	var tl := li.create_tween()
+	tl.tween_property(li, "energy", 0.0, 0.5)
+	_auto_free(root, 1.2)
+
+
+static var _ring: GradientTexture2D
+
+
+static func ring_tex() -> GradientTexture2D:
+	if _ring == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0))
+		g.add_point(0.72, Color(1, 1, 1, 0))
+		g.add_point(0.86, Color(1, 1, 1, 1))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		_ring = GradientTexture2D.new()
+		_ring.gradient = g
+		_ring.fill = GradientTexture2D.FILL_RADIAL
+		_ring.fill_from = Vector2(0.5, 0.5)
+		_ring.fill_to = Vector2(1.0, 0.5)
+		_ring.width = 128
+		_ring.height = 128
+	return _ring

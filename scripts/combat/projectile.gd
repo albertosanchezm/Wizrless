@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 		travelled += step_units / n
 		var e: Node = arena.enemy_at(position, attack.radius)
 		if e != null:
-			e.take_hit(attack, dir)
+			arena.combat.hit(e, attack, position - Iso.to_screen(dir) * Iso.PPU, {"dir": dir})
 			_explode(1.0)
 			return
 		if arena.projectile_blocked(position):

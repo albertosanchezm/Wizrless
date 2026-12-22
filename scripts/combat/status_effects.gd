@@ -1,22 +1,26 @@
 class_name StatusEffects
 extends Node
-## Componente generico de estados alterados: acumulaciones, duracion, ralentizacion e inmovilizacion.
-## Se anade como hijo de cualquier entidad; la entidad escucha las senales para su respuesta visual.
-## Base de las futuras reacciones alquimicas (consultar stacks_of / has, consumir con remove).
+## Componente generico de estados alterados: acumulaciones, duracion, ralentizacion, inmovilizacion,
+## dano por segundo y bonificacion al siguiente golpe. Se anade como hijo de cualquier entidad; la entidad
+## escucha las senales para su respuesta visual. La tabla de reacciones (Combat) consulta has / stacks_of.
 
 signal applied(data: StatusData, stacks: int)       ## aplicado o acumulado
 signal expired(data: StatusData)                    ## se acabo la duracion (o se consumio)
 signal root_started(data: StatusData)
 signal root_ended(data: StatusData)
+signal ticked(data: StatusData, damage: float)      ## dano periodico
 
-var _active := {}  # id -> {"data": StatusData, "stacks": int, "time": float, "root": float}
+var _active := {}  # id -> {"data", "stacks", "time", "root", "tick", "permanent", "source"}
 
 
-func apply(data: StatusData, stacks := 1) -> void:
+func apply(data: StatusData, stacks := 1, source: StringName = &"", permanent := false) -> void:
 	var e: Dictionary = _active.get(data.id, {})
 	if e.is_empty():
-		e = {"data": data, "stacks": 0, "time": 0.0, "root": 0.0}
+		e = {"data": data, "stacks": 0, "time": 0.0, "root": 0.0, "tick": data.tick, "permanent": false,
+			"source": source}
 		_active[data.id] = e
+	e["permanent"] = e["permanent"] or permanent
+	e["source"] = source
 	if e["root"] > 0.0:
 		return  # inmovilizado: no se encadena otra inmovilizacion
 	e["stacks"] = mini(e["stacks"] + stacks, data.max_stacks)
@@ -46,8 +50,20 @@ func has(id: StringName) -> bool:
 	return _active.has(id)
 
 
+func get_data(id: StringName) -> StatusData:
+	return _active[id]["data"] if _active.has(id) else null
+
+
+func source_of(id: StringName) -> StringName:
+	return _active[id]["source"] if _active.has(id) else &""
+
+
 func stacks_of(id: StringName) -> int:
 	return _active[id]["stacks"] if _active.has(id) else 0
+
+
+func ids() -> Array:
+	return _active.keys()
 
 
 func active() -> Array:
@@ -78,17 +94,30 @@ func speed_multiplier() -> float:
 
 func _process(delta: float) -> void:
 	for id in _active.keys():
+		if not _active.has(id):
+			continue
 		var e: Dictionary = _active[id]
+		var d: StatusData = e["data"]
+		if d.dps_by_stacks.size() > 0:
+			e["tick"] -= delta
+			if e["tick"] <= 0.0:
+				e["tick"] += d.tick
+				var dps: float = d.dps_by_stacks[clampi(e["stacks"] - 1, 0, d.dps_by_stacks.size() - 1)]
+				ticked.emit(d, dps * d.tick)
+				if not _active.has(id):
+					continue
 		if e["root"] > 0.0:
 			e["root"] -= delta
 			if e["root"] <= 0.0:
 				# la inmovilizacion consume el estado
 				e["root"] = 0.0
-				root_ended.emit(e["data"])
+				root_ended.emit(d)
 				_active.erase(id)
-				expired.emit(e["data"])
+				expired.emit(d)
+			continue
+		if e["permanent"]:
 			continue
 		e["time"] -= delta
 		if e["time"] <= 0.0:
 			_active.erase(id)
-			expired.emit(e["data"])
+			expired.emit(d)

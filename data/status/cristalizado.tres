@@ -6,9 +6,11 @@
 script = ExtResource("1")
 id = &"cristalizado"
 display_name = "Cristalizado"
+branch = &"sal"
 max_stacks = 3
 duration = 3.0
 slow_by_stacks = PackedFloat32Array(0.3, 0.5, 0.65)
 root_at_max = true
 root_duration = 1.5
 tint = Color(0.45, 0.85, 1, 1)
+particles = &"frost"
