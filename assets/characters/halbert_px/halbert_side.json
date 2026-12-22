@@ -1,0 +1,167 @@
+{
+ "name": "halbert",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  256,
+  256
+ ],
+ "frames": {
+  "idle": 5,
+  "run": 5,
+  "jump": 2,
+  "fall": 2,
+  "land": 3,
+  "hit": 2,
+  "death": 6
+ },
+ "anims": {
+  "idle": "halbert_idle.png",
+  "run": "halbert_run.png",
+  "jump": "halbert_jump.png",
+  "fall": "halbert_fall.png",
+  "land": "halbert_land.png",
+  "hit": "halbert_hit.png",
+  "death": "halbert_death.png"
+ },
+ "pivot": [
+  124.0,
+  256.0
+ ],
+ "godot_offset": [
+  4.0,
+  -128.0
+ ],
+ "arm": {
+  "file": "halbert_arm.png",
+  "rotates": true,
+  "angles": [
+   0.0
+  ],
+  "pivot": [
+   8,
+   16
+  ],
+  "length": 112,
+  "shoulder": [
+   44.0,
+   -112.0
+  ],
+  "shoulder_shift": {
+   "idle": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     4.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "run": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     4.0
+    ],
+    [
+     0.0,
+     4.0
+    ],
+    [
+     0.0,
+     4.0
+    ]
+   ],
+   "jump": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "fall": [
+    [
+     0.0,
+     -4.0
+    ],
+    [
+     0.0,
+     -4.0
+    ]
+   ],
+   "land": [
+    [
+     0.0,
+     16.0
+    ],
+    [
+     0.0,
+     8.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "hit": [
+    [
+     0.0,
+     4.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "death": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     8.0
+    ],
+    [
+     0.0,
+     24.0
+    ],
+    [
+     0.0,
+     60.0
+    ],
+    [
+     0.0,
+     92.0
+    ],
+    [
+     0.0,
+     132.0
+    ]
+   ]
+  }
+ }
+}

@@ -1,0 +1,393 @@
+extends Node2D
+## Wizardless lateral — sala de prueba del Claustro (M1 lateral): Halbert corre, salta y apunta en cualquier
+## angulo; Lanza de cristal y Muro de escarcha (pilar-plataforma) contra dos novicios quietos.
+## El combate (AttackData, estados, reacciones, Alma, grimorio, registro, HUD) es el del proyecto isometrico.
+## Demo grabable: -- --demo-lateral (piloto automatico, ver scripts/demo_pilot.gd).
+## Pixel art: el mundo se pinta en un SubViewport de 640x360 (filtro nearest, transformaciones ajustadas al pixel)
+## que se amplia x3 a 1920x1080; la camara tiene zoom 1/4, asi que 1 pixel de juego = 4 unidades de mundo y los
+## sprites (guardados x4) caen en la rejilla. El HUD va fuera, a resolucion completa.
+
+const CHARS := "res://assets/characters/"
+const PX_SUFFIX := "_px"
+const VFX := "res://assets/vfx/crystal/"
+const COLS := 64
+const ROWS := 26
+const LIFT := 4                # filas de aire anadidas arriba: la vista (22,5 tiles) cabe en la sala
+const START := Vector2(300, 1408)
+const GAME_RES := Vector2i(640, 360)
+const PX := 4.0                # unidades de mundo por pixel de juego
+const WEAPONS := {
+	&"sal": preload("res://data/weapons/frost_staff.tres"),
+	&"aurum": preload("res://data/weapons/solar_lens.tres"),
+	&"azufre": preload("res://data/weapons/father_ember.tres"),
+}
+## ataques ya pasados a lateral; el resto avisa de que falta
+const SIDE_KINDS := [&"projectile", &"wall"]
+const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
+const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
+const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
+
+var room: Room
+var world: Node2D
+var view: SubViewport
+var halbert: Halbert
+var cam: Camera2D
+var fx: Node2D
+var combat: Combat
+var hud: CanvasLayer
+var pilot: DemoPilot
+var enemies: Array = []
+var barriers: Array = []
+var equipped: Array = []
+var cooldowns := {}
+var shell_tex: Texture2D
+var shell_pivot: Vector2
+var demo := false
+var frame := 0
+var _look := 0.0
+var _shake := 0.0
+var _keys_prev := {}
+var _jump_prev := false
+
+
+func _ready() -> void:
+	demo = "--demo-lateral" in OS.get_cmdline_user_args()
+	seed(3)
+	_make_view()
+	room = Room.new()
+	room.setup(build_map())
+	world.add_child(room)
+	var vmeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VFX + "vfx.json"))
+	shell_tex = load(VFX + "crystal_shell.png")
+	shell_pivot = Vector2(vmeta["shell"]["pivot"][0], vmeta["shell"]["pivot"][1])
+	combat = Combat.new()
+	combat.arena = self
+	world.add_child(combat)
+	halbert = Halbert.new()
+	halbert.main = self
+	halbert.position = START
+	halbert.z_index = 2
+	world.add_child(halbert)
+	fx = Node2D.new()
+	fx.z_index = 3
+	world.add_child(fx)
+	cam = Camera2D.new()
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = int(room.size_px().x)
+	cam.limit_bottom = int(room.size_px().y)
+	cam.position_smoothing_enabled = true
+	cam.position_smoothing_speed = 5.0
+	cam.zoom = Vector2.ONE / PX
+	world.add_child(cam)
+	cam.position = START + Vector2(0, -150)
+	_add_mood()
+	hud = preload("res://scripts/hud.gd").new()
+	hud.main = self
+	add_child(hud)
+	hud.set_health(100, 100)
+	hud.set_wave("Claustro · sala de prueba")
+	combat.reaction_triggered.connect(func(r, chain): hud.show_reaction(r, chain))
+	_set_equipped([&"sal"])
+	for p in DUMMIES:
+		spawn_dummy(p)
+	if demo:
+		pilot = DemoPilot.new(self)
+
+
+static func build_map() -> Array:
+	## sala de 64 x 26 tiles (las filas del mapa se cuentan sin las LIFT de arriba): '#' piedra, '=' repisa atravesable, '.' aire. Suelo en la fila 18.
+	var g := []
+	for y in ROWS:
+		var row := ""
+		for x in COLS:
+			var solid := y < 2 or y >= 18 + LIFT or x < 2 or x >= COLS - 2
+			row += "#" if solid else "."
+		g.append(row)
+	var put := func(x0: int, x1: int, y0: int, y1: int, c: String) -> void:
+		for y in range(y0 + LIFT, y1 + LIFT + 1):
+			var r: String = g[y]
+			g[y] = r.substr(0, x0) + c.repeat(x1 - x0 + 1) + r.substr(x1 + 1)
+	put.call(2, 5, 10, 10, "#")         # cornisa alta (solo con el pilar)
+	put.call(6, 10, 15, 15, "=")        # repisa baja (se pasa por debajo)
+	put.call(12, 15, 12, 12, "=")       # repisa media
+	put.call(17, 20, 18, 19, ".")       # hueco en el suelo
+	put.call(23, 27, 15, 17, "#")       # bloque de piedra
+	put.call(29, 33, 12, 12, "=")       # repisa sobre el valle
+	put.call(34, 37, 15, 17, "#")       # escalon
+	put.call(40, 43, 13, 13, "=")       # escalera de repisas hacia arriba
+	put.call(45, 49, 10, 10, "#")
+	put.call(51, 54, 7, 7, "=")
+	put.call(56, 61, 9, 17, "#")        # torre del fondo
+	return g
+
+
+func _make_view() -> void:
+	var box := SubViewportContainer.new()
+	box.stretch = true
+	box.stretch_shrink = 3
+	box.size = Vector2(GAME_RES) * 3.0
+	box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(box)
+	view = SubViewport.new()
+	view.size = GAME_RES
+	view.snap_2d_transforms_to_pixel = true
+	view.snap_2d_vertices_to_pixel = true
+	view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	view.handle_input_locally = true
+	box.add_child(view)
+	world = Node2D.new()
+	view.add_child(world)
+
+
+func spawn_dummy(p: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novice_px/", "novice",
+			{"idle": 10.0, "hit": 15.0, "death": 12.0}), p, shell_tex, shell_pivot)
+	e.max_hp = 60.0  # maniqui de prueba: aguanta lo bastante para ver la cristalizacion
+	e.z_index = 1
+	e.set_meta("spawn", p)
+	world.add_child(e)
+	enemies.append(e)
+	return e
+
+
+func on_enemy_gone(e: Enemy) -> void:
+	## maniquies de prueba: vuelven a los 2,5 s
+	var p: Vector2 = e.get_meta("spawn")
+	get_tree().create_timer(2.5).timeout.connect(func(): spawn_dummy(p))
+
+
+# ---------------------------------------------------------------- interfaz para el combate
+func fx_parent() -> Node:
+	return fx
+
+
+func target() -> Vector2:
+	return halbert.position
+
+
+func power_factor() -> float:
+	return 1.0 if equipped.size() <= 1 else 0.6
+
+
+func weapons_mode() -> String:
+	return "%d arma%s" % [equipped.size(), "" if equipped.size() == 1 else "s"]
+
+
+func weapons_label() -> String:
+	return "+".join(equipped.map(func(b): return String(b)))
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func speed_multiplier() -> float:
+	return 1.0
+
+
+func enemy_at(p: Vector2, radius_units: float) -> Node:
+	for e in enemies:
+		if not e.dead and e.hit_test(p, radius_units * Side.PPU):
+			return e
+	return null
+
+
+func barrier_at(p: Vector2) -> bool:
+	for b in barriers:
+		if b.blocks(p):
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- entrada
+func read_input() -> Dictionary:
+	if pilot:
+		return pilot.read()
+	var move := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
+	var sx := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+	if absf(sx) > 0.25:
+		move = sx
+	var jump := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	var pressed := jump and not _jump_prev
+	_jump_prev = jump
+	var down := Input.is_physical_key_pressed(KEY_S) or Input.get_joy_axis(0, JOY_AXIS_LEFT_Y) > 0.6
+	var aim := world.get_global_mouse_position()
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() > 0.3:
+		aim = halbert.shoulder_global() + stick.normalized() * 400.0
+	return {"move": clampf(move, -1.0, 1.0), "jump_pressed": pressed, "jump_held": jump, "down": down, "aim": aim}
+
+
+func _wanted_slot() -> String:
+	if pilot:
+		return pilot.fire_slot()
+	var lmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
+	var rmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.5
+	var q := Input.is_physical_key_pressed(KEY_Q) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+	var e := Input.is_physical_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
+	if equipped.size() == 1:
+		if lmb:
+			return "b1"
+		if rmb or q:
+			return "p1"
+		return ""
+	if lmb:
+		return "b1"
+	if rmb:
+		return "b2"
+	if q:
+		return "p1"
+	if e:
+		return "p2"
+	return ""
+
+
+func _pressed(key: Key) -> bool:
+	var down := Input.is_physical_key_pressed(key)
+	var was: bool = _keys_prev.get(key, false)
+	_keys_prev[key] = down
+	return down and not was
+
+
+# ---------------------------------------------------------------- armas
+func _set_equipped(list: Array) -> void:
+	equipped = list.duplicate()
+	var ws := []
+	var keys := []
+	for i in equipped.size():
+		ws.append(WEAPONS[equipped[i]])
+		if equipped.size() == 1:
+			keys.append(["Izq", "Der"])
+		else:
+			keys.append(["Izq", "Q"] if i == 0 else ["Der", "E"])
+	hud.set_weapons(ws, keys)
+
+
+func _toggle_weapon(b: StringName) -> void:
+	var l := equipped.duplicate()
+	if b in l:
+		l.erase(b)
+	else:
+		l.append(b)
+		if l.size() > 2:
+			l.pop_front()
+	_set_equipped(l)
+
+
+func _slot_attack(slot: String) -> AttackData:
+	var i := 0 if slot.ends_with("1") else 1
+	if i >= equipped.size():
+		return null
+	var w: WeaponData = WEAPONS[equipped[i]]
+	return w.basic if slot.begins_with("b") else w.power
+
+
+func _release_attack(a: AttackData) -> bool:
+	## devuelve false si no se pudo lanzar (sin enfriamiento)
+	match a.kind:
+		&"projectile":
+			var p := Projectile.new()
+			p.setup(a, self, halbert.staff_tip(), halbert.aim)
+			fx.add_child(p)
+		&"wall":
+			var at := halbert.shoulder_global() + halbert.aim * minf(
+					(pilot.aim_point() if pilot else world.get_global_mouse_position()).distance_to(halbert.shoulder_global()),
+					PILLAR_RANGE * Side.PPU)
+			var base: Variant = room.surface_below(at)
+			if base == null:
+				return false
+			var pl := FrostPillar.new()
+			pl.setup(a, self, base)
+			pl.z_index = 1
+			world.add_child(pl)
+			barriers.append(pl)
+		_:
+			Vfx.float_text(fx, halbert.position + Side.height(2.3), "%s: aún no en lateral" % a.display_name,
+					Color(0.9, 0.85, 0.7), 24)
+			cooldowns[a.id] = 1.0
+			return false
+	combat.soul += a.soul_delta
+	halbert.cast_fx()
+	var flash := Vfx.glow_sprite(Color(a.color, 0.9), 90.0)
+	flash.position = halbert.staff_tip()
+	fx.add_child(flash)
+	var tw := flash.create_tween()
+	tw.tween_property(flash, "modulate:a", 0.0, 0.15)
+	tw.tween_callback(flash.queue_free)
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	frame += 1
+	if demo and OS.get_cmdline_user_args().has("--trace") and frame % 6 == 0 and frame > int(OS.get_environment("TR0")) and frame < int(OS.get_environment("TR1")):
+		print("f", frame, " pos ", halbert.position.round(), " v ", halbert.velocity.round(), " suelo ", halbert.is_on_floor())
+	if pilot:
+		pilot.step(delta)
+	for k in cooldowns.keys():
+		cooldowns[k] = maxf(cooldowns[k] - delta, 0.0)
+	if not demo:
+		if _pressed(KEY_1):
+			_toggle_weapon(&"sal")
+		if _pressed(KEY_2):
+			_toggle_weapon(&"aurum")
+		if _pressed(KEY_3):
+			_toggle_weapon(&"azufre")
+		if _pressed(KEY_R):
+			get_tree().reload_current_scene()
+			return
+		if _pressed(KEY_TAB):
+			hud.toggle_grimoire(combat.reactions, combat.grimoire)
+	var slot := _wanted_slot()
+	if slot != "":
+		var a := _slot_attack(slot)
+		if a and cooldowns.get(a.id, 0.0) <= 0.0:
+			if _release_attack(a):
+				cooldowns[a.id] = a.cooldown
+	hud.update_cooldowns(cooldowns)
+	hud.set_soul(combat.soul)
+
+
+func _process(delta: float) -> void:
+	# camara: sigue a Halbert con adelanto hacia donde mira, suavizada, dentro de la sala
+	_look = move_toward(_look, halbert.facing * LOOK_AHEAD, 420.0 * delta)
+	cam.position = halbert.position + Vector2(_look, -170)
+	room.update_parallax(cam.get_screen_center_position(), Vector2(GAME_RES) * PX)
+	_shake = maxf(_shake - 40.0 * delta, 0.0)
+	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+
+
+func _add_mood() -> void:
+	var cm := CanvasModulate.new()
+	cm.color = Color(0.78, 0.78, 0.86)
+	world.add_child(cm)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 512
+	tex.height = 512
+	# antorchas en el muro: luz calida y un resplandor
+	for p0 in [Vector2(640, 800), Vector2(1216, 690), Vector2(1856, 820), Vector2(2620, 700), Vector2(3330, 330), Vector2(3800, 420)]:
+		var p: Vector2 = p0 + Vector2(0, LIFT * Room.TILE)
+		var l := PointLight2D.new()
+		l.texture = tex
+		l.color = Color(1.0, 0.62, 0.42)
+		l.energy = 0.75
+		l.texture_scale = 2.2
+		l.position = p
+		world.add_child(l)
+		var g := Vfx.glow_sprite(Color(1.0, 0.55, 0.25, 0.55), 70.0)
+		g.position = p
+		g.z_index = -5
+		world.add_child(g)
+
+
+func _exit_tree() -> void:
+	if demo:
+		print("demo: fotograma ", frame, " halbert ", halbert.position, " daño ", combat.stats)

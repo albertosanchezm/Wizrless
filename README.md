@@ -1,95 +1,66 @@
 # Wizardless
 
-ARPG isométrico 2:1 al estilo Diablo. Halbert, novicio e hijo de un demonio, en una academia gótica de magia.
-Sustituye al Wizrless 2D, que está archivado en `old/wizrless_2d/` (proyecto Godot propio, se puede abrir aparte).
+Metroidvania lateral en **pixel art moderno**. Halbert, novicio e hijo de un demonio, recorre una academia gótica
+de magia: corre, salta y apunta el báculo en cualquier ángulo. Diseño: `docs/replanteamiento-2D.md`.
+
+Proyectos anteriores (cada uno se abre aparte; Godot no los importa desde aquí):
+- `old/wizardless_iso/`: el ARPG isométrico (M1-M3: combate de tres armas, Refectorio). De ahí sale el combate.
+- `old/wizrless_2d/`: el Wizrless 2D original (Godot 4.6.2). De ahí salen Halbert, el fondo lejano y la paleta.
 
 ## Arrancar
 
 - Doble clic en `jugar.bat` (juego) o `abrir_editor.bat` (editor). Usan `%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe`.
-- Prueba de combate (Refectorio): tres oleadas de la Orden (novicios; acólitos de Sal + familiares; centinela +
-  novicios + familiares). Halbert tiene 100 de vida; todos los ataques enemigos avisan antes (línea o círculo en
-  el suelo, brillo) y se evitan moviéndose. Al caer, reaparece a los 2 s con la sala reiniciada.
-- Controles: WASD / stick izquierdo = mover; apuntar con el cursor (stick derecho).
-  Teclas 1/2/3 equipan Sal / Áurum / Azufre (máx. 2; la tercera sustituye a la más antigua).
-  1 arma (100 %): clic izq. = básico, clic der. = potente. 2 armas (60 % cada una): clic izq./der. = básicos de
-  arma 1/2, Q/E = potentes. Mando: RT/LT básicos, RB/LB potentes. R = reiniciar el encuentro, Tab = grimorio.
-  Espacio queda libre (esquiva). Registro: `%APPDATA%\Godot\app_userdata\Wizardless\combat_log.csv` (golpes dados
-  y recibidos —objetivo `halbert`, columna reacción = `de_<enemigo>`—, muertes y oleadas).
-- Demo grabable (piloto automático que juega las tres oleadas con dos armas, Movie Maker):
+- Sala de prueba del Claustro (M1 lateral): suelo, muros, repisas a varias alturas (las de madera se atraviesan
+  desde abajo), un hueco, bloques, una escalera de repisas y una cornisa alta a la que solo se llega con el pilar.
+  Dos novicios quietos de maniquí (reaparecen a los 2,5 s).
+- Controles: A/D o stick izq. = correr; Espacio / A = saltar (altura variable, coyote time y buffer de 0,1 s);
+  S + Espacio = bajar de una repisa; ratón o stick der. = apuntar (Halbert mira hacia donde apunta).
+  Con 1 arma: clic izq. = Lanza de cristal; clic der. = Muro de escarcha (pilar de cristal que brota del suelo
+  donde apuntas: para proyectiles, cristaliza y **es plataforma 4 s**). 1/2/3 equipan Sal / Áurum / Azufre (los
+  ataques de Áurum y Azufre aún no están pasados a lateral). R = reiniciar, Tab = grimorio.
+- Demo grabable (piloto automático, Movie Maker). Graba al tamaño de la ventana: para 1080p, poner antes
+  `window_width_override=1920` y `window_height_override=1080` en `project.godot` (por defecto 1280x720, x2).
 
 ```
-Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 1800 -- --demo-refectorio
+Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 900 -- --demo-lateral
 ```
 
-Motor: **Godot 4.8** (`old/wizrless_2d` sigue en 4.6.2).
+Motor: **Godot 4.8**.
+
+## Pixel art
+
+- Resolución de juego 640x360. El mundo se pinta en un `SubViewport` de 640x360 (filtro nearest, transformaciones
+  y vértices ajustados al píxel) que se amplía x3 a 1920x1080; el HUD va fuera, a resolución completa.
+- La lógica sigue en unidades de mundo de 1920x1080 (90 por unidad de juego, tile de 64); la cámara tiene zoom 1/4,
+  así que **1 píxel de juego = 4 unidades**. Los sprites se guardan ampliados x4 (vecino más cercano) y caen exactos
+  en la rejilla; el brazo de Halbert gira dentro del SubViewport, así que rota sobre píxeles de juego.
+- Personajes en celdas de 64x64 (Halbert ~50 px de alto), tiles de 16x16, contorno oscuro, paleta del art bible
+  del 2D (`old/wizrless_2d/design/art/art-bible.md`, `tools/comfyui/palette.py`).
+- `tools/artgen/pixel/pixel_kit.py` genera el kit: el nativo va a `art/pixel/` (para revisar) y el x4 a `assets/`.
+  `tools/artgen/pixel/pixelize.py` pixeliza renders de perfil de Blender (alternativa probada y descartada).
 
 ## Estructura
 
 ```
-project.godot            proyecto principal (Wizardless)
-scenes/main.tscn         escena de prueba: sala isométrica 12x12
-scripts/main.gd          monta la sala por código (TileMapLayer iso, Y-sort, cámara, personajes) y controla a Halbert
-scripts/combat/          combate: WeaponData, AttackData, StatusData + StatusEffects, ReactionData + Combat (tabla de
-                         reacciones, Alma, grimorio, registro), Projectile, FrostWall, EmberMine, AshDissolve, Vfx, Iso;
-                         enemigos: EnemyData + EnemyAttackData (datos), EnemyAI (IA común), Enemy, Telegraph (avisos);
-                         Hero (vida de Halbert), Encounter (oleadas), DemoBot (piloto de la demo)
-scripts/hud.gd           vida y estados de Halbert, oleada, armas equipadas (iconos, teclas, enfriamientos), Alma,
-                         rótulos de reacción y de oleada, pantalla de muerte, grimorio
-data/weapons/            armas (rama + básico + potente); data/attacks/ ataques; data/status/ estados;
-data/reactions/          reacciones (estado previo + rama del golpe -> efecto)
-data/enemies/            tipos de enemigo (EnemyData); data/enemy_attacks/ sus ataques con aviso (EnemyAttackData)
-shaders/entity.gdshader  destello, tinte de estado y disolucion en cenizas (respeta la sombra horneada)
+project.godot            Wizardless lateral (1920x1080 lógico, ventana 1280x720)
+scenes/main.tscn         sala de prueba del Claustro
+scripts/main.gd          SubViewport pixel, sala por mapa de texto, cámara, armas, entrada, interfaz para el combate
+scripts/halbert.gd       movimiento (CharacterBody2D propio), apuntado, cuerpo + brazo que gira
+scripts/room.gd          TileMapLayer (piedra sólida, repisas one-way), consultas de suelo y paralaje
+scripts/side_frames.gd   carga hojas de perfil (*_side.json) a SpriteFrames
+scripts/demo_pilot.gd    piloto automático de la demo
+scripts/hud.gd           HUD (del iso)
+scripts/combat/          del iso sin cambios salvo Iso -> Side: AttackData, WeaponData, StatusData + StatusEffects,
+                         ReactionData + Combat (reacciones, Alma, grimorio, registro), EnemyData, EnemyAttackData,
+                         Vfx, AshDissolve. Rehechos para lateral: Side (escala), Projectile, FrostPillar, Enemy (maniquí)
+data/                    armas, ataques, estados, reacciones y enemigos (del iso)
+shaders/entity.gdshader  destello, tinte de estado y disolución en cenizas
 assets/
-  characters/halbert/    hojas idle/walk/cast (8 dir x 8 fotogramas), halbert.tres, halbert_sheets.json
-  characters/soldier/    hojas idle/walk/thrust/hit/death (centinela), soldier.tres, soldier_sheets.json
-  characters/novice/     novicio y acolyte/ acólito de Sal: modelo de Halbert con túnica propia (render_iso.py --recolor)
-  characters/familiar/   familiar de la Orden, lechuza de cristal y luz (tools/artgen/blender/familiar.py)
-  environment/claustro/  losas (atlas de rombos 256x128), muros por lado y columna (cloister_kit.py), cloister.json,
-                         mesa larga del refectorio (refectory_kit.py), refectory.json
-  props/                 brasero.png
-  vfx/crystal/           lanza, esquirlas, coraza e icono de cristal (tools/artgen/blender/vfx_crystal.py)
-  ui/icons/              iconos de ataque del HUD (tools/artgen/icons_combat.py)
-art/        (ignorado por Godot) fuentes: .glb/.blend, concepts y pruebas de fase 0, capturas, prototipo iso_test
-tools/      (ignorado por Godot) pipeline de arte (tools/artgen) y el generador 2D antiguo (tools/comfyui)
-docs/engine-reference/   notas de API de Godot 4.4-4.6 (falta 4.7-4.8)
-old/        (ignorado por Godot) Wizrless 2D completo: proyecto, escenas, scripts, assets, addons, GDD, ADR, producción
+  characters/halbert_px/ Halbert del 2D original sin báculo (idle, run, jump, fall, land, hit, death) + brazo
+  characters/novice_px/  novicio: Halbert con sayal pardo y ojos ámbar
+  environment/claustro_px/ tiles 16 px, fondos de paralaje, pilar de cristal, side_kit.json
+  vfx/crystal/, ui/icons/  efectos e iconos (del iso)
+art/      (ignorado por Godot) capturas, pixel/ (kit nativo), lateral_pintado/ (primer intento, pintado), fuentes
+tools/    (ignorado por Godot) pipeline de arte: artgen/pixel, artgen/blender (render_side, side_kit), comfyui
+old/      (ignorado por Godot) wizardless_iso y wizrless_2d
 ```
-
-`AnimatedSprite2D.offset` de cada personaje está en `godot_offset` de su `*_sheets.json` (pies en el origen del nodo).
-Escala común: 115 px por unidad del mundo; Halbert mide ~230 px.
-
-## Añadir ataques, armas y reacciones
-
-1. Ataque: `data/attacks/<id>.tres` (AttackData). `kind` elige el comportamiento: projectile, beam, pierce_beam,
-   cone, wall, mine (main.gd → `_release_attack`). Daño, enfriamiento, alcance, carga, estado que aplica, Alma, icono.
-2. Arma: `data/weapons/<id>.tres` (WeaponData): rama, color, ataque básico y potente; se registra en `WEAPONS` de main.gd.
-3. Estado: `data/status/<id>.tres` (StatusData): acumulaciones, duración, ralentización, inmovilización, daño por
-   segundo que se acelera, bonificación al siguiente golpe, tinte y partículas. `StatusEffects` lo gestiona.
-4. Reacción: `data/reactions/<id>.tres` (ReactionData): estado previo + rama del golpe → efecto (prism, powder,
-   calcination), multiplicador, radio, empuje, cadena, rompe escudos, Alma, colores, descripción del grimorio.
-   El orden importa: la pareja inversa no reacciona. Un efecto nuevo se añade en `Combat._react`.
-5. Enemigo: `data/enemies/<id>.tres` (EnemyData: sprite, vida, velocidad, banda de distancia, ataque, escudo,
-   estado permanente, huida, frases) y su ataque `data/enemy_attacks/<id>.tres` (EnemyAttackData: `kind`
-   projectile / wave / burst, aviso en s y forma line / circle / glow, daño, alcance, estado, golpe fuerte). Se
-   registra en `ENEMY_TYPES` de main.gd y se usa en `WAVES`. La conducta (EnemyAI) es común a todos.
-
-## Pipeline de arte (tools/artgen)
-
-1. **Concept** (Flux dev): `python tools/artgen/phase0/concept_char.py "<descripción>" --name <id> --server http://127.0.0.1:8189`
-   (vale también ComfyUI Desktop en :8000). Salida en `art/phase0/`.
-2. **Imagen → 3D** (Pixal3D / TRELLIS.2 en la ComfyUI de D:):
-   arrancar el servidor
-   ```
-   cd D:\ComfyUI_trellis
-   .venv\Scripts\python.exe main.py --listen 127.0.0.1 --port 8189 --extra-model-paths-config extra_model_paths.yaml --disable-dynamic-vram
-   ```
-   y luego `python tools/artgen/phase0/to_3d.py art/phase0/<concept>.png --name <id> --model pixal3d` → `art/source/phase0/<id>_pixal3d.glb`.
-3. **Rig**: `blender -b --factory-startup -P tools/artgen/blender/rig_humanoid.py -- --input <glb> --config tools/artgen/blender/configs/<id>.json --out art/source/phase0/<id>_rigged.blend`
-4. **Animaciones**: `blender -b <id>_rigged.blend -P tools/artgen/blender/anims_humanoid.py -- --frames 8 --anims idle,walk,cast,thrust --save`
-5. **Render 8 direcciones**: `blender -b --factory-startup -P tools/artgen/blender/render_iso.py -- --blend <rigged.blend> --anims idle,walk,cast --frames 8 --out-dir assets/characters/<id> --name <id> --ppu 115 --res 640`
-6. **Godot**: `python tools/artgen/sprites_export.py assets/characters/<id>/<id>_sheets.json` → `<id>.tres` + GIF de vista previa.
-
-Entorno (suelo, muros, props .glb) con la misma cámara y escala:
-`blender -b --factory-startup -P tools/artgen/blender/tiles_iso.py -- --out-dir assets/environment/claustro --variants 3 --walls --prop <glb>:<nombre>:<altura>:<tilt>`
-
-Blender 5.3.1 portable: `D:\Blender\blender-5.3.1-windows-x64\blender.exe`.

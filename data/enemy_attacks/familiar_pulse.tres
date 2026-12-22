@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"familiar_pulse"
+display_name = "Pulso del familiar"
+branch = &"aurum"
+kind = &"burst"
+damage = 9.0
+cooldown = 2.1
+reach = 3.0
+radius = 1.0
+height = 0.2
+release_frame = 1
+color = Color(0.75, 0.9, 1, 1)
+telegraph = 0.5
+telegraph_shape = &"circle"
+anim = &"cast"
+use_min = 0.0
+use_max = 2.8
+width = 0.3

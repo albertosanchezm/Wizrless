@@ -1,13 +1,14 @@
 # Wizardless
 
-ARPG isométrico 2:1 (Diablo-like). El Wizrless 2D anterior está archivado en `old/wizrless_2d/` (con su propio
-CLAUDE.md, GDD y ADR); no se toca salvo que se pida.
+Metroidvania lateral en pixel art moderno (correr, saltar, apuntar en cualquier ángulo). Proyectos archivados, cada
+uno abrible aparte y que no se tocan salvo que se pida: `old/wizardless_iso/` (ARPG isométrico, origen del combate)
+y `old/wizrless_2d/` (Wizrless 2D original, con su CLAUDE.md, GDD, ADR y art bible; origen de Halbert y la paleta).
 
 ## Technology Stack
 
-- **Engine**: Godot 4.8 (el 2D archivado en old/ sigue en 4.6.2)
+- **Engine**: Godot 4.8 (old/wizrless_2d sigue en 4.6.2)
 - **Language**: GDScript
-- **Arte**: sprites prerenderizados desde 3D — ver `README.md` → Pipeline de arte (`tools/artgen`)
+- **Arte**: pixel art; kit en `tools/artgen/pixel/pixel_kit.py` (ver `README.md` → Pixel art)
 
 ## Engine Version Reference
 
@@ -17,7 +18,10 @@ Esa referencia está fijada en 4.6: las novedades de 4.7 y 4.8 no están documen
 
 ## Convenciones
 
-- Escala común de sprites: 115 px por unidad del mundo; tile de suelo = rombo 256x128.
-- Direcciones de sprite: n, ne, e, se, s, sw, w, nw (en pantalla); animaciones `<anim>_<dir>` en el `.tres`.
-- Pivote en los pies: `AnimatedSprite2D.offset` = `godot_offset` del `*_sheets.json`.
+- Resolución de juego 640x360; el mundo se pinta en un SubViewport x3 con zoom 1/4: 1 píxel de juego = 4 unidades.
+- Unidades de mundo: 90 por unidad de juego (`Side.PPU`), tile = 64 (16 px de juego).
+- Sprites guardados x4 con vecino más cercano; personajes en celda 64x64 de juego, tiles 16x16, contorno oscuro,
+  paleta de `tools/comfyui/palette.py` (art bible del 2D).
+- Personajes de perfil mirando a la derecha (Godot voltea); anims en `<nombre>_side.json`; pivote en los pies:
+  `offset` = `godot_offset`. El brazo de Halbert es una pieza aparte que gira al ángulo exacto.
 - `art/`, `tools/` y `old/` llevan `.gdignore`: Godot no los importa.
