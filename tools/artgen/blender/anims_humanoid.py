@@ -252,12 +252,58 @@ def death_pose(t, st):
     }
 
 
+def run_pose(t, st):
+    """Carrera de perfil: el paso de walk con mas amplitud, inclinacion y braceo."""
+    return walk_pose(t, st)
+
+
+def jump_pose(t, st):
+    """Subida del salto: pierna delantera recogida, la otra estirada atras, brazo libre arriba (t: 0-1 apenas cambia)."""
+    k = 0.85 + 0.15 * math.sin(math.pi * t)
+    return {
+        "thigh.R": st["tuck"] * k, "shin.R": -st["tuck"] * 1.4 * k, "foot.R": 10 * k,
+        "thigh.L": -12 * k, "shin.L": -35 * k, "foot.L": -15 * k,
+        "spine": 5 * k, "chest": 3 * k, "head": -4 * k,
+        "upper_arm.L": -st["arm"] * k, "forearm.L": 35 * k,
+        "_bob": 0.02,
+    }
+
+
+def fall_pose(t, st):
+    """Caida: piernas separadas para aterrizar, brazo libre abierto para equilibrar."""
+    k = 0.85 + 0.15 * math.sin(math.pi * t)
+    return {
+        "thigh.R": 22 * k, "shin.R": -30 * k, "foot.R": 8 * k,
+        "thigh.L": -8 * k, "shin.L": -48 * k,
+        "spine": -4 * k, "head": 6 * k,
+        "upper_arm.L": st["arm"] * k, "forearm.L": 15 * k, "shoulder.L": 10 * k,
+    }
+
+
+def land_pose(t, st):
+    """Aterrizaje: flexion fuerte al tocar el suelo (t=0) y vuelta a la guardia (t=1)."""
+    k = 1 - _ease(t)
+    return {
+        "thigh.R": st["crouch"] * k, "shin.R": -st["crouch"] * 1.7 * k, "foot.R": 18 * k,
+        "thigh.L": st["crouch"] * 0.8 * k, "shin.L": -st["crouch"] * 1.5 * k, "foot.L": 16 * k,
+        "spine": 14 * k, "chest": 6 * k, "head": -8 * k,
+        "upper_arm.L": -15 * k, "forearm.L": 25 * k,
+        "_bob": -st["drop"] * k,
+    }
+
+
+STYLE["run"] = {"thigh": 30, "knee": 50, "foot": 14, "bob": 0.06, "hip_twist": 9, "chest_counter": 9,
+                "free_arm": 36, "held_arm": 0, "lean": 10, "sway": 2}
+STYLE["jump"] = {"tuck": 48, "arm": 35}
+STYLE["fall"] = {"arm": 45}
+STYLE["land"] = {"crouch": 38, "drop": 0.2}
 STYLE["hit"] = {"recoil": 14, "head": 16, "twist": 10, "arm": 25, "step": 12}
 STYLE["death"] = {"drop": 0.18, "fall": 86}
 ANIMS = {"idle": idle_pose, "walk": walk_pose, "cast": cast_pose, "thrust": thrust_pose,
-         "hit": hit_pose, "death": death_pose}
-FRAMES = {"hit": 5, "death": 10}      # fotogramas por defecto si no se indican
-ONE_SHOT = {"hit", "death"}           # sin bucle: el ultimo fotograma es la pose final (t = 1)
+         "hit": hit_pose, "death": death_pose, "run": run_pose, "jump": jump_pose, "fall": fall_pose,
+         "land": land_pose}
+FRAMES = {"hit": 5, "death": 10, "jump": 2, "fall": 2, "land": 3}  # fotogramas por defecto si no se indican
+ONE_SHOT = {"hit", "death", "land"}   # sin bucle: el ultimo fotograma es la pose final (t = 1)
 
 
 def held_tilt(pose, arm, side="R"):

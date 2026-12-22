@@ -1,0 +1,28 @@
+{
+ "name": "novice",
+ "cell": [
+  414,
+  286
+ ],
+ "pivot": [
+  207.0,
+  168.4
+ ],
+ "ppu": 90.0,
+ "elevation": 7.0,
+ "godot_offset": [
+  0.0,
+  -25.4
+ ],
+ "faces": "right",
+ "anims": {
+  "idle": "novice_idle.png",
+  "hit": "novice_hit.png",
+  "death": "novice_death.png"
+ },
+ "frames": {
+  "idle": 8,
+  "hit": 5,
+  "death": 10
+ }
+}

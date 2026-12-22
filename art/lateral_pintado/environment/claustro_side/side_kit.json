@@ -1,0 +1,47 @@
+{
+ "ppu": 90.0,
+ "tile": 64,
+ "tiles": {
+  "file": "tiles.png",
+  "fill": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "top": [
+   4,
+   5
+  ],
+  "ledge": [
+   6,
+   7
+  ]
+ },
+ "far": {
+  "file": "bg_far.png",
+  "size": [
+   2800,
+   1250
+  ]
+ },
+ "mid": {
+  "file": "bg_mid.png",
+  "size": [
+   3400,
+   1320
+  ]
+ },
+ "pillar": {
+  "file": "crystal_pillar.png",
+  "size": [
+   108,
+   198
+  ],
+  "pivot": [
+   54.0,
+   193.5
+  ],
+  "top": 22.5
+ }
+}
