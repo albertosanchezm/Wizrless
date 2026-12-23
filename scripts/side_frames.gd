@@ -2,7 +2,7 @@ class_name SideFrames
 ## Carga los sprites de perfil que genera tools/artgen/blender/render_side.py: SpriteFrames del cuerpo (una fila
 ## por animacion, mirando a la derecha), la hoja del brazo que apunta y los datos del json.
 
-const ONE_SHOT := ["land", "hit", "death", "cast"]
+const ONE_SHOT := ["land", "hit", "death", "cast", "attack"]
 
 static var _cache := {}
 

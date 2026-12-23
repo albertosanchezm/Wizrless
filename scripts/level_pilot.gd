@@ -97,6 +97,39 @@ func _init(m: Node) -> void:
 	]
 	if OS.get_cmdline_user_args().has("--nivel-mapa"):
 		steps = overview_steps(main)
+	if OS.get_cmdline_user_args().has("--novicio-check"):
+		steps = [{"wait": 0.3}, {"novice_check": "fila"}, {"wait": 1.2}, {"snap": "nov_a"},
+				{"novice_check": "estados"}, {"wait": 0.5}, {"snap": "nov_b"},
+				{"novice_check": "coraza"}, {"wait": 0.25}, {"snap": "nov_c"},
+				{"novice_check": "muerte"}, {"wait": 0.45}, {"snap": "nov_d"}, {"wait": 0.9}, {"snap": "nov_e"}]
+
+
+var _check: Array = []
+
+
+func _novice_check(kind: String) -> void:
+	## comprobacion visual del novicio: fila de novicios sin IA junto a Halbert, con estados y muerte
+	var h: Halbert = main.halbert
+	match kind:
+		"fila":
+			for e in main.enemies.duplicate():
+				main.enemies.erase(e)
+				e.queue_free()
+			h.position = Vector2(41.5 * T, 20.0 * T)
+			aim = h.position + Vector2(800, -60)
+			for k in 4:
+				var e: Enemy = main.spawn_enemy(Vector2((44.5 + k * 2.6) * T, 20.0 * T), false)
+				e.facing = -1.0
+				_check.append(e)
+		"estados":
+			_check[1].status.apply(load("res://data/status/cristalizado.tres"), 2)
+			_check[2].status.apply(load("res://data/status/iluminado.tres"), 1)
+			_check[3].status.apply(load("res://data/status/inflamado.tres"), 2)
+			_check[0].sprite.play("attack")
+		"coraza":
+			_check[1].status.apply(load("res://data/status/cristalizado.tres"), 1)
+		"muerte":
+			_check[0].take_damage(999.0, Color.WHITE, Vector2.RIGHT)
 
 
 static func overview_steps(m: Node) -> Array:
@@ -203,6 +236,11 @@ func step(delta: float) -> void:
 	if not h.is_on_floor():
 		_min_y = minf(_min_y, h.position.y)
 	var done := false
+	if s.has("novice_check"):
+		_novice_check(String(s["novice_check"]))
+		i += 1
+		t = 0.0
+		return
 	if s.has("cam"):
 		move = 0.0
 		main.cam_override = s["cam"]

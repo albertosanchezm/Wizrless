@@ -6,10 +6,12 @@ extends Node2D
 
 const BAR_W := 70.0
 const SHARDS := "res://assets/vfx/crystal/crystal_shards.png"
-const BODY_H := 1.95          # alto del cuerpo (unidades) para los golpes
+const BODY_H := 1.95          # alto del cuerpo por defecto (unidades) para los golpes
 
 var data: EnemyData
 var role: StringName
+var body_h := BODY_H          # alto del cuerpo (unidades): del json del sprite ("height") si lo trae
+var cast_tip := Vector2(46, -128)   # de los pies a la punta de la varita al lanzar, mirando a la derecha (mundo)
 var max_hp := 40.0
 var hp := 40.0
 var dead := false
@@ -40,6 +42,11 @@ func setup(ar: Node, d: EnemyData, ch: Dictionary, pos: Vector2, shell_tex: Text
 	sprite.sprite_frames = ch["frames"]
 	sprite.offset = ch["offset"]
 	sprite.self_modulate = d.tint
+	var meta: Dictionary = ch.get("meta", {})
+	if meta.has("height"):
+		body_h = float(meta["height"]) / Side.PPU
+	if meta.has("cast_tip"):
+		cast_tip = Vector2(meta["cast_tip"][0], meta["cast_tip"][1])
 	_shell_tex = shell_tex
 	_shell_pivot = shell_pivot
 
@@ -76,7 +83,7 @@ func _ready() -> void:
 	ash.finished.connect(_vanish)
 	bar = _HealthBar.new()
 	bar.enemy = self
-	bar.position = Side.height(BODY_H + 0.35)
+	bar.position = Side.height(body_h + 0.35)
 	add_child(bar)
 	shield_up = data.shield
 	if data.permanent_status:
@@ -86,14 +93,14 @@ func _ready() -> void:
 
 
 func center() -> Vector2:
-	return position + Side.height(BODY_H * 0.5)
+	return position + Side.height(body_h * 0.5)
 
 
 func hit_test(p: Vector2, r_px: float) -> bool:
 	## caja del cuerpo (pies en el origen) ampliada con el radio del golpe
 	var rel := p - position
 	var hw := data.radius * Side.PPU + r_px
-	return absf(rel.x) <= hw and rel.y <= r_px and rel.y >= -BODY_H * Side.PPU - r_px
+	return absf(rel.x) <= hw and rel.y <= r_px and rel.y >= -body_h * Side.PPU - r_px
 
 
 # ---------------------------------------------------------------- dano y estados
@@ -105,7 +112,7 @@ func blocks_from(hit_dir: Vector2) -> bool:
 
 
 func shield_block_fx(_hit_dir: Vector2) -> void:
-	Vfx.float_text(arena.fx_parent(), position + Side.height(BODY_H + 0.2), "bloqueado", Color(0.85, 0.8, 1.0), 26)
+	Vfx.float_text(arena.fx_parent(), position + Side.height(body_h + 0.2), "bloqueado", Color(0.85, 0.8, 1.0), 26)
 
 
 func break_shield() -> void:
@@ -118,7 +125,7 @@ func take_damage(amount: float, color: Color, hit_dir: Vector2, big := false, st
 	hp = maxf(hp - amount, 0.0)
 	_flash = 1.0
 	bar.queue_redraw()
-	Vfx.float_text(arena.fx_parent(), position + Side.height(BODY_H + 0.1), str(int(round(amount))), color, 52 if big else 38)
+	Vfx.float_text(arena.fx_parent(), position + Side.height(body_h + 0.1), str(int(round(amount))), color, 52 if big else 38)
 	if hp <= 0.0:
 		_die()
 		return

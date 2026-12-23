@@ -1,0 +1,36 @@
+{
+ "name": "novicio",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  288,
+  256
+ ],
+ "frames": {
+  "idle": 6,
+  "run": 8,
+  "attack": 7,
+  "hit": 2,
+  "death": 6
+ },
+ "anims": {
+  "idle": "novicio_idle.png",
+  "run": "novicio_run.png",
+  "attack": "novicio_attack.png",
+  "hit": "novicio_hit.png",
+  "death": "novicio_death.png"
+ },
+ "pivot": [
+  140,
+  256
+ ],
+ "godot_offset": [
+  2.0,
+  -128
+ ],
+ "cast_tip": [
+  62.0,
+  -124
+ ],
+ "height": 188
+}

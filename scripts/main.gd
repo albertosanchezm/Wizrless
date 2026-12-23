@@ -27,6 +27,9 @@ const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
 const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
 const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
 const PLAYER_HP := 100.0
+## novicio propio (tools/artgen/pixel/novice_anims.py); el aviso (fotogramas 0-3 de "attack") dura lo que el
+## telegraph + 0,3 s de la Chispa de Sal, asi que la chispa sale en el fotograma 4, el de la varita adelantada
+const NOVICE_FPS := {"idle": 7.0, "run": 11.0, "attack": 5.7, "hit": 12.0, "death": 10.0}
 const INVULN := 0.9            # s sin recibir dano tras un golpe
 const RESPAWN := 2.2           # s de pantalla de muerte antes de reaparecer
 
@@ -65,7 +68,8 @@ var _jump_prev := false
 func _ready() -> void:
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
-	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args()
+	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
+			or "--novicio-check" in OS.get_cmdline_user_args()
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
 	seed(3)
 	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
@@ -221,8 +225,8 @@ func _sync_aura_view() -> void:
 
 func spawn_dummy(p: Vector2) -> Enemy:
 	var e := Enemy.new()
-	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novice_px/", "novice",
-			{"idle": 10.0, "hit": 15.0, "death": 12.0}), p, shell_tex, shell_pivot)
+	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio/", "novicio", NOVICE_FPS),
+			p, shell_tex, shell_pivot)
 	e.max_hp = 60.0  # maniqui de prueba: aguanta lo bastante para ver la cristalizacion
 	e.z_index = 1
 	e.set_meta("spawn", p)
@@ -234,8 +238,8 @@ func spawn_dummy(p: Vector2) -> Enemy:
 func spawn_enemy(p: Vector2, ai := true) -> Enemy:
 	## novicio del nivel, con IA de plataforma
 	var e := Enemy.new()
-	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novice_px/", "novice",
-			{"idle": 8.0, "run": 11.0, "attack": 10.0, "hit": 15.0, "death": 12.0}), p, shell_tex, shell_pivot)
+	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio/", "novicio", NOVICE_FPS),
+			p, shell_tex, shell_pivot)
 	e.z_index = 1
 	e.set_meta("spawn", p)
 	if ai:

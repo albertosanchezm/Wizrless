@@ -53,7 +53,7 @@ func _halbert_center() -> Vector2:
 
 
 func _hand() -> Vector2:
-	return e.position + Vector2(e.facing * 46.0, -128.0)
+	return e.position + Vector2(e.cast_tip.x * e.facing, e.cast_tip.y)
 
 
 func on_screen() -> bool:
