@@ -275,7 +275,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_one_way() -> bool:
 	var p := global_position + Vector2(0, 4)
-	return main.room.cell_at(p) == "=" and not main.room.solid_at(p)
+	return main.room.one_way_at(p)
 
 
 func cast_fx() -> void:

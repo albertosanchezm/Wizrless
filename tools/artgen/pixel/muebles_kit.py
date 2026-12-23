@@ -39,6 +39,8 @@ FN = {"1A": M.cama_a, "1B": M.cama_b, "1C": M.cama_c, "2A": M.mesa_a, "2B": M.me
       "5A": M.luz_a, "5B": M.luz_b, "5C": M.luz_c}
 # llamas que no salen de S.vela, en coordenadas de dibujo de muebles.py: (x0, y0, x1, y1) inclusive, tipo de luz
 EXTRA = {"5B": [((8, 0, 11, 5), "cirio")], "5C": [((2, 0, 31, 11), "brasero")]}
+# mesas que pueden ser repisa en el nivel: fila del canto claro del tablero (en la nativa)
+TABLERO = {"2A": 10}
 
 
 def flames(pid):
@@ -114,6 +116,25 @@ def main():
         strip.resize((strip.width * UP, strip.height * UP), Image.NEAREST).save(OUT / f"{pid}.png")
         kit["piezas"][pid] = {"file": f"{pid}.png", "nombre": nombre, "size": [im.width * UP, im.height * UP],
                               "frames": len(frames)}
+        if boxes:
+            # capa de llama aparte (solo esos pixeles, en todos los fotogramas): el nivel oscurece el mueble para
+            # que se lea como fondo y deja la llama con su color
+            fl = Image.new("RGBA", strip.size)
+            sp, fp = strip.load(), fl.load()
+            for i in range(len(frames)):
+                for (x0, y0, x1, y1), _k in boxes:
+                    for y in range(max(0, y0), min(im.height, y1 + 1)):
+                        for x in range(max(0, x0), min(im.width, x1 + 1)):
+                            c = sp[i * im.width + x, y]
+                            if c in FLAME:
+                                fp[i * im.width + x, y] = c
+            fl.resize((fl.width * UP, fl.height * UP), Image.NEAREST).save(OUT / f"{pid}_llama.png")
+            kit["piezas"][pid]["llama"] = f"{pid}_llama.png"
+        if pid in TABLERO:   # tablero: [x0, x1, alto] en unidades de mundo desde el pie
+            y = TABLERO[pid]
+            xs = [x for x in range(im.width) if im.getpixel((x, y))[3] and im.getpixel((x, y))[:3] == M.RGB["m5"][:3]]
+            kit["piezas"][pid]["tablero"] = [round((xs[0] - im.width / 2) * UP), round((xs[-1] + 1 - im.width / 2) * UP),
+                                             (im.height - y) * UP]
         if boxes:   # punto de cada llama, en unidades de mundo desde el pie (centro abajo)
             kit["piezas"][pid]["luces"] = [
                 [round(((x0 + x1 + 1) / 2 - im.width / 2) * UP), round(((y0 + y1 + 1) / 2 - im.height) * UP), kind]

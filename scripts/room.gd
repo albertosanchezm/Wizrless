@@ -289,6 +289,17 @@ func torch_positions() -> Array:
 	return _torches.map(func(t): return t.position)
 
 
+## repisas de un sentido que no son del mapa (mesas pisables del nivel), en px de mundo
+var extra_ledges: Array[Rect2] = []
+
+
+func one_way_at(p: Vector2) -> bool:
+	## repisa atravesable bajo p: tile "=" del mapa o una repisa extra
+	if cell_at(p) == "=" and not solid_at(p):
+		return true
+	return extra_ledges.any(func(r: Rect2): return r.has_point(p))
+
+
 func solid_at(p: Vector2) -> bool:
 	return cell_at(p) == "#"
 

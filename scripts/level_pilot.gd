@@ -103,7 +103,10 @@ func _init(m: Node) -> void:
 				{"tp": Vector2(44.0, 20)}, {"wait": 1.2}, {"snap": "muebles_corredor"},
 				{"tp": Vector2(86.5, 20)}, {"wait": 1.2}, {"snap": "muebles_corredor_2"},
 				{"tp": Vector2(166.0, 38)}, {"wait": 1.0}, {"snap": "muebles_refectorio"},
-				{"tp": Vector2(208.0, 38)}, {"wait": 1.0}, {"snap": "muebles_capilla"}]
+				{"tp": Vector2(208.0, 38)}, {"wait": 1.0}, {"snap": "muebles_capilla"},
+				# la mesa 2A del refectorio es repisa: cae sobre el tablero y baja con abajo + salto
+				{"tp": Vector2(170.0, 35)}, {"wait": 1.0}, {"probe": "sobre_la_mesa"}, {"snap": "muebles_mesa"},
+				{"drop": true}, {"wait": 0.8}, {"probe": "tras_bajar"}]
 	if OS.get_cmdline_user_args().has("--guardia-check"):
 		# guardia: foto con Halbert y un novicio, estados y muerte, el tajo saltado y sin saltar, y tiempo de caida
 		steps = [{"wait": 0.3}, {"guard_check": "fila"}, {"wait": 1.2}, {"snap": "gua_a"},
@@ -379,6 +382,24 @@ func step(delta: float) -> void:
 		main.cooldowns.clear()
 		i += 1
 		t = 0.0
+		return
+	if s.has("probe"):
+		report[String(s["probe"])] = "pies a %.1f px del suelo (fila 38), en suelo: %s" % [38 * T - h.position.y, h.is_on_floor()]
+		_log("%s: %s" % [s["probe"], report[String(s["probe"])]])
+		i += 1
+		t = 0.0
+		return
+	if s.has("drop"):
+		if OS.get_environment("DUEL_TRACE") != "":
+			print("drop t ", t, " suelo ", h.is_on_floor(), " repisa ", main.room.one_way_at(h.global_position + Vector2(0, 4)), " pos ", h.global_position)
+		down = true
+		_press = t <= delta * 1.5    # un solo toque: si se repite, el coyote time lo convierte en salto
+		jump_held = _press
+		if t > 0.1:
+			down = false
+			jump_held = false
+			i += 1
+			t = 0.0
 		return
 	if s.has("tp"):
 		h.position = Vector2(s["tp"].x * T + T * 0.5, s["tp"].y * T)

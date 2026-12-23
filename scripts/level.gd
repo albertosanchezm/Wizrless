@@ -34,6 +34,9 @@ var _candles: Array = []
 var _flames: Array = []    # muebles con llama animada (tiras de 4 fotogramas)
 var _halos: Array = []     # halos de esas llamas
 var _halo: GradientTexture2D
+## tono del mobiliario en el nivel (modulacion): algo mas oscuro que los personajes para que se lea como fondo.
+## Las llamas van en su propia capa, sin oscurecer
+const MUEBLES_TONO := Color(0.7, 0.66, 0.7)
 ## halo y luz por tipo de llama: [escala del halo, opacidad, radio de la luz, energia]. Las velas, suaves
 const FLAME_LIGHT := {"vela": [1.6, 0.45, 150.0, 0.25], "cirio": [2.4, 0.6, 200.0, 0.2],
 		"brasero": [6.0, 1.0, 380.0, 0.6]}
@@ -188,9 +191,22 @@ func _build_muebles() -> void:
 		s.position = foot - Vector2(w * 0.5, float(k["size"][1]))
 		s.flip_h = bool(opts.get("flip", false))
 		s.z_index = -8
+		s.modulate = MUEBLES_TONO
 		add_child(s)
 		if s.hframes > 1:
 			_flames.append(s)
+		if k.has("llama"):
+			var fl := Sprite2D.new()
+			fl.texture = load(PROPS + String(k["llama"]))
+			fl.centered = false
+			fl.hframes = s.hframes
+			fl.position = s.position
+			fl.flip_h = s.flip_h
+			fl.z_index = -8
+			add_child(fl)
+			_flames.append(fl)
+		if bool(opts.get("repisa", false)) and k.has("tablero"):
+			_table_ledge(foot, k["tablero"])
 		# llamas: halo calido como el de las antorchas (mas suave en las velas) y una luz
 		for l in k.get("luces", []):
 			var kind := String(l[2])
@@ -208,6 +224,25 @@ func _build_muebles() -> void:
 			var pl := Vfx.point_light(Color(1.0, 0.66, 0.4), cfg[2], cfg[3])
 			pl.position = at
 			add_child(pl)
+
+
+func _table_ledge(foot: Vector2, tb: Array) -> void:
+	## repisa de un sentido a la altura del tablero de una mesa (capa "atravesable", como los "=" del mapa)
+	var x0 := foot.x + float(tb[0])
+	var x1 := foot.x + float(tb[1])
+	var top := foot.y - float(tb[2])
+	var body := StaticBody2D.new()
+	body.collision_layer = 2
+	body.collision_mask = 0
+	var cs := CollisionShape2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(x1 - x0, 8.0)
+	cs.shape = sh
+	cs.one_way_collision = true
+	cs.position = Vector2((x0 + x1) * 0.5, top + 4.0)
+	body.add_child(cs)
+	add_child(body)
+	main.room.extra_ledges.append(Rect2(x0, top - 2.0, x1 - x0, 12.0))
 
 
 func _halo_tex() -> GradientTexture2D:
@@ -344,7 +379,7 @@ func arena_rect() -> Rect2:
 func _process(delta: float) -> void:
 	_t += delta
 	for i in _flames.size():
-		_flames[i].frame = int(_t * 8.0 + i * 1.7) % _flames[i].hframes
+		_flames[i].frame = int(_t * 8.0 + _flames[i].position.x * 0.013) % _flames[i].hframes   # capa y llama, a la par
 	for i in _halos.size():
 		var hl: Sprite2D = _halos[i]
 		var f := 1.0 + 0.08 * sin(_t * 11.0 + i * 2.3) + 0.05 * sin(_t * 17.0 + i)
