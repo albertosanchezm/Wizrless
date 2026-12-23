@@ -141,7 +141,7 @@ func grip_at(p: Vector2) -> float:
 
 func focus_x(hx: float) -> float:
 	## camara del patio: entre Halbert y Devium, sin perder a Halbert de vista
-	if not active() or boss == null:
+	if not active() or not is_instance_valid(boss):
 		return NAN
 	var mid := (hx + boss.position.x) * 0.5
 	return clampf(mid, hx - 1000.0, hx + 1000.0)
@@ -274,11 +274,20 @@ var paused := false                # pilotos: el combate espera
 
 
 func _physics_process(delta: float) -> void:
-	if boss == null or paused:
+	if paused:
 		return
 	_t += delta
 	_update_ice(delta)
 	_update_crack(delta)
+	if state == DECIDED:
+		# tras la decision (rematado, Devium ya no existe): cruzar la grieta acaba el nivel
+		if crack_open and main.halbert.position.x > level.feet(level.data["grieta"]).x - T * 1.6:
+			state = ENDED
+			finished.emit(choice)
+			level.on_level_finished(choice)
+		return
+	if not is_instance_valid(boss):
+		return
 	match state:
 		INTRO:
 			_intro(delta)
@@ -300,11 +309,6 @@ func _physics_process(delta: float) -> void:
 				_gap = 0.4
 		DEFEATED:
 			_decide(delta)
-		DECIDED:
-			if crack_open and main.halbert.position.x > level.feet(level.data["grieta"]).x - T * 1.6:
-				state = ENDED
-				finished.emit(choice)
-				level.on_level_finished(choice)
 	if state in [FIGHT, SHIFT, RISE]:
 		main.hud.set_boss(boss.hp / boss.max_hp)
 		_hover()
@@ -801,6 +805,8 @@ func _on_defeated() -> void:
 	boss.sprite.position = Vector2.ZERO
 	boss.position.y = ground_y(boss.position.x)
 	boss.sprite.play("kneel")
+	boss._mat.set_shader_parameter("tint_amount", 0.0)   # sin el tinte de la escarcha: se le ve a el
+	boss.shell.visible = false
 	_mist.emitting = false
 	_aura.create_tween().tween_property(_aura, "modulate:a", 0.15, 1.0)
 	main.hud.set_boss(0.0)
