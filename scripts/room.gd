@@ -139,13 +139,35 @@ func _build_props() -> void:
 				h.z_index = -11
 				add_child(h)
 				_halos.append(h)
-			elif n % 7 == 6 and _air(x, y - 1):
-				var b := Sprite2D.new()
-				b.texture = tex_b
-				b.centered = false
-				b.position = Vector2(x * TILE + TILE / 2.0 - tex_b.get_width() / 2.0, y * TILE - TILE / 2.0)
-				b.z_index = -12
-				add_child(b)
+
+
+	_hang_banners(tex_b)
+
+
+## Estandartes colgados del dintel de la arqueria (capa media), en huecos alternos entre columnas: se mueven
+## con su paralaje, asi que nunca tapan una columna ni una repisa de la sala.
+func _hang_banners(tex_b: Texture2D) -> void:
+	var mid: Dictionary = _meta.get("mid", {})
+	if not mid.has("columns"):
+		return
+	var host: Sprite2D = null
+	for l in _layers:
+		if is_equal_approx(float(l[1]), 0.62):
+			host = l[0]
+	if host == null:
+		return
+	var cols_: Array = mid["columns"]
+	for i in range(cols_.size() - 1):
+		if i % 2 == 0:
+			continue
+		var gap_l: float = cols_[i][1]
+		var gap_r: float = cols_[i + 1][0]
+		var b := Sprite2D.new()
+		b.texture = tex_b
+		b.centered = false
+		b.position = Vector2((gap_l + gap_r - tex_b.get_width()) / 2.0, float(mid["lintel"]))
+		b.z_index = 1
+		host.add_child(b)
 
 
 func _process(delta: float) -> void:

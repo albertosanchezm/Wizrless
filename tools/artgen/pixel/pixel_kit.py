@@ -295,6 +295,9 @@ def build_halbert(native, assets):
 
 
 # ------------------------------------------------------------------------------------------- novicio
+NOVICE_HUE, NOVICE_SAT = 212, 0.16  # gris azulado: lejos del violeta de Halbert (265) y del cian de la Sal (185)
+
+
 def recolor_novice(im):
     a = np.array(im).astype(float)
     out = a.copy()
@@ -305,8 +308,8 @@ def recolor_novice(im):
                 continue
             h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
             hd = h * 360
-            if 235 <= hd <= 300 and s > 0.2:          # tunica morada -> sayal pardo gris
-                r2, g2, b2 = colorsys.hls_to_rgb(32 / 360, min(1, l * 1.08), s * 0.32)
+            if 235 <= hd <= 300 and s > 0.2:          # tunica morada -> gris azulado frio (se separa de los muros pardos)
+                r2, g2, b2 = colorsys.hls_to_rgb(NOVICE_HUE / 360, min(0.82, l * 1.3 + 0.05), NOVICE_SAT)
                 out[y, x, :3] = [r2 * 255, g2 * 255, b2 * 255]
             elif 180 <= hd <= 215 and s > 0.5:        # ojos azules -> ambar apagado
                 r2, g2, b2 = colorsys.hls_to_rgb(40 / 360, l, 0.75)
@@ -609,6 +612,23 @@ def main():
         fs, ms = build_bg(nat / "claustro", env)
         kit["far"] = {"file": "bg_far.png", "size": [fs[0] * UP, fs[1] * UP]}
         kit["mid"] = {"file": "bg_mid.png", "size": [ms[0] * UP, ms[1] * UP]}
+    if "mid" in kit:
+        # columnas y dintel de la arqueria: los estandartes cuelgan en los huecos, nunca delante de una columna
+        al = np.array(Image.open(nat / "claustro" / "bg_mid.png").convert("RGBA"))[..., 3] > 0
+        h = al.shape[0]
+        solid = [y for y in range(h // 2, h) if al[y].mean() > 0.9]
+        lintel = max(y for y in solid if y < solid[0] + 30) if solid else h // 2
+        col = al[lintel + 15:h - 30].mean(0) > 0.5
+        runs, x = [], 0
+        while x < len(col):
+            if col[x]:
+                s0 = x
+                while x < len(col) and col[x]:
+                    x += 1
+                runs.append([s0 * UP, x * UP])
+            x += 1
+        kit["mid"]["columns"] = runs
+        kit["mid"]["lintel"] = (lintel + 9) * UP   # bajo los capiteles
     if "props" in only and CASTLE:
         ts, bs = build_props(nat / "claustro", env)
         kit["torch"] = {"file": "torch.png", "frames": 3, "size": [ts[0] * UP, ts[1] * UP]}
