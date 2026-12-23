@@ -199,6 +199,8 @@ func reset() -> void:
 	_act = ""
 	_history.clear()
 	boss.hp = boss.max_hp
+	# si un golpe en vuelo le derribo despues de morir Halbert, vuelve al combate (no queda fuera de el)
+	boss.dead = false
 	boss.status.clear_all()
 	boss.invulnerable = true
 	boss.damage_mult = 1.0
