@@ -5,6 +5,9 @@ shader_type canvas_item;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform float tint_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 tint_color : source_color = vec4(0.45, 0.85, 1.0, 1.0);
+// respuesta del tinte a la luminancia: base + l * ganancia (ganancia baja = conserva el color en pixeles claros)
+uniform float tint_floor = 0.35;
+uniform float tint_gain = 1.6;
 // cenizas: char = carbonizado (0..1), dissolve = cuanto se ha deshecho (0..1)
 uniform float char_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
@@ -15,7 +18,7 @@ void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
 	float body = smoothstep(0.75, 0.97, c.a);
 	float l = dot(c.rgb, vec3(0.3, 0.59, 0.11));
-	vec3 iced = tint_color.rgb * (0.35 + l * 1.6) + vec3(0.04, 0.08, 0.12);
+	vec3 iced = tint_color.rgb * (tint_floor + l * tint_gain) + vec3(0.04, 0.08, 0.12);
 	c.rgb = mix(c.rgb, iced, tint_amount * body);
 	// carbon: gris ceniza apagado, con algo de la luminancia original para conservar el volumen
 	vec3 ash = vec3(0.16, 0.155, 0.15) + vec3(l) * 0.35;

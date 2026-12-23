@@ -21,5 +21,10 @@ extends Resource
 @export var next_hit_bonus := 0.0
 ## color del tinte visual del estado
 @export var tint := Color(0.45, 0.85, 1.0)
+## respuesta del tinte a la luz del sprite (shaders/entity.gdshader): base + luminancia * ganancia
+@export var tint_floor := 0.35
+@export var tint_gain := 1.6
+## tinte minimo con una carga (sube con cada carga; al quedar inmovilizado, el de raiz)
+@export var tint_min := 0.22
 ## particulas: escarcha (suben despacio), fuego (suben rapido), luz (destellos)
 @export var particles: StringName = &"frost"

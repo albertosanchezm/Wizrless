@@ -179,7 +179,9 @@ func _retint() -> void:
 	if d == null:
 		return
 	_mat.set_shader_parameter("tint_color", d.tint)
-	_mat.set_shader_parameter("tint_amount", 0.85 if status.is_rooted() else 0.22 + 0.13 * status.stacks_of(d.id))
+	_mat.set_shader_parameter("tint_floor", d.tint_floor)
+	_mat.set_shader_parameter("tint_gain", d.tint_gain)
+	_mat.set_shader_parameter("tint_amount", 0.85 if status.is_rooted() else d.tint_min + 0.13 * status.stacks_of(d.id))
 
 
 func _on_root_started(d: StatusData) -> void:

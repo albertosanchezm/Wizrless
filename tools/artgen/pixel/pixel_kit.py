@@ -364,7 +364,9 @@ def use_castle_palette():
     PLANK = [r[0], r[2], r[3], r[4]]
     COPING = [a[3], a[2], s[3], s[1]]
     BG_MID_PAL = CP.ramp("contorno") + CP.ramp("sombra_profunda") + s[0:4] + a[0:2]
-    BG_FAR_PAL = CP.colors()
+    # fondo lejano sin musgo ni estandarte: con ellos la piedra del 2D se iba al verde
+    BG_FAR_PAL = [c for k in ("contorno", "sombra_profunda", "piedra", "madera", "argamasa", "hierro", "oxido", "luz")
+                  for c in CP.ramp(k)]
 
 
 def mossy(a, rng):
@@ -471,10 +473,41 @@ def quantize(im, pal, thr=110):
     return im
 
 
+# estandartes pintados en la sala del 2D (x0, y0, x1, y1): los de la paleta Castillo cuelgan de la arqueria
+FAR_BANNERS = [(216, 180, 272, 290), (416, 180, 476, 288), (554, 180, 612, 290),
+               (764, 180, 822, 292), (898, 180, 958, 290), (1104, 180, 1164, 292)]
+
+
+def remove_far_banners(im):
+    """Tapa cada estandarte con muro del mismo nivel de hiladas, desplazado en horizontal: busca el desplazamiento
+    cuyo borde casa mejor con el muro de alrededor y que no pise otro estandarte."""
+    a = np.array(im.convert("RGBA")).astype(np.int32)
+    out = a.copy()
+    w = a.shape[1]
+    for (x0, y0, x1, y1) in FAR_BANNERS:
+        bw = x1 - x0
+        best = None
+        for dx in list(range(bw + 4, bw + 90)) + [-d for d in range(bw + 4, bw + 90)]:
+            sx0, sx1 = x0 + dx, x1 + dx
+            if sx0 < 0 or sx1 > w:
+                continue
+            if any(sx0 < bx1 and sx1 > bx0 for (bx0, _, bx1, _) in FAR_BANNERS):
+                continue
+            src = a[y0:y1, sx0:sx1, :3]
+            # borde: columna izquierda/derecha y fila de abajo contra los vecinos del hueco
+            e = (np.abs(src[:, 0] - a[y0:y1, x0 - 1, :3]).sum() + np.abs(src[:, -1] - a[y0:y1, x1, :3]).sum()
+                 + np.abs(src[-1] - a[y1, x0:x1, :3]).sum() + np.abs(src[0] - a[y0 - 1, x0:x1, :3]).sum())
+            if best is None or e < best[0]:
+                best = (e, dx)
+        out[y0:y1, x0:x1] = a[y0:y1, x0 + best[1]:x1 + best[1]]
+    return Image.fromarray(out.astype(np.uint8))
+
+
 def build_bg(native, assets):
     # fondo lejano: la sala de armas del 2D original (arcos, lamparas y estandartes), sin el suelo
     far = Image.open(OLD / "backgrounds" / "room2_arena_bg.png").convert("RGBA")
     far = far.crop((0, 0, far.width, 560))
+    far = remove_far_banners(far)
     wide = far  # a pixel de juego 1:1 ya cubre el recorrido del paralaje (1241 px de ancho)
     if BG_FAR_PAL:
         wide = quantize(wide, BG_FAR_PAL)
