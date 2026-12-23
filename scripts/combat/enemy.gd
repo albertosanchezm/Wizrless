@@ -12,6 +12,7 @@ var data: EnemyData
 var role: StringName
 var body_h := BODY_H          # alto del cuerpo (unidades): del json del sprite ("height") si lo trae
 var cast_tip := Vector2(46, -128)   # de los pies a la punta de la varita al lanzar, mirando a la derecha (mundo)
+var slash_from := Vector2(120, 0)   # de los pies al punto del suelo donde nace el tajo del guardia (mundo)
 var max_hp := 40.0
 var hp := 40.0
 var dead := false
@@ -30,6 +31,7 @@ var _fx := {}
 var _order := []
 var _shell_tex: Texture2D
 var _shell_pivot := Vector2.ZERO
+var _first_hit_f := -1      # fotograma de fisica (60/s) del primer golpe
 
 
 func setup(ar: Node, d: EnemyData, ch: Dictionary, pos: Vector2, shell_tex: Texture2D, shell_pivot: Vector2) -> void:
@@ -47,6 +49,8 @@ func setup(ar: Node, d: EnemyData, ch: Dictionary, pos: Vector2, shell_tex: Text
 		body_h = float(meta["height"]) / Side.PPU
 	if meta.has("cast_tip"):
 		cast_tip = Vector2(meta["cast_tip"][0], meta["cast_tip"][1])
+	if meta.has("slash_from"):
+		slash_from = Vector2(meta["slash_from"][0], meta["slash_from"][1])
 	_shell_tex = shell_tex
 	_shell_pivot = shell_pivot
 
@@ -125,6 +129,8 @@ func take_damage(amount: float, color: Color, hit_dir: Vector2, big := false, st
 		return
 	hp = maxf(hp - amount, 0.0)
 	_flash = 1.0
+	if _first_hit_f < 0:
+		_first_hit_f = arena.frame
 	bar.visible = true
 	bar.queue_redraw()
 	Vfx.float_text(arena.fx_parent(), position + Side.height(body_h + 0.1), str(int(round(amount))), color, 52 if big else 38)
@@ -146,6 +152,11 @@ func push(world_vec_units: Vector2) -> void:
 
 func _die() -> void:
 	dead = true
+	# tiempo de juego del primer golpe a la caida (informe de los pilotos)
+	var key := "caida_%s_s" % data.id
+	var l: Array = arena.bolts.get(key, [])
+	l.append(snappedf((arena.frame - _first_hit_f) / 60.0, 0.1))
+	arena.bolts[key] = l
 	status.clear_all()
 	arena.combat.log_event("muerte", data.id, max_hp)
 	sprite.speed_scale = 1.0

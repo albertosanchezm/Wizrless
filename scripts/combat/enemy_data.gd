@@ -30,6 +30,9 @@ extends Resource
 @export var keep_max := 2.0
 @export var attack: EnemyAttackData
 @export var shield := false
+## aplomo: los golpes basicos le hacen dano pero no le hacen retroceder ni le interrumpen; solo los potentes y
+## las reacciones (el guardia)
+@export var poise := false
 ## estado que lleva siempre (se renueva poco despues de perderlo)
 @export var permanent_status: StatusData
 @export_group("Conducta")

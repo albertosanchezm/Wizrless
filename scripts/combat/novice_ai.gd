@@ -5,6 +5,8 @@ extends Node
 ## data.keep_min..keep_max sin salir de su plataforma y lanza su ataque (data.attack) con aviso: brillo creciente
 ## en la mano y una linea tenue hacia donde va a disparar durante attack.telegraph + 0,3 s. Nunca ataca desde
 ## fuera de pantalla. Lo usa main en el nivel; la sala de pruebas sigue con maniquies.
+## El guardia usa la misma IA con un ataque `crescent`: alza la alabarda (brilla la hoja, y una linea tenue marca
+## el suelo por donde correra el tajo) y al bajarla suelta un Tajo de Sal a ras de suelo hacia donde mira.
 
 const SCREEN_MARGIN := 24.0    # px de mundo: el novicio tiene que estar entero dentro de la vista
 const LOSE_TIME := 2.5         # s sin ver a Halbert antes de volver a patrullar
@@ -162,7 +164,11 @@ func _process(delta: float) -> void:
 			_orb.position = _hand()
 			_orb.scale = Vector2.ONE * (0.4 + 1.1 * k)
 			_orb.modulate.a = 0.5 + 0.5 * k
-			_line.points = PackedVector2Array([_hand(), _hand() + _aim * 700.0])
+			if _crescent():
+				var g := _slash_point()
+				_line.points = PackedVector2Array([g + Vector2(0, -6), g + Vector2(e.facing * e.data.attack.reach * Side.PPU, -6)])
+			else:
+				_line.points = PackedVector2Array([_hand(), _hand() + _aim * 700.0])
 			_line.default_color = Color(e.data.attack.color, 0.12 + 0.3 * k)
 			if _t <= 0.0:
 				_fire()
@@ -178,19 +184,34 @@ func _start_tele() -> void:
 	_orb.z_index = 3
 	e.arena.fx_parent().add_child(_orb)
 	_line = Line2D.new()
-	_line.width = 4.0
+	_line.width = 8.0 if _crescent() else 4.0
 	_line.material = Vfx.additive()
 	_line.z_index = 2
 	e.arena.fx_parent().add_child(_line)
 
 
+func _crescent() -> bool:
+	return e.data.attack.kind == &"crescent"
+
+
+func _slash_point() -> Vector2:
+	return e.position + Vector2(e.slash_from.x * e.facing, 0.0)
+
+
 func _fire() -> void:
 	if OS.get_environment("AI_TRACE") != "":
-		print("novicio dispara desde ", (e.position / 64.0).snapped(Vector2(0.1, 0.1)))
-	e.arena.bolts["lanzados"] += 1
-	var b := EnemyBolt.new()
-	b.setup(e.arena, e.data.attack, _hand(), _aim)
-	e.arena.fx_parent().add_child(b)
+		print(e.data.id, " ataca desde ", (e.position / 64.0).snapped(Vector2(0.1, 0.1)))
+	if _crescent():
+		e.arena.bolts["tajos"] = int(e.arena.bolts.get("tajos", 0)) + 1
+		var c := SaltCrescent.new()
+		c.setup(e.arena, e.data.attack, _slash_point(), e.facing)
+		e.arena.fx_parent().add_child(c)
+		e.arena.shake(5.0)
+	else:
+		e.arena.bolts["lanzados"] += 1
+		var b := EnemyBolt.new()
+		b.setup(e.arena, e.data.attack, _hand(), _aim)
+		e.arena.fx_parent().add_child(b)
 	_clear_tele()
 	state = "engage"
 	cd = e.data.attack.cooldown + randf_range(0.2, 1.0)

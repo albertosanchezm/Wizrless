@@ -2,6 +2,8 @@ class_name EnemyAttackData
 extends AttackData
 ## Ataque magico de un enemigo como datos. Siempre avisa antes (`telegraph` s) para que se pueda evitar
 ## moviendose: linea en el suelo, circulo en el punto de impacto o brillo en el lanzador.
+## `kind` crescent: tajo de Sal en media luna que corre a ras de suelo (SaltCrescent); `height` es su alto y se
+## puede saltar.
 ## `kind`: projectile (proyectil hostil, lo para el Muro de escarcha), wave (onda recta instantanea al
 ## soltar, tambien la para el muro), burst (el lanzador se lanza al punto marcado y estalla en un pulso).
 

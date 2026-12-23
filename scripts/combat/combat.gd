@@ -72,7 +72,9 @@ func hit(target: Enemy, attack: AttackData, from_pos: Vector2, opts := {}) -> fl
 				target.status.remove(id)
 	var dmg := attack.damage * mult
 	var col := r.color_b.lerp(r.color_a, 0.3) if r else attack.color.lightened(0.45)
-	target.take_damage(dmg, col, dir, r != null)
+	# aplomo (guardia): solo le hacen retroceder los ataques potentes y las reacciones
+	var staggers: bool = not target.data.poise or r != null or arena.is_power_attack(attack)
+	target.take_damage(dmg, col, dir, r != null, staggers)
 	if not target.dead and attack.status:
 		target.status.apply(attack.status, attack.status_stacks, attack.id)
 	_record(attack, target, dmg, r, false)

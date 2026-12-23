@@ -97,6 +97,16 @@ func _init(m: Node) -> void:
 	]
 	if OS.get_cmdline_user_args().has("--nivel-mapa"):
 		steps = overview_steps(main)
+	if OS.get_cmdline_user_args().has("--guardia-check"):
+		# guardia: foto con Halbert y un novicio, estados y muerte, el tajo saltado y sin saltar, y tiempo de caida
+		steps = [{"wait": 0.3}, {"guard_check": "fila"}, {"wait": 1.2}, {"snap": "gua_a"},
+				{"guard_check": "aviso"}, {"wait": 0.6}, {"snap": "gua_b"},
+				{"guard_check": "estados"}, {"wait": 0.5}, {"snap": "gua_c"},
+				{"guard_check": "coraza"}, {"wait": 0.25}, {"snap": "gua_d"},
+				{"guard_check": "muerte"}, {"wait": 0.5}, {"snap": "gua_e"}, {"wait": 1.0}, {"snap": "gua_f"},
+				{"guard_check": "duelo"}, {"duel": "salta", "time": 9.0}, {"snap": "gua_g"},
+				{"guard_check": "duelo"}, {"duel": "quieto", "time": 7.0},
+				{"guard_check": "duelo"}, {"duel": "mata", "time": 20.0}]
 	if OS.get_cmdline_user_args().has("--novicio-check"):
 		steps = [{"wait": 0.3}, {"novice_check": "fila"}, {"wait": 1.2}, {"snap": "nov_a"},
 				{"novice_check": "estados"}, {"wait": 0.5}, {"snap": "nov_b"},
@@ -105,6 +115,79 @@ func _init(m: Node) -> void:
 
 
 var _check: Array = []
+
+
+var _duel: Enemy
+var _seen_crescents := {}
+var _jump_t := -1.0
+
+
+func _guard_check(kind: String) -> void:
+	var h: Halbert = main.halbert
+	match kind:
+		"fila":
+			for e in main.enemies.duplicate():
+				main.enemies.erase(e)
+				e.queue_free()
+			h.position = Vector2(41.5 * T, 20.0 * T)
+			aim = h.position + Vector2(800, -60)
+			var n: Enemy = main.spawn_enemy(Vector2(43.9 * T, 20.0 * T), false)
+			n.facing = -1.0
+			var g: Enemy = main.spawn_enemy(Vector2(46.6 * T, 20.0 * T), false, &"guard")
+			g.facing = -1.0
+			_check = [n, g]
+		"aviso":
+			_check[1].sprite.play("attack")
+		"estados":
+			_check[1].status.apply(load("res://data/status/iluminado.tres"), 1)
+			_check[0].status.apply(load("res://data/status/inflamado.tres"), 2)
+		"coraza":
+			_check[1].status.apply(load("res://data/status/cristalizado.tres"), 3)
+		"muerte":
+			_check[1].status.clear_all()
+			_check[1].take_damage(999.0, Color.WHITE, Vector2.RIGHT)
+		"duelo":
+			for e in main.enemies.duplicate():
+				main.enemies.erase(e)
+				e.queue_free()
+			h.position = Vector2(43.0 * T, 20.0 * T)
+			_duel = main.spawn_enemy(Vector2(49.0 * T, 20.0 * T), true, &"guard")
+			_duel.facing = -1.0
+			_seen_crescents.clear()
+
+
+func _duel_step(s: Dictionary, delta: float) -> bool:
+	## salta: salta cada tajo que se le acerca; quieto: no salta (debe recibirlo); mata: dispara la Lanza de
+	## cristal (golpe basico) hasta que cae
+	var h: Halbert = main.halbert
+	move = 0.0
+	aim = _duel.center() if is_instance_valid(_duel) else h.position + Vector2(300, -100)
+	var mode := String(s["duel"])
+	if mode == "salta":
+		for c in main.fx.get_children():
+			if c is SaltCrescent:
+				var dx: float = (h.position.x - c.position.x) * c.dir
+				if dx > 0.0 and dx < 110.0 and h.is_on_floor():
+					_press = true
+					jump_held = true
+					_jump_t = t
+				if c.has_meta("jumped") and not _seen_crescents.has(c.get_instance_id()):
+					_seen_crescents[c.get_instance_id()] = true
+	if t - _jump_t > 0.4:
+		jump_held = false
+	if mode == "mata" and is_instance_valid(_duel) and not _duel.dead:
+		_fire = "b1"
+	var over: bool = t >= float(s["time"]) or (mode == "mata" and (not is_instance_valid(_duel) or _duel.dead))
+	if over:
+		var tag := "duelo_" + mode
+		report[tag] = {"tajos": main.bolts.get("tajos", 0), "aciertos_tajo": main.bolts.get("tajo_aciertos", 0),
+				"saltados": main.bolts.get("tajo_saltados", 0), "vida_halbert": int(main.player_hp),
+				"caida_guardia_s": main.bolts.get("caida_guard_s", [])}
+		_log("%s: %s" % [tag, str(report[tag])])
+		for k in ["tajos", "tajo_aciertos", "tajo_saltados"]:
+			main.bolts[k] = 0
+		main.heal_player()
+	return over
 
 
 func _novice_check(kind: String) -> void:
@@ -240,6 +323,16 @@ func step(delta: float) -> void:
 		_novice_check(String(s["novice_check"]))
 		i += 1
 		t = 0.0
+		return
+	if s.has("guard_check"):
+		_guard_check(String(s["guard_check"]))
+		i += 1
+		t = 0.0
+		return
+	if s.has("duel"):
+		if _duel_step(s, delta):
+			i += 1
+			t = 0.0
 		return
 	if s.has("cam"):
 		move = 0.0

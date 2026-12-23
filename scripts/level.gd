@@ -105,6 +105,8 @@ func _ready() -> void:
 	_build_crack()
 	for p in data["novicios"]:
 		main.spawn_enemy(feet(p), true)
+	for p in data.get("guardias", []):
+		main.spawn_enemy(feet(p), true, &"guard")
 
 
 # ---------------------------------------------------------------- decorado
@@ -343,6 +345,10 @@ func _process(delta: float) -> void:
 func _spawn_wave(i: int) -> void:
 	for p in data["oleadas"][i]:
 		var e: Enemy = main.spawn_enemy(feet(p), true)
+		wave_enemies.append(e)
+	var guards: Array = data.get("oleadas_guardias", [])
+	for p in (guards[i] if i < guards.size() else []):
+		var e: Enemy = main.spawn_enemy(feet(p), true, &"guard")
 		wave_enemies.append(e)
 
 

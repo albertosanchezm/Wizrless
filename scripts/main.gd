@@ -31,6 +31,11 @@ const PLAYER_HP := 100.0
 ## usar); el aviso (fotogramas 0-3 de "attack") dura lo que el
 ## telegraph + 0,3 s de la Chispa de Sal, asi que la chispa sale en el fotograma 4, el de la varita adelantada
 const NOVICE_FPS := {"idle": 7.0, "run": 11.0, "attack": 5.7, "hit": 12.0, "death": 10.0}
+## guardia G3 (tools/artgen/pixel/guard_anims.py, desde art/pixel/guardia/guardia_ref.png): andar pesado; el aviso
+## (fotogramas 0-3 de "attack", la alabarda en alto) dura 0,8 s = telegraph + 0,3 del Tajo de Sal, y el tajo sale
+## en el fotograma 4, el de la alabarda abajo
+const GUARD_FPS := {"idle": 6.0, "run": 8.0, "attack": 5.0, "hit": 12.0, "death": 9.0}
+const GUARD_DUMMY := Vector2(2560, 1408)   # guardia de la sala de pruebas (sin IA)
 const INVULN := 0.9            # s sin recibir dano tras un golpe
 const RESPAWN := 2.2           # s de pantalla de muerte antes de reaparecer
 
@@ -70,7 +75,7 @@ func _ready() -> void:
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
 	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
-			or "--novicio-check" in OS.get_cmdline_user_args()
+			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args()
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
 	seed(3)
 	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
@@ -125,6 +130,7 @@ func _ready() -> void:
 	else:
 		for p in DUMMIES:
 			spawn_dummy(p)
+		spawn_dummy(GUARD_DUMMY, &"guard")
 	if level_demo:
 		pilot = LevelPilot.new(self)
 	elif demo:
@@ -224,23 +230,39 @@ func _sync_aura_view() -> void:
 		_glow.set_shader_parameter("radius", halbert.aura_radius)
 
 
-func spawn_dummy(p: Vector2) -> Enemy:
+func enemy_look(kind: StringName) -> Array:
+	## datos y fotogramas de un tipo de enemigo lateral: novicio (por defecto) o guardia
+	if kind == &"guard":
+		return [load("res://data/enemies/guard.tres"), SideFrames.load_char(CHARS + "guardia/", "guardia", GUARD_FPS)]
+	return [load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS)]
+
+
+func is_power_attack(a: AttackData) -> bool:
+	## ataque potente de un arma (los basicos no hacen retroceder a los enemigos con aplomo)
+	for w in WEAPONS.values():
+		if w.power == a:
+			return true
+	return false
+
+
+func spawn_dummy(p: Vector2, kind: StringName = &"novice") -> Enemy:
 	var e := Enemy.new()
-	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS),
-			p, shell_tex, shell_pivot)
-	e.max_hp = 60.0  # maniqui de prueba: aguanta lo bastante para ver la cristalizacion
+	var look := enemy_look(kind)
+	e.setup(self, look[0], look[1], p, shell_tex, shell_pivot)
+	e.max_hp = 60.0 if kind == &"novice" else 150.0  # maniqui de prueba: aguanta lo bastante para ver la cristalizacion
 	e.z_index = 1
 	e.set_meta("spawn", p)
+	e.set_meta("kind", kind)
 	world.add_child(e)
 	enemies.append(e)
 	return e
 
 
-func spawn_enemy(p: Vector2, ai := true) -> Enemy:
-	## novicio del nivel, con IA de plataforma
+func spawn_enemy(p: Vector2, ai := true, kind: StringName = &"novice") -> Enemy:
+	## enemigo del nivel (novicio o guardia), con IA de plataforma
 	var e := Enemy.new()
-	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS),
-			p, shell_tex, shell_pivot)
+	var look := enemy_look(kind)
+	e.setup(self, look[0], look[1], p, shell_tex, shell_pivot)
 	e.z_index = 1
 	e.set_meta("spawn", p)
 	if ai:
@@ -255,7 +277,8 @@ func on_enemy_gone(e: Enemy) -> void:
 		return
 	## maniquies de prueba: vuelven a los 2,5 s
 	var p: Vector2 = e.get_meta("spawn")
-	get_tree().create_timer(2.5).timeout.connect(func(): spawn_dummy(p))
+	var kind: StringName = e.get_meta("kind", &"novice")
+	get_tree().create_timer(2.5).timeout.connect(func(): spawn_dummy(p, kind))
 
 
 # ---------------------------------------------------------------- vida de Halbert
