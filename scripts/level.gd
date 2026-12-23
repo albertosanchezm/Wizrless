@@ -31,6 +31,12 @@ var _heal_used := false
 var _altar_on := false
 var _kit: Dictionary
 var _candles: Array = []
+var _flames: Array = []    # muebles con llama animada (tiras de 4 fotogramas)
+var _halos: Array = []     # halos de esas llamas
+var _halo: GradientTexture2D
+## halo y luz por tipo de llama: [escala del halo, opacidad, radio de la luz, energia]. Las velas, suaves
+const FLAME_LIGHT := {"vela": [1.6, 0.45, 150.0, 0.25], "cirio": [2.4, 0.6, 200.0, 0.2],
+		"brasero": [6.0, 1.0, 380.0, 0.6]}
 var _t := 0.0
 var _room_name := ""
 
@@ -183,6 +189,41 @@ func _build_muebles() -> void:
 		s.flip_h = bool(opts.get("flip", false))
 		s.z_index = -8
 		add_child(s)
+		if s.hframes > 1:
+			_flames.append(s)
+		# llamas: halo calido como el de las antorchas (mas suave en las velas) y una luz
+		for l in k.get("luces", []):
+			var kind := String(l[2])
+			var at := foot + Vector2(float(l[0]) * (-1.0 if s.flip_h else 1.0), float(l[1]))
+			var cfg: Array = FLAME_LIGHT[kind]
+			var h := Sprite2D.new()
+			h.texture = _halo_tex()
+			h.material = Vfx.additive()
+			h.position = at
+			h.z_index = -7
+			h.set_meta("base", cfg[0])
+			h.set_meta("alpha", cfg[1])
+			add_child(h)
+			_halos.append(h)
+			var pl := Vfx.point_light(Color(1.0, 0.66, 0.4), cfg[2], cfg[3])
+			pl.position = at
+			add_child(pl)
+
+
+func _halo_tex() -> GradientTexture2D:
+	## el mismo halo que las antorchas de Room: luz a vela, a transparente
+	if _halo == null:
+		var g := Gradient.new()
+		g.set_color(0, Color8(255, 243, 214, 70))
+		g.set_color(1, Color8(238, 220, 176, 0))
+		_halo = GradientTexture2D.new()
+		_halo.gradient = g
+		_halo.fill = GradientTexture2D.FILL_RADIAL
+		_halo.fill_from = Vector2(0.5, 0.5)
+		_halo.fill_to = Vector2(1.0, 0.5)
+		_halo.width = 64
+		_halo.height = 64
+	return _halo
 
 
 func _build_sky() -> void:
@@ -302,6 +343,13 @@ func arena_rect() -> Rect2:
 # ---------------------------------------------------------------- eventos
 func _process(delta: float) -> void:
 	_t += delta
+	for i in _flames.size():
+		_flames[i].frame = int(_t * 8.0 + i * 1.7) % _flames[i].hframes
+	for i in _halos.size():
+		var hl: Sprite2D = _halos[i]
+		var f := 1.0 + 0.08 * sin(_t * 11.0 + i * 2.3) + 0.05 * sin(_t * 17.0 + i)
+		hl.scale = Vector2.ONE * float(hl.get_meta("base")) * f
+		hl.modulate.a = float(hl.get_meta("alpha")) * (0.75 + 0.25 * sin(_t * 9.0 + i * 1.3))
 	for c in _candles:
 		if c.get_meta("pulse", false):
 			c.modulate.a = 0.75 + 0.25 * sin(_t * 1.3)
