@@ -325,8 +325,14 @@ func _enemy_in_sight() -> Enemy:
 	return best
 
 
+var _fps: Array = []
+
+
 func step(delta: float) -> void:
 	_fire = ""
+	if int(main.frame) % 60 == 0 and main.frame > 120:
+		_fps.append(Engine.get_frames_per_second())
+		report["fps"] = "min %d, media %d" % [int(_fps.min()), int(_fps.reduce(func(a, b): return a + b, 0.0) / _fps.size())]
 	var h: Halbert = main.halbert
 	if i >= steps.size():
 		move = 0.0
