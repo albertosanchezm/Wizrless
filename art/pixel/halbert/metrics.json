@@ -2,318 +2,318 @@
  "idle": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.016,
+   "color_dist": 0.019,
    "pixels": 1204
   },
   {
    "iou_prev": 0.979,
-   "color_dist": 0.003,
+   "color_dist": 0.006,
    "pixels": 1190
   },
   {
    "iou_prev": 0.983,
-   "color_dist": 0.007,
+   "color_dist": 0.011,
    "pixels": 1174
   },
   {
    "iou_prev": 0.99,
-   "color_dist": 0.011,
+   "color_dist": 0.015,
    "pixels": 1166
   },
   {
    "iou_prev": 0.991,
-   "color_dist": 0.011,
+   "color_dist": 0.015,
    "pixels": 1172
   },
   {
    "iou_prev": 0.918,
-   "color_dist": 0.017,
+   "color_dist": 0.02,
    "pixels": 1145
   },
   {
    "iou_prev": 0.984,
-   "color_dist": 0.016,
+   "color_dist": 0.019,
    "pixels": 1158
   },
   {
    "iou_prev": 0.987,
-   "color_dist": 0.021,
+   "color_dist": 0.025,
    "pixels": 1165
   }
  ],
  "run": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.05,
+   "color_dist": 0.053,
    "pixels": 1162
   },
   {
    "iou_prev": 0.915,
-   "color_dist": 0.06,
+   "color_dist": 0.062,
    "pixels": 1174
   },
   {
    "iou_prev": 0.93,
-   "color_dist": 0.046,
+   "color_dist": 0.048,
    "pixels": 1163
   },
   {
    "iou_prev": 0.903,
-   "color_dist": 0.061,
+   "color_dist": 0.064,
    "pixels": 1143
   },
   {
    "iou_prev": 0.908,
-   "color_dist": 0.061,
+   "color_dist": 0.064,
    "pixels": 1110
   },
   {
    "iou_prev": 0.907,
-   "color_dist": 0.057,
+   "color_dist": 0.059,
    "pixels": 1125
   },
   {
    "iou_prev": 0.921,
-   "color_dist": 0.039,
+   "color_dist": 0.042,
    "pixels": 1142
   },
   {
    "iou_prev": 0.936,
-   "color_dist": 0.05,
+   "color_dist": 0.054,
    "pixels": 1154
   }
  ],
  "jump_rise": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.077,
+   "color_dist": 0.079,
    "pixels": 1035
   },
   {
    "iou_prev": 0.901,
-   "color_dist": 0.086,
+   "color_dist": 0.09,
    "pixels": 1022
   },
   {
    "iou_prev": 0.928,
-   "color_dist": 0.087,
+   "color_dist": 0.09,
    "pixels": 1018
   }
  ],
  "jump_apex": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.083,
+   "color_dist": 0.086,
    "pixels": 1043
   },
   {
    "iou_prev": 0.99,
-   "color_dist": 0.081,
+   "color_dist": 0.084,
    "pixels": 1052
   }
  ],
  "fall": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.082,
+   "color_dist": 0.085,
    "pixels": 1090
   },
   {
    "iou_prev": 0.971,
-   "color_dist": 0.076,
+   "color_dist": 0.079,
    "pixels": 1072
   },
   {
    "iou_prev": 0.982,
-   "color_dist": 0.088,
+   "color_dist": 0.091,
    "pixels": 1074
   }
  ],
  "land": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.039,
+   "color_dist": 0.041,
    "pixels": 1174
   },
   {
    "iou_prev": 0.753,
-   "color_dist": 0.037,
+   "color_dist": 0.04,
    "pixels": 1205
   },
   {
    "iou_prev": 0.828,
-   "color_dist": 0.013,
+   "color_dist": 0.017,
    "pixels": 1208
   }
  ],
  "cast": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.037,
+   "color_dist": 0.04,
    "pixels": 1145
   },
   {
    "iou_prev": 0.907,
-   "color_dist": 0.031,
+   "color_dist": 0.032,
    "pixels": 1151
   },
   {
    "iou_prev": 0.737,
-   "color_dist": 0.03,
+   "color_dist": 0.034,
    "pixels": 1158
   },
   {
    "iou_prev": 0.87,
-   "color_dist": 0.031,
+   "color_dist": 0.034,
    "pixels": 1155
   }
  ],
  "hit": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.035,
+   "color_dist": 0.037,
    "pixels": 1166
   },
   {
    "iou_prev": 0.773,
-   "color_dist": 0.034,
+   "color_dist": 0.036,
    "pixels": 1199
   },
   {
    "iou_prev": 0.795,
-   "color_dist": 0.036,
+   "color_dist": 0.039,
    "pixels": 1220
   }
  ],
  "cast_heavy": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.038,
+   "color_dist": 0.04,
    "pixels": 1442
   },
   {
    "iou_prev": 0.692,
-   "color_dist": 0.059,
+   "color_dist": 0.061,
    "pixels": 1402
   },
   {
    "iou_prev": 0.766,
-   "color_dist": 0.066,
+   "color_dist": 0.068,
    "pixels": 1333
   },
   {
    "iou_prev": 0.907,
-   "color_dist": 0.068,
+   "color_dist": 0.07,
    "pixels": 1321
   },
   {
    "iou_prev": 0.594,
-   "color_dist": 0.042,
+   "color_dist": 0.044,
    "pixels": 1416
   },
   {
    "iou_prev": 0.608,
-   "color_dist": 0.065,
+   "color_dist": 0.067,
    "pixels": 1270
   },
   {
    "iou_prev": 0.892,
-   "color_dist": 0.054,
+   "color_dist": 0.056,
    "pixels": 1286
   },
   {
    "iou_prev": 0.623,
-   "color_dist": 0.036,
+   "color_dist": 0.039,
    "pixels": 1416
   }
  ],
  "dash": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.058,
+   "color_dist": 0.06,
    "pixels": 1258
   },
   {
    "iou_prev": 0.361,
-   "color_dist": 0.07,
+   "color_dist": 0.072,
    "pixels": 1278
   },
   {
    "iou_prev": 0.723,
-   "color_dist": 0.074,
+   "color_dist": 0.076,
    "pixels": 1237
   },
   {
    "iou_prev": 0.867,
-   "color_dist": 0.075,
+   "color_dist": 0.077,
    "pixels": 1240
   },
   {
    "iou_prev": 0.328,
-   "color_dist": 0.064,
+   "color_dist": 0.067,
    "pixels": 1309
   }
  ],
  "double_jump": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.076,
+   "color_dist": 0.078,
    "pixels": 1249
   },
   {
    "iou_prev": 0.468,
-   "color_dist": 0.074,
+   "color_dist": 0.077,
    "pixels": 1210
   },
   {
    "iou_prev": 0.468,
-   "color_dist": 0.076,
+   "color_dist": 0.078,
    "pixels": 1249
   },
   {
    "iou_prev": 0.457,
-   "color_dist": 0.076,
+   "color_dist": 0.078,
    "pixels": 1249
   }
  ],
  "glide": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.072,
+   "color_dist": 0.074,
    "pixels": 1374
   },
   {
    "iou_prev": 0.985,
-   "color_dist": 0.072,
+   "color_dist": 0.075,
    "pixels": 1354
   },
   {
    "iou_prev": 0.993,
-   "color_dist": 0.073,
+   "color_dist": 0.075,
    "pixels": 1363
   }
  ],
  "dive": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.077,
+   "color_dist": 0.079,
    "pixels": 1269
   },
   {
    "iou_prev": 0.858,
-   "color_dist": 0.075,
+   "color_dist": 0.077,
    "pixels": 1280
   },
   {
    "iou_prev": 0.867,
-   "color_dist": 0.076,
+   "color_dist": 0.079,
    "pixels": 1282
   }
  ],
  "grapple_throw": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.023,
+   "color_dist": 0.026,
    "pixels": 1460
   },
   {
@@ -323,7 +323,7 @@
   },
   {
    "iou_prev": 0.841,
-   "color_dist": 0.049,
+   "color_dist": 0.051,
    "pixels": 1340
   }
  ],
@@ -352,22 +352,22 @@
  "swim": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.058,
+   "color_dist": 0.06,
    "pixels": 1363
   },
   {
    "iou_prev": 0.761,
-   "color_dist": 0.049,
+   "color_dist": 0.051,
    "pixels": 1441
   },
   {
    "iou_prev": 0.991,
-   "color_dist": 0.05,
+   "color_dist": 0.052,
    "pixels": 1448
   },
   {
    "iou_prev": 0.761,
-   "color_dist": 0.051,
+   "color_dist": 0.053,
    "pixels": 1379
   },
   {
@@ -384,97 +384,97 @@
  "interact": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.026,
+   "color_dist": 0.029,
    "pixels": 1502
   },
   {
    "iou_prev": 0.753,
-   "color_dist": 0.037,
+   "color_dist": 0.039,
    "pixels": 1399
   },
   {
    "iou_prev": 0.919,
-   "color_dist": 0.03,
+   "color_dist": 0.032,
    "pixels": 1430
   }
  ],
  "kneel_in": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.026,
+   "color_dist": 0.027,
    "pixels": 1463
   },
   {
    "iou_prev": 0.815,
-   "color_dist": 0.04,
+   "color_dist": 0.042,
    "pixels": 1414
   },
   {
    "iou_prev": 0.796,
-   "color_dist": 0.042,
+   "color_dist": 0.044,
    "pixels": 1343
   },
   {
    "iou_prev": 0.808,
-   "color_dist": 0.052,
+   "color_dist": 0.055,
    "pixels": 1299
   }
  ],
  "kneel_loop": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.052,
+   "color_dist": 0.055,
    "pixels": 1299
   },
   {
    "iou_prev": 0.952,
-   "color_dist": 0.057,
+   "color_dist": 0.059,
    "pixels": 1260
   }
  ],
  "kneel_out": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.042,
+   "color_dist": 0.044,
    "pixels": 1343
   },
   {
    "iou_prev": 0.796,
-   "color_dist": 0.04,
+   "color_dist": 0.042,
    "pixels": 1414
   },
   {
    "iou_prev": 0.815,
-   "color_dist": 0.026,
+   "color_dist": 0.027,
    "pixels": 1463
   }
  ],
  "pickup": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.034,
+   "color_dist": 0.036,
    "pixels": 1428
   },
   {
    "iou_prev": 0.662,
-   "color_dist": 0.037,
+   "color_dist": 0.038,
    "pixels": 1339
   },
   {
    "iou_prev": 0.662,
-   "color_dist": 0.034,
+   "color_dist": 0.036,
    "pixels": 1428
   }
  ],
  "turn": [
   {
    "iou_prev": 1.0,
-   "color_dist": 0.048,
+   "color_dist": 0.05,
    "pixels": 1041
   },
   {
    "iou_prev": 0.575,
-   "color_dist": 0.091,
+   "color_dist": 0.093,
    "pixels": 658
   }
  ],

@@ -342,6 +342,17 @@ def recolor(a, mode):
 
 
 # ------------------------------------------------------------------------------------------ capas del alma
+# ojos del sprite original (cian) -> palidos y apagados: el color de los ojos lo pone el alma en el juego
+EYE_PALE = {(66, 191, 232): (178, 180, 190), (39, 137, 205): (128, 130, 142)}
+
+
+def pale_eyes(a):
+    for src, dst in EYE_PALE.items():
+        m = np.all(a[..., :3] == src, -1) & (a[..., 3] > 0)
+        a[m, :3] = dst
+    return a
+
+
 def soul_layers(ref):
     """Ojos encendidos y grietas de brasa, dibujados sobre la referencia (se reparten por piezas como ella)."""
     h, w = ref.shape[:2]
@@ -505,7 +516,7 @@ def main():
         hide = () if with_arm else ("staff_arm",)
         frames, eyes, cracks = [], [], []
         for p in poses:
-            f = C.post(rig.render(p, hide=hide), rig)
+            f = pale_eyes(C.post(rig.render(p, hide=hide), rig))
             body = f[..., 3] > 0
             e = rig.render(p, layer="eyes", hide=hide)
             c = rig.render(p, layer="cracks", hide=hide)
@@ -529,7 +540,7 @@ def main():
         for i in range(6):
             cellim = np.zeros((H, W, 4), np.uint8)
             cellim[rig.off[1]:rig.off[1] + 64, rig.off[0]:rig.off[0] + 64] = np.array(old.crop((i * 64, 0, i * 64 + 64, 64)))
-            dfr.append(cellim)
+            dfr.append(pale_eyes(cellim))
         dfr += [dfr[-1].copy(), dfr[-1].copy()]
         z = [np.zeros_like(f) for f in dfr]
         results["death"] = (dfr, z, z, False, 8, True)

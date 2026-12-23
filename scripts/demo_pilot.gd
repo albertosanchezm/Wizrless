@@ -103,12 +103,22 @@ func _init(m: Node) -> void:
 ## -- --pose-check: cada animacion con brazo, mirando a ambos lados, en los 13 angulos, con las capas del alma;
 ## guarda un recorte por pose en la carpeta de POSE_DIR (por defecto user://poses).
 static func pose_steps(anims: Array, angles: Array) -> Array:
-	var st: Array = [{"wait": 0.6}, {"legacy": true}]
+	var st: Array = [{"wait": 0.6}, {"soul": -100.0}]
 	for an in anims:
 		for side in [1.0, -1.0]:
 			for ang in angles:
 				st.append({"aim_ang": ang, "side": side, "show": an, "secs": 0.12})
 				st.append({"aim_ang": ang, "side": side, "snap": "%s_%s_%d" % [an, "d" if side > 0 else "i", ang]})
+	return st
+
+
+## -- --aura-check: Halbert quieto apuntando al frente con el Alma en -100, -40, 0, +40 y +100.
+static func aura_steps() -> Array:
+	var st: Array = [{"wait": 0.6}]
+	for v in [-100, -40, 0, 40, 100]:
+		st.append({"soul": float(v)})
+		st.append({"aim_ang": 15, "side": 1.0, "show": "idle", "secs": 0.4})
+		st.append({"aim_ang": 15, "side": 1.0, "snap": "aura_%d" % v})
 	return st
 
 
@@ -188,7 +198,11 @@ func step(delta: float) -> void:
 			_snap(String(s["snap"]))
 			done = true
 	elif s.has("legacy"):
-		h.legacy = s["legacy"]
+		# lado del Legado: el aura, los ojos y las grietas salen del signo del Alma
+		main.combat.soul = -70.0 if s["legacy"] else 15.0
+		done = true
+	elif s.has("soul"):
+		main.combat.soul = float(s["soul"])
 		done = true
 	elif s.has("weapon"):
 		main._toggle_weapon(StringName(s["weapon"]))
@@ -197,7 +211,7 @@ func step(delta: float) -> void:
 		var a := deg_to_rad(float(s["aim_ang"]))
 		aim = h.shoulder_global() + Vector2(cos(a) * float(s.get("side", 1.0)), -sin(a)) * 600.0
 		_aim_set = true
-	if s.has("wait") or s.has("snap") or s.has("legacy") or s.has("weapon"):
+	if s.has("wait") or s.has("snap") or s.has("legacy") or s.has("weapon") or s.has("soul"):
 		pass
 	elif s.has("show"):
 		# vitrina: animaciones de habilidades que aun no tienen mecanica

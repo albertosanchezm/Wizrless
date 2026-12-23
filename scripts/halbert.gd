@@ -33,8 +33,14 @@ var _meta: Dictionary
 var _staff := 144.0                # del hombro a la punta del baculo (del json)
 var _angles: Array = []
 var _arm_anims: Array = []
-## capas del alma (lado del Legado): ojos encendidos, grietas de brasa y sombra desfasada. Tecla L o legacy = true.
-var legacy := false
+## Alma visible: aura roja (Legado, alma < 0) o azul (Luz, > 0) alrededor de la silueta y del brazo, ojos del
+## mismo color (palidos en neutro); con Legado fuerte, grietas de brasa y sombra desfasada. Ver _update_soul.
+var legacy := false                # lo pone el alma (soul < 0); queda por compatibilidad con la demo
+var soul := 15.0                   # valor del Alma (combat.soul), lo pone main cada fotograma
+var _aura_body: AnimatedSprite2D
+var _aura_arm: Sprite2D
+var _aura_mat: ShaderMaterial
+var _eyes_mat: ShaderMaterial
 var _soul_eyes: AnimatedSprite2D
 var _soul_cracks: AnimatedSprite2D
 var _shadow: AnimatedSprite2D
@@ -82,18 +88,37 @@ func _ready() -> void:
 	_shadow.sprite_frames = body.sprite_frames
 	_shadow.offset = body.offset
 	_shadow.modulate = Color(0.16, 0.04, 0.24, 0.55)
-	_shadow.z_index = -1
+	_shadow.z_index = -2  # detras del aura
 	_soul_eyes = AnimatedSprite2D.new()
 	_soul_cracks = AnimatedSprite2D.new()
 	for l in [_soul_cracks, _soul_eyes]:
 		l.sprite_frames = soul
 		l.offset = body.offset
 		l.z_index = 1
+	_eyes_mat = ShaderMaterial.new()
+	_eyes_mat.shader = load("res://shaders/soul_eyes.gdshader")
+	_soul_eyes.material = _eyes_mat
 	for l in [_shadow, _soul_cracks, _soul_eyes]:
 		l.visible = false
 		add_child(l)
+	# aura del alma: copias del cuerpo y del brazo detras del personaje con el shader del anillo
+	_aura_mat = ShaderMaterial.new()
+	_aura_mat.shader = load("res://shaders/soul_aura.gdshader")
+	_aura_body = AnimatedSprite2D.new()
+	_aura_body.sprite_frames = body.sprite_frames
+	_aura_body.offset = body.offset
+	_aura_body.material = _aura_mat
+	_aura_body.z_index = -1
+	add_child(_aura_body)
+	move_child(_aura_body, 0)
 	arm.material = body.material
 	add_child(arm)
+	_aura_arm = Sprite2D.new()
+	_aura_arm.texture = arm.texture
+	_aura_arm.hframes = arm.hframes
+	_aura_arm.material = _aura_mat
+	_aura_arm.z_index = -1
+	add_child(_aura_arm)
 	_shoulder = Vector2(_meta["arm"]["shoulder"][0], _meta["arm"]["shoulder"][1])
 
 
@@ -104,28 +129,62 @@ func show_anim(anim: String, secs: float) -> void:
 	body.play(anim)
 
 
+## Alma -> aura y ojos. Rojo con alma negativa (Legado), azul con positiva (Luz); intensidad y radio crecen con
+## |alma| de 0 a 100 y por debajo de 5 no hay aura. Con Legado fuerte asoman las grietas de brasa y, pasado -50,
+## la sombra desfasada; los ojos siempre siguen el alma (palidos en neutro).
+const SOUL_RED := Color8(255, 52, 28)
+const SOUL_RED_CORE := Color8(255, 150, 96)
+const SOUL_BLUE := Color8(52, 84, 255)
+const SOUL_BLUE_CORE := Color8(150, 176, 255)
+
+
+func soul_strength() -> float:
+	return clampf((absf(soul) - 5.0) / 95.0, 0.0, 1.0)
+
+
 func _update_soul() -> void:
-	var l_now := Input.is_physical_key_pressed(KEY_L)
-	if l_now and not _l_prev:
-		legacy = not legacy
-	_l_prev = l_now
 	var an := String(body.animation)
-	_shadow.visible = legacy
-	if legacy:
+	var k := soul_strength()
+	var neg := soul < 0.0
+	legacy = neg
+	var col := SOUL_RED if neg else SOUL_BLUE
+	var t := Time.get_ticks_msec() * 0.001
+	_aura_mat.set_shader_parameter("aura_color", col)
+	_aura_mat.set_shader_parameter("core_color", SOUL_RED_CORE if neg else SOUL_BLUE_CORE)
+	var vis := smoothstep(0.0, 0.15, k) * (0.5 + 0.5 * k)  # nace suave cerca de 0 y crece hasta 1
+	_aura_mat.set_shader_parameter("strength", vis * (0.88 + 0.12 * sin(t * 5.0)))
+	_aura_mat.set_shader_parameter("radius", 1.0 + roundf(k * 3.0))
+	_aura_body.visible = k > 0.0
+	_aura_body.animation = body.animation
+	_aura_body.frame = body.frame
+	_aura_body.flip_h = body.flip_h
+	_eyes_mat.set_shader_parameter("eye_color", col)
+	_eyes_mat.set_shader_parameter("strength", k)
+	_eyes_mat.set_shader_parameter("pulse", 0.8 + 0.2 * sin(t * 6.0))
+	var crack_k := clampf((-soul - 30.0) / 70.0, 0.0, 1.0)
+	_shadow.visible = soul < -50.0
+	if _shadow.visible:
 		# sombra desfasada: el cuerpo, oscuro y medio paso por detras
 		_shadow.animation = body.animation
 		_shadow.frame = body.frame
 		_shadow.flip_h = body.flip_h
-		_shadow.position = Vector2(-12.0 * facing, 4.0) + Vector2(sin(Time.get_ticks_msec() * 0.004) * 4.0, 0)
-	for pair in [[_soul_eyes, "_eyes"], [_soul_cracks, "_cracks"]]:
+		_shadow.position = Vector2(-12.0 * facing, 4.0) + Vector2(sin(t * 4.0) * 4.0, 0)
+	for pair in [[_soul_eyes, "_eyes", 1.0], [_soul_cracks, "_cracks", crack_k]]:
 		var spr: AnimatedSprite2D = pair[0]
 		var name: String = an + String(pair[1])
-		spr.visible = legacy and spr.sprite_frames.has_animation(name)
+		spr.visible = float(pair[2]) > 0.0 and spr.sprite_frames.has_animation(name)
 		if spr.visible:
 			spr.animation = name
 			spr.frame = body.frame
 			spr.flip_h = body.flip_h
-			spr.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
+			spr.modulate.a = float(pair[2]) * (0.75 + 0.25 * sin(t * 6.0)) if pair[1] == "_cracks" else 1.0
+
+
+func _sync_aura_arm() -> void:
+	_aura_arm.visible = arm.visible and _aura_body.visible
+	_aura_arm.frame = arm.frame
+	_aura_arm.flip_h = arm.flip_h
+	_aura_arm.position = arm.position
 
 
 func _entity_material() -> ShaderMaterial:
@@ -262,3 +321,4 @@ func _animate(delta: float, move: float) -> void:
 	_kick = maxf(_kick - delta, 0.0)
 	var kick := -aim * 10.0 * (_kick / 0.09)
 	arm.position = Vector2(_shoulder.x * facing, _shoulder.y) + _shoulder_shift() + kick
+	_sync_aura_arm()

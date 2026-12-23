@@ -58,7 +58,7 @@ data/                    armas, ataques, estados, reacciones y enemigos (del iso
 shaders/entity.gdshader  destello, tinte de estado y disolución en cenizas
 assets/
   characters/halbert/    Halbert: 25 animaciones del pipeline por piezas (tools/artgen/pixel/README.md), halbert.tres,
-                         halbert_soul.tres (capas del alma, tecla L), brazo con báculo en 13 ángulos, halbert_side.json
+                         halbert_soul.tres (ojos y grietas del alma; aura en shaders/soul_aura.gdshader), brazo con báculo en 13 ángulos, halbert_side.json
   characters/halbert_px/ primera versión pixel (ya no se usa)
   characters/novice_px/  novicio: Halbert con sayal pardo y ojos ámbar
   environment/claustro_px/ tiles 16 px, fondos de paralaje, pilar de cristal, side_kit.json

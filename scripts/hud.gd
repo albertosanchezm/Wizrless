@@ -27,7 +27,7 @@ func _ready() -> void:
 	bar_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar_root)
 	var hint := Label.new()
-	hint.text = "A/D: correr   Espacio: saltar (S + Espacio: bajar de la repisa)   Ratón: apuntar   1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reiniciar   Tab: grimorio"
+	hint.text = "A/D: correr   Espacio: saltar (S + Espacio: bajar de la repisa)   Ratón: apuntar   1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reiniciar   Tab: grimorio   RePag/AvPag: alma ±10 (F3: valor)"
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	hint.position = Vector2(12, 8)
@@ -54,6 +54,7 @@ func _ready() -> void:
 	soul_bar.offset_right = 110
 	soul_bar.offset_top = 30
 	soul_bar.offset_bottom = 52
+	soul_bar.visible = false  # el Alma se ve en el aura y los ojos de Halbert; F3 muestra el valor (depuracion)
 	add_child(soul_bar)
 	banner = Label.new()
 	banner.add_theme_font_size_override("font_size", 64)
@@ -321,7 +322,7 @@ class _Slot:
 
 class _Soul:
 	extends Control
-	## barra de depuracion: Alma en [-50, 50], marca en el valor inicial (+15)
+	## depuracion (F3): valor del Alma; en el juego se ve en el aura y los ojos de Halbert
 	var value := 15.0
 
 	func _draw() -> void:

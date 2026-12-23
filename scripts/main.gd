@@ -51,7 +51,8 @@ var _jump_prev := false
 
 
 func _ready() -> void:
-	var pose_check := "--pose-check" in OS.get_cmdline_user_args()
+	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
+	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check
 	seed(3)
 	_make_view()
@@ -96,7 +97,7 @@ func _ready() -> void:
 		pilot = DemoPilot.new(self)
 	if pose_check:
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "halbert/halbert_side.json"))
-		pilot.steps = DemoPilot.pose_steps(m["arm_layer"], m["arm"]["angles"])
+		pilot.steps = DemoPilot.aura_steps() if aura_check else DemoPilot.pose_steps(m["arm_layer"], m["arm"]["angles"])
 		pilot.log_steps = false
 		pilot.quit_at_end = true
 
@@ -345,6 +346,13 @@ func _physics_process(delta: float) -> void:
 			return
 		if _pressed(KEY_TAB):
 			hud.toggle_grimoire(combat.reactions, combat.grimoire)
+		# depuracion del Alma: AvPag / RePag bajan / suben 10, F3 muestra el valor numerico
+		if _pressed(KEY_PAGEDOWN):
+			combat.soul = clampf(combat.soul - 10.0, -100.0, 100.0)
+		if _pressed(KEY_PAGEUP):
+			combat.soul = clampf(combat.soul + 10.0, -100.0, 100.0)
+		if _pressed(KEY_F3):
+			hud.soul_bar.visible = not hud.soul_bar.visible
 	var slot := _wanted_slot()
 	if slot != "":
 		var a := _slot_attack(slot)
@@ -353,6 +361,7 @@ func _physics_process(delta: float) -> void:
 				cooldowns[a.id] = a.cooldown
 	hud.update_cooldowns(cooldowns)
 	hud.set_soul(combat.soul)
+	halbert.soul = combat.soul
 
 
 func _process(delta: float) -> void:
