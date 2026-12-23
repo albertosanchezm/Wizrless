@@ -44,10 +44,13 @@ RIG = {
          "poly": [[46, 0], [66, 0], [66, 84], [50, 84], [50, 32], [46, 32]]},
         {"name": "head", "parent": "torso", "pivot": [34, 49], "z": 5, "rect": [14, 28, 47, 48]},
         {"name": "torso", "parent": None, "pivot": [34, 66], "z": 4, "rect": [12, 49, 49, 65]},
-        {"name": "skirt", "parent": None, "pivot": [34, 66], "z": 3, "rect": [10, 66, 50, 77],
-         "warp": {"y0": 66, "cx": 34, "hw": 14, "len": 11}},
-        {"name": "front_leg", "parent": None, "pivot": [41, 76], "z": 2, "rect": [36, 78, 49, 83]},
-        {"name": "back_leg", "parent": None, "pivot": [26, 76], "z": 1, "rect": [18, 78, 35, 83]},
+        # piernas enteras (calza azul y bota), antes que la falda para que no se las quede; pivote en la cadera
+        {"name": "front_leg", "parent": None, "pivot": [40, 71], "z": 2,
+         "poly": [[37, 74], [43, 74], [43, 78], [46, 78], [46, 83], [37, 83]]},
+        {"name": "back_leg", "parent": None, "pivot": [26, 72], "z": 1,
+         "poly": [[24, 76], [28, 76], [28, 78], [29, 78], [29, 83], [22, 83], [22, 79], [24, 79]]},
+        {"name": "skirt", "parent": None, "pivot": [34, 66], "z": 3, "rect": [10, 66, 50, 78],
+         "warp": {"y0": 66, "cx": 34, "hw": 14, "len": 12}},
     ],
 }
 
@@ -69,14 +72,14 @@ def anims():
     A = {}
     A["idle"] = [{"_root": {"dy": dy}, "arm": {"rot": r}, "skirt": {"flare": f}}
                  for dy, r, f in [(0, 0, 0), (0, -1, 0.3), (1, -2, 0.5), (1, -2, 0.5), (0, -1, 0.3), (0, 0, 0)]]
-    run = []                                     # andar pesado: zancada corta, bote marcado, la alabarda se mece
-    for i in range(8):
+    run = []      # andar pesado: zancada amplia desde la cadera, la falda se recoge y deja ver las calzas,
+    for i in range(8):  # el cuerpo baja en la zancada abierta (dy 2) y la alabarda se mece
         s = np.sin(i / 8 * 2 * np.pi)
         c = np.cos(i / 8 * 2 * np.pi)
-        run.append({"_root": {"dy": 1 if abs(c) > 0.7 else 0},
-                    "front_leg": {"rot": -16 * s, "dx": int(round(2 * s))},
-                    "back_leg": {"rot": 16 * s, "dx": int(round(-2 * s))},
-                    "skirt": {"shear": -2.0 * s, "flare": 0.6},
+        run.append({"_root": {"dy": int(round(1.6 * abs(s)))},
+                    "front_leg": {"rot": -30 * s, "dy": -1 if s > 0.5 else 0},
+                    "back_leg": {"rot": 30 * s, "dy": -1 if s < -0.5 else 0},
+                    "skirt": {"shear": -2.5 * s, "flare": 0.9, "tuck": 0.22},
                     "torso": {"rot": 2}, "arm": {"rot": 4 * s - 2}, "halberd": {"rot": -3 * s}})
     A["run"] = run
     # aviso (0-3): alza la alabarda por encima de la capucha, inclinada atras; ataque (4-6): la baja de un tajo
