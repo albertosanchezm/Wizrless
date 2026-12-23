@@ -13,6 +13,18 @@ uniform float char_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float dissolve : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D noise_tex : repeat_enable, filter_linear;
 uniform vec4 ember_color : source_color = vec4(1.0, 0.45, 0.12, 1.0);
+// borde de luz de luna: una linea fina por fuera de la silueta (arriba y a los lados, no por debajo), sin tocar
+// los pixeles del sprite; rim_px en texeles (los sprites van x4: 4 = un pixel de juego)
+uniform float rim_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 rim_color : source_color = vec4(0.78, 0.86, 1.0, 1.0);
+uniform float rim_px = 4.0;
+
+// alfa del modulate (en fragment COLOR ya viene multiplicado por la textura)
+varying float v_alpha;
+
+void vertex() {
+	v_alpha = COLOR.a;
+}
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
@@ -34,5 +46,12 @@ void fragment() {
 		c.a *= mix(1.0 - dissolve, keep, body);
 	}
 	c.rgb = mix(c.rgb, vec3(1.0), flash * body);
+	if (rim_amount > 0.0 && c.a < 0.5) {
+		vec2 d = TEXTURE_PIXEL_SIZE * rim_px;
+		float n = max(texture(TEXTURE, UV + vec2(0.0, d.y)).a,          // cuerpo debajo: borde superior
+				max(texture(TEXTURE, UV + vec2(d.x, 0.0)).a, texture(TEXTURE, UV - vec2(d.x, 0.0)).a));
+		float rim = smoothstep(0.75, 0.97, n) * rim_amount * (1.0 - dissolve) * (1.0 - char_amount);
+		c = mix(c, vec4(rim_color.rgb, 1.0), rim * v_alpha);
+	}
 	COLOR = c;
 }

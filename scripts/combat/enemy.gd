@@ -60,6 +60,9 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/entity.gdshader")
 	sprite.material = _mat
+	if data.rim_light > 0.0:
+		_mat.set_shader_parameter("rim_amount", data.rim_light)
+		_mat.set_shader_parameter("rim_color", data.rim_color)
 	sprite.flip_h = facing < 0.0
 	add_child(sprite)
 	sprite.play("idle")
@@ -204,7 +207,8 @@ func _retint() -> void:
 	_mat.set_shader_parameter("tint_color", d.tint)
 	_mat.set_shader_parameter("tint_floor", d.tint_floor)
 	_mat.set_shader_parameter("tint_gain", d.tint_gain)
-	_mat.set_shader_parameter("tint_amount", 0.85 if status.is_rooted() else d.tint_min + 0.13 * status.stacks_of(d.id))
+	var amount := 0.85 if status.is_rooted() else d.tint_min + 0.13 * status.stacks_of(d.id)
+	_mat.set_shader_parameter("tint_amount", amount * data.status_tint_scale)
 
 
 func _on_root_started(d: StatusData) -> void:

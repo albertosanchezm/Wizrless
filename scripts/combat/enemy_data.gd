@@ -13,6 +13,12 @@ extends Resource
 @export var sprite_id := "soldier"
 @export var tint := Color(1, 1, 1, 1)
 @export var sprite_scale := 1.0
+## fuerza del tinte de los estados (Cristalizado, ...) sobre el sprite: 1 = normal; los jefes lo llevan mas suave
+## para que se les siga reconociendo
+@export var status_tint_scale := 1.0
+## borde de luz fino por fuera de la silueta (luz de luna) para separarla del cielo nocturno; 0 = sin borde
+@export var rim_light := 0.0
+@export var rim_color := Color(0.78, 0.86, 1.0)
 ## la criatura flota (sin pies en el suelo: balanceo vertical, sin pasos)
 @export var flying := false
 @export var float_height := 0.0
