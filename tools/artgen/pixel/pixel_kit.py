@@ -322,7 +322,8 @@ def build_novice(native, assets):
     idle = [recolor_novice(f) for f in fr["idle"]]
     base = idle[0]
     anims = {"idle": idle, "hit": [recolor_novice(shift(stretch(fr["idle"][0], -1), 2)), recolor_novice(shift(fr["idle"][0], 1))],
-             "death": [recolor_novice(f) for f in fr["death"]]}
+             "death": [recolor_novice(f) for f in fr["death"]],
+             "run": [recolor_novice(f) for f in fr["run"]], "attack": [recolor_novice(f) for f in fr["attack"]]}
     out = {"name": "novice", "faces": "right", "pixel": UP, "cell": [64 * UP, 64 * UP], "frames": {}, "anims": {}}
     for an, frames in anims.items():
         fname = f"novice_{an}.png"
@@ -622,7 +623,7 @@ def build_pillar(native, assets):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="novice,tiles,bg,props,pillar")
+    ap.add_argument("--only", default="novice,tiles,bg,props,pillar,level,devium")
     ap.add_argument("--palette", default="castle", choices=["castle", "bible"],
                     help="castle: paleta Castillo (marrones, base del nivel); bible: grises frios del art bible")
     args = ap.parse_args()
@@ -666,6 +667,14 @@ def main():
         ts, bs = build_props(nat / "claustro", env)
         kit["torch"] = {"file": "torch.png", "frames": 3, "size": [ts[0] * UP, ts[1] * UP]}
         kit["banner"] = {"file": "banner.png", "size": [bs[0] * UP, bs[1] * UP]}
+    if "level" in only and CASTLE:
+        import level_props
+        kit["level"] = level_props.build(nat / "claustro", env, save_pair, up)
+    if "devium" in only:
+        import level_props
+        meta = level_props.build_devium(OLD / "bosses" / "boss_devium.png", nat / "devium",
+                                        ROOT / "assets" / "characters" / "devium", save_pair)
+        (ROOT / "assets" / "characters" / "devium" / "devium_side.json").write_text(json.dumps(meta, indent=1))
     if "pillar" in only:
         ps = build_pillar(nat / "claustro", env)
         kit["pillar"] = {"file": "crystal_pillar.png", "size": [ps[0] * UP, ps[1] * UP],

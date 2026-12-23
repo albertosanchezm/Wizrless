@@ -1,0 +1,23 @@
+{
+ "name": "devium",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  256,
+  256
+ ],
+ "frames": {
+  "idle": 4
+ },
+ "anims": {
+  "idle": "devium_idle.png"
+ },
+ "pivot": [
+  128,
+  248
+ ],
+ "godot_offset": [
+  0,
+  -120
+ ]
+}

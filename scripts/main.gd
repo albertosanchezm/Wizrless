@@ -26,6 +26,9 @@ const SIDE_KINDS := [&"projectile", &"wall"]
 const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
 const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
 const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
+const PLAYER_HP := 100.0
+const INVULN := 0.9            # s sin recibir dano tras un golpe
+const RESPAWN := 2.2           # s de pantalla de muerte antes de reaparecer
 
 var room: Room
 var world: Node2D
@@ -35,7 +38,7 @@ var cam: Camera2D
 var fx: Node2D
 var combat: Combat
 var hud: CanvasLayer
-var pilot: DemoPilot
+var pilot  # DemoPilot o LevelPilot
 var enemies: Array = []
 var barriers: Array = []
 var equipped: Array = []
@@ -43,6 +46,15 @@ var cooldowns := {}
 var shell_tex: Texture2D
 var shell_pivot: Vector2
 var demo := false
+## nivel que monta esta escena (scenes/nivel.tscn: data/levels/descenso_fuente.json); vacio = sala de pruebas
+@export_file("*.json") var level_path := ""
+var level: Level                # nivel jugable (null en la sala de pruebas)
+var player_hp := PLAYER_HP
+var player_dead := false
+var _invuln := 0.0
+var _dead_t := 0.0
+var cam_override := Vector2.INF   # vista general del nivel (piloto): camara fija en ese punto
+var bolts := {"lanzados": 0, "aciertos": 0}
 var frame := 0
 var _look := 0.0
 var _shake := 0.0
@@ -53,12 +65,22 @@ var _jump_prev := false
 func _ready() -> void:
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
-	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check
+	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args()
+	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
 	seed(3)
+	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
+	var test_room := level_path == "" or "--sala-prueba" in OS.get_cmdline_user_args() or (demo and not level_demo)
+	if not test_room:
+		level = Level.new()
+		level.setup(self, Level.load_data(level_path))
 	_make_view()
 	_make_aura_view()
 	room = Room.new()
-	room.setup(build_map())
+	if level:
+		room.setup(level.map)
+		level.configure_room(room)
+	else:
+		room.setup(build_map())
 	world.add_child(room)
 	var vmeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VFX + "vfx.json"))
 	shell_tex = load(VFX + "crystal_shell.png")
@@ -68,7 +90,7 @@ func _ready() -> void:
 	world.add_child(combat)
 	halbert = Halbert.new()
 	halbert.main = self
-	halbert.position = START
+	halbert.position = level.checkpoint if level else START
 	halbert.z_index = 2
 	world.add_child(halbert)
 	fx = Node2D.new()
@@ -83,18 +105,24 @@ func _ready() -> void:
 	cam.position_smoothing_speed = 5.0
 	cam.zoom = Vector2.ONE / PX
 	world.add_child(cam)
-	cam.position = START + Vector2(0, -150)
+	cam.position = halbert.position + Vector2(0, -150)
 	_add_mood()
 	hud = preload("res://scripts/hud.gd").new()
 	hud.main = self
 	add_child(hud)
 	hud.set_health(100, 100)
 	hud.set_wave("Claustro · sala de prueba")
+	hud.set_health(player_hp, PLAYER_HP)
 	combat.reaction_triggered.connect(func(r, chain): hud.show_reaction(r, chain))
 	_set_equipped([&"sal"])
-	for p in DUMMIES:
-		spawn_dummy(p)
-	if demo:
+	if level:
+		world.add_child(level)
+	else:
+		for p in DUMMIES:
+			spawn_dummy(p)
+	if level_demo:
+		pilot = LevelPilot.new(self)
+	elif demo:
 		pilot = DemoPilot.new(self)
 	if pose_check:
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "halbert/halbert_side.json"))
@@ -203,10 +231,64 @@ func spawn_dummy(p: Vector2) -> Enemy:
 	return e
 
 
+func spawn_enemy(p: Vector2, ai := true) -> Enemy:
+	## novicio del nivel, con IA de plataforma
+	var e := Enemy.new()
+	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novice_px/", "novice",
+			{"idle": 8.0, "run": 11.0, "attack": 10.0, "hit": 15.0, "death": 12.0}), p, shell_tex, shell_pivot)
+	e.z_index = 1
+	e.set_meta("spawn", p)
+	if ai:
+		e.add_child(NoviceAI.new(e))
+	world.add_child(e)
+	enemies.append(e)
+	return e
+
+
 func on_enemy_gone(e: Enemy) -> void:
+	if level:
+		return
 	## maniquies de prueba: vuelven a los 2,5 s
 	var p: Vector2 = e.get_meta("spawn")
 	get_tree().create_timer(2.5).timeout.connect(func(): spawn_dummy(p))
+
+
+# ---------------------------------------------------------------- vida de Halbert
+func hurt_player(amount: float, dir: Vector2) -> void:
+	if player_dead or _invuln > 0.0:
+		return
+	bolts["aciertos"] += 1
+	player_hp = maxf(player_hp - amount, 0.0)
+	hud.set_health(player_hp, PLAYER_HP)
+	_invuln = INVULN
+	shake(8.0)
+	Vfx.float_text(fx, halbert.position + Side.height(2.3), str(int(round(amount))), Color(1.0, 0.45, 0.4), 40)
+	if player_hp <= 0.0:
+		player_dead = true
+		_dead_t = RESPAWN
+		halbert.show_anim("death", 99.0)
+		halbert.velocity = Vector2.ZERO
+		hud.show_death(true)
+		return
+	halbert.velocity += Vector2(signf(dir.x) * 380.0, -260.0)
+	halbert.show_anim("hit", 0.22)
+
+
+func heal_player() -> void:
+	player_hp = PLAYER_HP
+	hud.set_health(player_hp, PLAYER_HP)
+
+
+func _respawn() -> void:
+	player_dead = false
+	heal_player()
+	hud.show_death(false)
+	halbert.show_anim("idle", 0.0)
+	halbert.position = level.checkpoint if level else START
+	halbert.velocity = Vector2.ZERO
+	_invuln = 1.2
+	if level:
+		level.on_player_died()
 
 
 # ---------------------------------------------------------------- interfaz para el combate
@@ -254,6 +336,8 @@ func barrier_at(p: Vector2) -> bool:
 
 # ---------------------------------------------------------------- entrada
 func read_input() -> Dictionary:
+	if player_dead:
+		return {"move": 0.0, "jump_pressed": false, "jump_held": false, "down": false, "aim": halbert.shoulder_global() + Vector2(halbert.facing, 0)}
 	if pilot:
 		return pilot.read()
 	var move := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
@@ -272,6 +356,8 @@ func read_input() -> Dictionary:
 
 
 func _wanted_slot() -> String:
+	if player_dead:
+		return ""
 	if pilot:
 		return pilot.fire_slot()
 	var lmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
@@ -404,6 +490,13 @@ func _physics_process(delta: float) -> void:
 			if _release_attack(a):
 				cooldowns[a.id] = a.cooldown
 	hud.update_cooldowns(cooldowns)
+	if _invuln > 0.0:
+		_invuln = maxf(_invuln - delta, 0.0)
+		halbert.modulate.a = 0.45 if int(_invuln * 14.0) % 2 == 0 and _invuln > 0.0 else 1.0
+	if player_dead:
+		_dead_t -= delta
+		if _dead_t <= 0.0:
+			_respawn()
 	hud.set_soul(combat.soul)
 	halbert.soul = combat.soul
 
@@ -412,9 +505,43 @@ func _process(delta: float) -> void:
 	# camara: sigue a Halbert con adelanto hacia donde mira, suavizada, dentro de la sala
 	_look = move_toward(_look, halbert.facing * LOOK_AHEAD, 420.0 * delta)
 	cam.position = halbert.position + Vector2(_look, -170)
-	room.update_parallax(cam.get_screen_center_position(), Vector2(GAME_RES) * PX)
+	if cam_override != Vector2.INF:
+		cam.position_smoothing_enabled = false
+		cam.limit_smoothed = false
+		_frame_room(Rect2(Vector2.ZERO, room.size_px()).grow(-Room.TILE * 3))
+		cam.position = cam_override
+		var n0 := level.room_at(cam_override + Vector2(0, 200))
+		room.update_parallax(cam.get_screen_center_position(), Vector2(GAME_RES) * PX, level.region_px(n0), 0.0)
+		return
+	var region := Rect2()
+	if level:
+		var n := level.room_at(halbert.position)
+		region = level.region_px(n)
+		_frame_room(region)
+		if level.in_arena(halbert.position):
+			# arena: encuadre casi fijo, centrado en la fuente, que solo acompana un poco a Halbert
+			var a := level.arena_rect()
+			var c := Vector2(level.feet(level.data["devium"]).x, a.end.y - Vector2(GAME_RES).y * PX * 0.5 + 64.0)
+			cam.position = Vector2(lerpf(c.x, halbert.position.x, 0.3), c.y)
+	room.update_parallax(cam.get_screen_center_position(), Vector2(GAME_RES) * PX, region, delta)
 	_shake = maxf(_shake - 40.0 * delta, 0.0)
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
+
+
+func _frame_room(r: Rect2) -> void:
+	## nivel: la camara se queda dentro de la sala actual (con un tile de muro alrededor); si la sala es mas
+	## pequena que la vista, la centra. Los limites cambian suavizados al pasar de una sala a otra.
+	var view := Vector2(GAME_RES) * PX
+	var g := r.grow_individual(Room.TILE * 3, Room.TILE, Room.TILE * 3, Room.TILE)   # los pasos miden 3 tiles
+	if g.size.x < view.x:
+		g = Rect2(g.get_center().x - view.x * 0.5, g.position.y, view.x, g.size.y)
+	if g.size.y < view.y:
+		g = Rect2(g.position.x, g.end.y - view.y, g.size.x, view.y)   # pegada al suelo: sobra techo, no foso
+	cam.limit_smoothed = true
+	cam.limit_left = int(g.position.x)
+	cam.limit_right = int(g.end.x)
+	cam.limit_top = int(g.position.y)
+	cam.limit_bottom = int(g.end.y)
 
 
 func _add_mood() -> void:
@@ -432,8 +559,10 @@ func _add_mood() -> void:
 	tex.width = 512
 	tex.height = 512
 	# antorchas en el muro: luz calida y un resplandor
-	for p0 in [Vector2(640, 800), Vector2(1216, 690), Vector2(1856, 820), Vector2(2620, 700), Vector2(3330, 330), Vector2(3800, 420)]:
-		var p: Vector2 = p0 + Vector2(0, LIFT * Room.TILE)
+	var lights: Array = room.torch_positions().map(func(t): return t + Vector2(0, -24)) if level else \
+			[Vector2(640, 800), Vector2(1216, 690), Vector2(1856, 820), Vector2(2620, 700), Vector2(3330, 330),
+			Vector2(3800, 420)].map(func(t): return t + Vector2(0, LIFT * Room.TILE))
+	for p: Vector2 in lights:
 		var l := PointLight2D.new()
 		l.texture = tex
 		l.color = Color(1.0, 0.62, 0.42)
@@ -449,4 +578,4 @@ func _add_mood() -> void:
 
 func _exit_tree() -> void:
 	if demo:
-		print("demo: fotograma ", frame, " halbert ", halbert.position, " daño ", combat.stats)
+		print("demo: fotograma ", frame, " halbert ", halbert.position, " daño ", combat.stats, " chispas de novicio ", bolts)

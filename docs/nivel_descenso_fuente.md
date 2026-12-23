@@ -1,0 +1,64 @@
+# Nivel «Descenso a la Fuente»
+
+*2026-12-23. Primer nivel jugable del lateral: de la celda de Halbert a la arena de Devium, en el patio de la
+Fuente. Datos en `data/levels/descenso_fuente.json`; vista general en `docs/captures/nivel_vista_general.png`.*
+
+## Cómo se arranca
+
+- Jugar: `jugar.bat` (escena principal `scenes/nivel.tscn`).
+- Sala de pruebas de antes: `-- --sala-prueba`. Las demos `--demo-lateral`, `--pose-check` y `--aura-check` la
+  siguen usando.
+- Piloto del nivel: `-- --demo-nivel`. Recorre el nivel de la celda a la arena y vuelve a la capilla. Si se le
+  pasa `SHOT_DIR=<carpeta>`, saca una captura por sala.
+- Vista general:
+  1. `SHOT_DIR=<carpeta> … -- --nivel-mapa`
+  2. `python tools/artgen/pixel/level_overview.py <carpeta> data/levels/descenso_fuente.json <salida.png>`
+
+## Recorrido
+
+| Sala | Qué pasa |
+|------|----------|
+| 1 Celda | Inicio y reaparición mientras no se active el altar. Catre, mesa y velas. |
+| 2 Corredor | Tres novicios: dos en el suelo y uno sobre la repisa. Bloque que hay que saltar. Puertas de celda. |
+| 3 Escalera rota | Bajada por repisas a 3 tiles de distancia, que también se pueden subir. Dos novicios. Alcoba secreta. |
+| 4 Refectorio | Al entrar (x > 143) se cierran los rastrillos 140 y 200. Hay dos oleadas (3 y 4 novicios); al acabarlas se abren. |
+| 5 Capilla | El altar cura y fija la reaparición. La puerta sellada es decorado, con un sello y una luz azul tenue. |
+| 6 Patio de la Fuente | Arena del jefe. Al pasar x = 248 se cierra el rastrillo 238 y sale el título «Devium». Sin combate, se reabre a los 3 s. |
+
+**Alcoba secreta.** Tiene la curación de un solo uso. No se alcanza con el salto normal: desde el borde de la
+repisa 26, los pies suben solo hasta y = 22,55. Sí se alcanza poniendo el Muro de escarcha sobre esa repisa y
+subiéndose a él: los pies llegan a y = 19,74. Ambas cosas las comprueba el piloto.
+
+**Muerte.** Al morir se reaparece en el altar (o en el inicio) con la vida llena. Las oleadas que no se hayan
+completado vuelven a empezar y las puertas se abren.
+
+## Salto real de Halbert (medido por el piloto)
+
+- **Alto:** 3,44 tiles. Las repisas están a 3 tiles, así que se suben con margen.
+- **Hueco corriendo:** 5,39 tiles de despegue a aterrizaje al mismo nivel. El plano suponía 4.
+
+## Cambios respecto al plano
+
+- **Repisa `[125, 26, 133]` → `[125, 26, 135]`.** Con el pilar sobre la punta original, Halbert se quedaba a
+  menos de medio tile del suelo de la alcoba (necesita 5 tiles en horizontal y el salto desde el pilar da unos 3).
+  Alargada dos tiles, el pilar queda a 2,5 tiles de la boca. El salto normal desde esa repisa sigue sin llegar,
+  porque la alcoba está 6 tiles más arriba.
+- **Nuevo `cielo_abierto: [238, 0, 300, 18]`.** El patio queda abierto hasta arriba para que se vea el cielo
+  nocturno con las torres del castillo recortadas.
+
+## Novicios
+
+Usan la IA de `scripts/combat/novice_ai.gd`:
+
+- Patrullan su plataforma y no se caen de ella.
+- Ven a Halbert si está a menos de 9 unidades, con línea de visión y con los dos dentro de la pantalla. Nunca
+  atacan desde fuera de ella.
+- Guardan distancia dentro de su plataforma.
+- Lanzan la Chispa de Sal (7 de daño) con aviso: la mano brilla cada vez más y aparece una línea tenue hacia
+  donde van a disparar, durante 0,7 s. Dejan de seguir a Halbert 0,15 s antes del disparo.
+
+## Pendiente
+
+- **Combate con Devium.** Ahora es solo presencia: el sprite original del 2D, sentado en la fuente. La señal
+  `Level.boss_fight_started` y la función `start_boss_fight()` están listas para conectarlo.
+- **Grieta del patio.** Está cerrada (roca con una veta de luz).

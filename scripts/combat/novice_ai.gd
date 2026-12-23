@@ -1,0 +1,205 @@
+class_name NoviceAI
+extends Node
+## IA lateral del novicio (hijo del Enemy). Patrulla su plataforma sin caerse de ella; si ve a Halbert (a menos
+## de data.aggro unidades, con linea de vision y dentro de la pantalla) se gira, guarda la distancia de
+## data.keep_min..keep_max sin salir de su plataforma y lanza su ataque (data.attack) con aviso: brillo creciente
+## en la mano y una linea tenue hacia donde va a disparar durante attack.telegraph + 0,3 s. Nunca ataca desde
+## fuera de pantalla. Lo usa main en el nivel; la sala de pruebas sigue con maniquies.
+
+const SCREEN_MARGIN := 24.0    # px de mundo: el novicio tiene que estar entero dentro de la vista
+const LOSE_TIME := 2.5         # s sin ver a Halbert antes de volver a patrullar
+
+var e: Enemy
+var lo := 0.0                  # limites de la plataforma (x de mundo de los pies)
+var hi := 0.0
+var state := "patrol"
+var dir := 1.0
+var cd := 1.2
+var _t := 0.0
+var _pause := 0.0
+var _lost := 0.0
+var _barked := false
+var _orb: Sprite2D
+var _line: Line2D
+var _aim := Vector2.RIGHT
+
+
+func _init(enemy: Enemy) -> void:
+	e = enemy
+
+
+func _ready() -> void:
+	var room: Room = e.arena.room
+	var ty := int(round(e.position.y / Room.TILE))       # fila del suelo que pisa
+	var tx := int(floor(e.position.x / Room.TILE))
+	var walk := func(x: int) -> bool:
+		var below := room.map[ty][x] if x >= 0 and x < room.cols else "#"
+		var at := room.map[ty - 1][x] if x >= 0 and x < room.cols else "#"
+		return (below == "#" or below == "=") and at != "#"
+	var x0 := tx
+	while walk.call(x0 - 1):
+		x0 -= 1
+	var x1 := tx
+	while walk.call(x1 + 1):
+		x1 += 1
+	lo = x0 * Room.TILE + 28.0
+	hi = (x1 + 1) * Room.TILE - 28.0
+	dir = -1.0 if randf() < 0.5 else 1.0
+	cd = randf_range(0.8, 1.6)
+
+
+func _halbert_center() -> Vector2:
+	return e.arena.halbert.position + Vector2(0, -100)
+
+
+func _hand() -> Vector2:
+	return e.position + Vector2(e.facing * 46.0, -128.0)
+
+
+func on_screen() -> bool:
+	var cam: Camera2D = e.arena.cam
+	var half: Vector2 = Vector2(e.arena.GAME_RES) * float(e.arena.PX) * 0.5
+	var c := cam.get_screen_center_position()
+	var r := Rect2(c - half, half * 2.0).grow(-SCREEN_MARGIN)
+	return r.has_point(e.position + Vector2(0, -8)) and r.has_point(e.position + Vector2(0, -150))
+
+
+func sees_halbert() -> bool:
+	if e.arena.player_dead:
+		return false
+	var a := e.center()
+	var b := _halbert_center()
+	if Side.dist_units(a, b) > e.data.aggro:
+		return false
+	if not on_screen():
+		return false
+	var n := int(a.distance_to(b) / 24.0)
+	for i in range(1, n):
+		if e.arena.room.solid_at(a.lerp(b, float(i) / n)):
+			return false
+	return true
+
+
+func _play(an: String) -> void:
+	if e.sprite.animation == "hit" and e.sprite.is_playing():
+		return
+	if e.sprite.animation != an:
+		e.sprite.play(an)
+
+
+func _face(f: float) -> void:
+	if f != 0.0:
+		e.facing = signf(f)
+		e.sprite.flip_h = e.facing < 0.0
+
+
+func _walk(v: float, delta: float) -> bool:
+	## avanza v px/s sin salir de la plataforma; devuelve false si ha llegado al borde
+	var nx := clampf(e.position.x + v * delta, lo, hi)
+	var moved := absf(nx - e.position.x) > 0.01
+	e.position.x = nx
+	return moved
+
+
+func _process(delta: float) -> void:
+	if e.dead:
+		_clear_tele()
+		set_process(false)
+		return
+	if e.status.is_rooted() or (e.sprite.animation == "hit" and e.sprite.is_playing()):
+		_clear_tele()
+		if state == "tele":
+			state = "engage"
+			cd = 0.8
+		return
+	var sees := sees_halbert()
+	var spd := e.data.speed * Side.PPU
+	match state:
+		"patrol":
+			if sees:
+				state = "engage"
+				_lost = 0.0
+				if not _barked and e.data.barks_see.size() > 0:
+					_barked = true
+					Vfx.speech_bubble(e.arena.fx_parent(), e.position + Side.height(2.4),
+							e.data.barks_see[randi() % e.data.barks_see.size()])
+				return
+			if _pause > 0.0:
+				_pause -= delta
+				_play("idle")
+				return
+			_face(dir)
+			if not _walk(dir * spd * 0.45, delta):
+				dir = -dir
+				_pause = randf_range(0.6, 1.4)
+			_play("run")
+		"engage":
+			var hx: float = e.arena.halbert.position.x
+			_face(hx - e.position.x)
+			_lost = 0.0 if sees else _lost + delta
+			if _lost > LOSE_TIME:
+				state = "patrol"
+				return
+			var d := absf(hx - e.position.x) / Side.PPU
+			var v := 0.0
+			if d < e.data.keep_min:
+				v = -e.facing * spd * 0.7
+			elif d > e.data.keep_max + 1.0:
+				v = e.facing * spd * 0.7
+			if v != 0.0 and _walk(v, delta):
+				_play("run")
+			else:
+				_play("idle")
+			cd -= delta
+			if cd <= 0.0 and sees:
+				_start_tele()
+		"tele":
+			_t -= delta
+			if _t > 0.15:
+				_aim = (_halbert_center() - _hand()).normalized()   # sigue apuntando hasta 0,15 s antes
+				_face(_aim.x)
+			var k := 1.0 - _t / (e.data.attack.telegraph + 0.3)
+			_orb.position = _hand()
+			_orb.scale = Vector2.ONE * (0.4 + 1.1 * k)
+			_orb.modulate.a = 0.5 + 0.5 * k
+			_line.points = PackedVector2Array([_hand(), _hand() + _aim * 700.0])
+			_line.default_color = Color(e.data.attack.color, 0.12 + 0.3 * k)
+			if _t <= 0.0:
+				_fire()
+
+
+func _start_tele() -> void:
+	state = "tele"
+	_t = e.data.attack.telegraph + 0.3
+	_aim = (_halbert_center() - _hand()).normalized()
+	e.sprite.play("attack")
+	e.sprite.speed_scale = 1.0
+	_orb = Vfx.glow_sprite(Color(e.data.attack.color, 0.9), 46.0)
+	_orb.z_index = 3
+	e.arena.fx_parent().add_child(_orb)
+	_line = Line2D.new()
+	_line.width = 4.0
+	_line.material = Vfx.additive()
+	_line.z_index = 2
+	e.arena.fx_parent().add_child(_line)
+
+
+func _fire() -> void:
+	if OS.get_environment("AI_TRACE") != "":
+		print("novicio dispara desde ", (e.position / 64.0).snapped(Vector2(0.1, 0.1)))
+	e.arena.bolts["lanzados"] += 1
+	var b := EnemyBolt.new()
+	b.setup(e.arena, e.data.attack, _hand(), _aim)
+	e.arena.fx_parent().add_child(b)
+	_clear_tele()
+	state = "engage"
+	cd = e.data.attack.cooldown + randf_range(0.2, 1.0)
+
+
+func _clear_tele() -> void:
+	if is_instance_valid(_orb):
+		_orb.queue_free()
+	if is_instance_valid(_line):
+		_line.queue_free()
+	_orb = null
+	_line = null

@@ -16,6 +16,9 @@ var _meta: Dictionary
 var _torches: Array = []  # Sprite2D con 3 fotogramas de llama
 var _halos: Array = []
 var _t := 0.0
+var no_props: Array = []     # Rect2i en tiles donde no se cuelgan antorchas (p. ej. el patio a cielo abierto)
+var repeat_bg := false       # fondo repetido en horizontal y apoyado en el suelo de la sala actual (niveles)
+var _region := Rect2()       # sala actual en unidades de mundo (la sigue el paralaje, suavizada)
 
 
 func setup(lines: Array) -> void:
@@ -64,6 +67,13 @@ func _build_tiles() -> void:
 	tiles = TileMapLayer.new()
 	tiles.tile_set = ts
 	add_child(tiles)
+	# niveles: la roca maciza (a 2 tiles o mas del aire) va en una capa mas oscura, para que las salas se lean
+	var deep: TileMapLayer = null
+	if repeat_bg:
+		deep = TileMapLayer.new()
+		deep.tile_set = ts
+		deep.modulate = Color(0.36, 0.31, 0.33)
+		add_child(deep)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for y in rows:
@@ -74,10 +84,21 @@ func _build_tiles() -> void:
 				var t := 4 + rng.randi() % 2 if top else rng.randi() % 4
 				if not top and moss.size() > 0 and _low_joint(x, y) and rng.randf() < 0.7:
 					t = int(moss[rng.randi() % moss.size()])
-				tiles.set_cell(Vector2i(x, y), 0, Vector2i(t, 0))
+				if deep and _far_from_air(x, y, 2):
+					deep.set_cell(Vector2i(x, y), 0, Vector2i(rng.randi() % 4, 0))
+				else:
+					tiles.set_cell(Vector2i(x, y), 0, Vector2i(t, 0))
 			elif c == "=":
 				var bracket := (x % 3 == 1) and (x > 0 and map[y][x - 1] == "=") and (x < cols - 1 and map[y][x + 1] == "=")
 				tiles.set_cell(Vector2i(x, y), 0, Vector2i(7 if bracket else 6, 0))
+
+
+func _far_from_air(x: int, y: int, r: int) -> bool:
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if _air(x + dx, y + dy) or (y + dy >= 0 and y + dy < rows and x + dx >= 0 and x + dx < cols and map[y + dy][x + dx] == "="):
+				return false
+	return true
 
 
 ## Pie de muro: piedra con aire a un lado y suelo de piedra bajo ese aire.
@@ -121,6 +142,8 @@ func _build_props() -> void:
 				continue
 			if not (_air(x - 1, y) and _air(x + 1, y)):
 				continue
+			if no_props.any(func(r: Rect2i): return r.has_point(Vector2i(x, y))):
+				continue
 			n += 1
 			var pos := Vector2(x * TILE + TILE / 2.0, y * TILE + TILE / 2.0)
 			if n % 7 == 3:
@@ -162,12 +185,13 @@ func _hang_banners(tex_b: Texture2D) -> void:
 			continue
 		var gap_l: float = cols_[i][1]
 		var gap_r: float = cols_[i + 1][0]
-		var b := Sprite2D.new()
-		b.texture = tex_b
-		b.centered = false
-		b.position = Vector2((gap_l + gap_r - tex_b.get_width()) / 2.0, float(mid["lintel"]))
-		b.z_index = 1
-		host.add_child(b)
+		for k in (range(0, 7) if repeat_bg else [0]):
+			var b := Sprite2D.new()
+			b.texture = tex_b
+			b.centered = false
+			b.position = Vector2((gap_l + gap_r - tex_b.get_width()) / 2.0 + k * host.texture.get_width(), float(mid["lintel"]))
+			b.z_index = 1
+			host.add_child(b)
 
 
 func _process(delta: float) -> void:
@@ -192,6 +216,11 @@ func _build_background() -> void:
 		s.centered = false
 		s.modulate = spec[2]
 		s.z_index = spec[3]
+		if repeat_bg:
+			# repetida en horizontal: el nivel es mucho mas ancho que la imagen
+			s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+			s.region_enabled = true
+			s.region_rect = Rect2(0, 0, s.texture.get_width() * 7, s.texture.get_height())
 		add_child(s)
 		_layers.append([s, float(spec[1])])
 	# niebla baja entre el fondo y la sala
@@ -212,10 +241,27 @@ func _build_background() -> void:
 	add_child(fog)
 
 
-func update_parallax(cam_center: Vector2, view: Vector2) -> void:
+func update_parallax(cam_center: Vector2, view: Vector2, region := Rect2(), delta := 0.0) -> void:
 	## capa con factor f: se desplaza f veces lo que la camara (f < 1: mas lejos). Anclada para que cubra la
 	## vista en todo el recorrido de la camara dentro de la sala.
 	var lo := view * 0.5
+	if repeat_bg and region.size != Vector2.ZERO:
+		# nivel: cada sala (region) ancla el fondo; en x empieza en su borde izquierdo (una imagen antes, para
+		# cubrir el cambio de sala) y en y apoya la capa en su suelo. Al cambiar de sala se desliza suavemente.
+		if _region.size == Vector2.ZERO or delta <= 0.0:
+			_region = region
+		else:
+			var k := 1.0 - exp(-delta * 3.0)
+			_region = Rect2(_region.position.lerp(region.position, k), _region.size.lerp(region.size, k))
+		var rb := _region.end.y
+		for l in _layers:
+			var s: Sprite2D = l[0]
+			var f: float = l[1]
+			var h := s.texture.get_height()
+			s.position.x = _region.position.x + (cam_center.x - _region.position.x) * (1.0 - f) + lo.x * f - lo.x \
+					- s.texture.get_width()
+			s.position.y = cam_center.y * (1.0 - f) + rb - h - (rb - lo.y) * (1.0 - f)
+		return
 	for l in _layers:
 		var s: Sprite2D = l[0]
 		var f: float = l[1]
@@ -230,6 +276,17 @@ func cell_at(p: Vector2) -> String:
 	if x < 0 or y < 0 or x >= cols or y >= rows:
 		return "#"
 	return map[y][x]
+
+
+func set_block(x: int, y: int, solid: bool) -> void:
+	## puertas de combate: la celda pasa a contar como piedra (proyectiles, pilares, consultas) sin dibujar tile;
+	## la colision fisica la pone la propia puerta
+	var r := map[y]
+	map[y] = r.substr(0, x) + ("#" if solid else ".") + r.substr(x + 1)
+
+
+func torch_positions() -> Array:
+	return _torches.map(func(t): return t.position)
 
 
 func solid_at(p: Vector2) -> bool:

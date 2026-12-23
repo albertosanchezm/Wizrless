@@ -1,0 +1,40 @@
+{
+ "nombre": "Descenso a la Fuente",
+ "unidad": "tile de 16 px de juego; x a la derecha, y hacia abajo. Rectangulos [x0,y0,x1,y1] con el final excluido: el suelo de una sala es su y1. Puntos [x, y del suelo que pisan]. Repisas [x0, y, x1]. Puertas [x, y0, y1].",
+ "tamano": [306, 44],
+ "salas": {
+  "1 Celda": [4, 8, 30, 20],
+  "2 Corredor": [33, 6, 105, 20],
+  "3 Escalera rota": [105, 6, 137, 38],
+  "4 Refectorio": [140, 24, 200, 38],
+  "5 Capilla": [203, 22, 235, 38],
+  "6 Patio de la Fuente": [238, 18, 300, 42]
+ },
+ "pasos": [[30, 15, 33, 20], [137, 33, 140, 38], [200, 33, 203, 38], [235, 33, 238, 38]],
+ "secreto": [137, 14, 146, 20],
+ "solidos": [[55, 18, 61, 20], [105, 20, 113, 22], [238, 38, 242, 42], [242, 40, 246, 42], [266, 40, 274, 42]],
+ "repisas": [[70, 17, 82], [115, 23, 122], [125, 26, 135], [116, 29, 123], [106, 32, 113], [116, 35, 123],
+             [150, 35, 158], [163, 32, 177], [182, 35, 190], [248, 39, 256], [284, 39, 292]],
+ "novicios": [[50, 20], [76, 17], [96, 20], [129, 26], [130, 38]],
+ "oleadas": [[[154, 35], [186, 35], [194, 38]], [[147, 38], [166, 32], [174, 32], [194, 38]]],
+ "puertas_combate": [[140, 33, 38], [200, 33, 38], [238, 33, 38]],
+ "disparo_refectorio": 143,
+ "disparo_arena": 248,
+ "inicio": [10, 20],
+ "altar": [214, 38],
+ "puerta_sellada": [225, 38],
+ "curacion": [142, 20],
+ "devium": [270, 40],
+ "grieta": [300, 37, 304, 42],
+ "cielo": "6 Patio de la Fuente",
+ "cielo_abierto": [238, 0, 300, 18],
+ "decorado": [
+  ["cot", 7, 20], ["table", 15, 20], ["candles", 22, 20],
+  ["cell_door", 40, 20], ["cell_door", 64, 20], ["cell_door", 88, 20], ["cell_door", 100, 20],
+  ["broken_stair", 109, 38], ["broken_stair", 128, 20],
+  ["table_legs", 151, 38], ["table_legs", 156, 38], ["table_legs", 183, 38], ["table_legs", 188, 38],
+  ["bench", 166, 38],
+  ["altar", 214, 38], ["candles", 209, 38], ["candles", 218, 38], ["sealed_door", 225, 38],
+  ["fountain", 270, 42]
+ ]
+}
