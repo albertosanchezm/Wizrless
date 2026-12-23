@@ -66,6 +66,8 @@ func _ready() -> void:
 	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("idle")
 	sprite.animation_finished.connect(_on_anim_finished)
 	status = StatusEffects.new()
+	status.root_resist = data.root_resist
+	status.root_immunity = data.root_immunity
 	add_child(status)
 	status.applied.connect(_on_status_applied)
 	status.expired.connect(_on_status_expired)

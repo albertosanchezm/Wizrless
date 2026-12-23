@@ -108,7 +108,8 @@ func _init(m: Node) -> void:
 				{"guard_check": "duelo"}, {"duel": "quieto", "time": 7.0},
 				{"guard_check": "duelo"}, {"duel": "mata", "time": 25.0},
 				{"guard_check": "duelo"}, {"duel": "potente", "time": 25.0},
-				{"guard_check": "duelo"}, {"duel": "pausado", "time": 40.0}]
+				{"guard_check": "duelo"}, {"duel": "pausado", "time": 40.0},
+				{"guard_check": "duelo"}, {"duel": "corta", "time": 40.0}]
 		# reaccion: las de ahora (Calcinacion, Polvora, Prisma) piden Aurum o Azufre, que aun no estan en lateral
 		# (main.SIDE_KINDS); el modo "reaccion" queda listo para cuando lo esten
 	if OS.get_cmdline_user_args().has("--novicio-check"):
@@ -187,7 +188,7 @@ func _duel_step(s: Dictionary, delta: float) -> bool:
 					_seen_crescents[c.get_instance_id()] = true
 	if t - _jump_t > 0.4:
 		jump_held = false
-	var kill := mode in ["mata", "potente", "reaccion", "pausado"]
+	var kill := mode in ["mata", "potente", "reaccion", "pausado", "corta"]
 	var alive := is_instance_valid(_duel) and not _duel.dead
 	if kill and alive and not incoming:
 		var odd: bool = int(main.frame) % 2 == 1
@@ -196,6 +197,11 @@ func _duel_step(s: Dictionary, delta: float) -> bool:
 				_fire = "b1"
 			"pausado":   # una Lanza cada 1,5 s: la cristalizacion se le pasa y puede atacar
 				_fire = "b1" if fmod(t, 1.5) < 0.1 else ""
+			"corta":     # como pausado, y el Muro de escarcha bajo el guardia en cuanto alza la alabarda
+				_fire = "b1" if fmod(t, 1.5) < 0.1 else ""
+				if _duel.sprite.animation == "attack" and main.cooldowns.get(&"frost_wall", 0.0) <= 0.0:
+					_fire = "p1"
+					aim = Vector2(_duel.position.x, _duel.position.y - 20.0)
 			"potente":
 				var ready: bool = main.cooldowns.get(&"frost_wall", 0.0) <= 0.0
 				_fire = "p1" if ready else "b1"
@@ -211,11 +217,11 @@ func _duel_step(s: Dictionary, delta: float) -> bool:
 		var tag := "duelo_" + mode
 		var falls: Array = main.bolts.get("caida_guard_s", [])
 		report[tag] = {"vida_guardia": (int(_duel.hp) if is_instance_valid(_duel) else 0),
-				"golpes": main.combat.stats.duplicate(true), "cae_en_s": (falls[-1] if kill and not alive and falls.size() > 0 else "no cae"),"tajos": main.bolts.get("tajos", 0), "aciertos_tajo": main.bolts.get("tajo_aciertos", 0),
+				"golpes": main.combat.stats.duplicate(true), "cae_en_s": (falls[-1] if kill and not alive and falls.size() > 0 else "no cae"),"tajos": main.bolts.get("tajos", 0), "aciertos_tajo": main.bolts.get("tajo_aciertos", 0), "interrumpidos": main.bolts.get("interrumpidos_guard", 0),
 				"saltados": main.bolts.get("tajo_saltados", 0), "vida_halbert": int(main.player_hp),
 				"caida_guardia_s": main.bolts.get("caida_guard_s", [])}
 		_log("%s: %s" % [tag, str(report[tag])])
-		for k in ["tajos", "tajo_aciertos", "tajo_saltados"]:
+		for k in ["tajos", "tajo_aciertos", "tajo_saltados", "interrumpidos_guard"]:
 			main.bolts[k] = 0
 		main.heal_player()
 	return over

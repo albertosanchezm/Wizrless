@@ -33,6 +33,11 @@ extends Resource
 ## aplomo: los golpes basicos le hacen dano pero no le hacen retroceder ni le interrumpen; solo los potentes y
 ## las reacciones (el guardia)
 @export var poise := false
+## resistencia a la inmovilizacion: multiplica las cargas que hacen falta para quedar inmovil (Cristalizado pide
+## max_stacks x root_resist). Las cargas visibles, la ralentizacion y las reacciones no cambian. 1 = normal
+@export var root_resist := 1.0
+## segundos tras una inmovilizacion en los que no puede quedar inmovil otra vez (sigue acumulando cargas)
+@export var root_immunity := 0.0
 ## estado que lleva siempre (se renueva poco despues de perderlo)
 @export var permanent_status: StatusData
 @export_group("Conducta")

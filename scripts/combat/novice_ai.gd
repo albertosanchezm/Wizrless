@@ -113,6 +113,8 @@ func _process(delta: float) -> void:
 		if state == "tele":
 			state = "engage"
 			cd = 0.8
+			var k := "interrumpidos_" + String(e.data.id)    # aviso cortado (informe de los pilotos)
+			e.arena.bolts[k] = int(e.arena.bolts.get(k, 0)) + 1
 		return
 	var sees := sees_halbert()
 	var spd := e.data.speed * Side.PPU

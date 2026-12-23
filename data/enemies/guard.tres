@@ -20,5 +20,7 @@ keep_min = 3.6
 keep_max = 5.0
 attack = ExtResource("2")
 poise = true
+root_resist = 2.0
+root_immunity = 2.0
 barks_see = PackedStringArray("Alto ahí, Halbert.", "La Orden te reclama.", "No darás un paso más.")
 barks_hurt = PackedStringArray("¡Ngh!", "Aguanta…")

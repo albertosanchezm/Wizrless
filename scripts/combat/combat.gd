@@ -54,7 +54,7 @@ func hit(target: Enemy, attack: AttackData, from_pos: Vector2, opts := {}) -> fl
 		# el escudo para el dano, no la luz: los estados con bonificacion (Iluminado) pasan
 		target.shield_block_fx(dir)
 		if attack.status and attack.status.next_hit_bonus > 0.0:
-			target.status.apply(attack.status, attack.status_stacks, attack.id)
+			target.status.apply(attack.status, attack.status_stacks, attack.id, false, -1.0, arena.is_power_attack(attack))
 		_record(attack, target, 0.0, null, true)
 		return 0.0
 	var stacks := 0
@@ -76,7 +76,7 @@ func hit(target: Enemy, attack: AttackData, from_pos: Vector2, opts := {}) -> fl
 	var staggers: bool = not target.data.poise or r != null or arena.is_power_attack(attack)
 	target.take_damage(dmg, col, dir, r != null, staggers)
 	if not target.dead and attack.status:
-		target.status.apply(attack.status, attack.status_stacks, attack.id)
+		target.status.apply(attack.status, attack.status_stacks, attack.id, false, -1.0, arena.is_power_attack(attack))
 	_record(attack, target, dmg, r, false)
 	if r != null:
 		_react(r, target, attack, dir, stacks)
