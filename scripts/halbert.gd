@@ -118,6 +118,7 @@ func _ready() -> void:
 	add_child(_aura_body)
 	move_child(_aura_body, 0)
 	arm.material = body.material
+	arm.z_index = -1  # el brazo del baculo va por detras del cuerpo (la sombra del Legado, mas atras: -2)
 	add_child(arm)
 	_aura_arm = Sprite2D.new()
 	_aura_arm.texture = arm.texture

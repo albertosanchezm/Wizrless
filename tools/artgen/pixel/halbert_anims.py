@@ -458,14 +458,16 @@ def arm_sheet(ref, angles, cell=ARM_CELL):
 
 
 DEBUG_GAPS = False
-SHOULDER_R = 3      # radio del disco del hombro (px de juego)
+SHOULDER_R = 2      # radio del disco del hombro (px de juego)
 SLEEVE_BACK = 3     # cuanto nace la manga por detras del pivote
-ARM_INSET = (-2, 1)  # el pivote del brazo se mete en el cuerpo: hacia la espalda y hacia abajo
+ARM_INSET = (-5, 1)  # el pivote del brazo se mete en el cuerpo: hacia la espalda y hacia abajo
 
 
 def arm_gap_check(body_frames, shifts, arm_frames, angles, feet, shoulder, cell=ARM_CELL):
-    """Compone el brazo sobre el cuerpo en cada fotograma y angulo, y cuenta los pixeles transparentes en la
-    union (eje del brazo de -1 a 4 px desde el hombro, 2 px a cada lado). Devuelve [(fotograma, angulo, n)]."""
+    """Compone el brazo por detras del cuerpo (como en Godot, z -1) en cada fotograma y angulo y cuenta los
+    pixeles transparentes en la union (eje del brazo de -1 a 4 px desde el hombro, 2 px a cada lado) y los pixeles
+    de la raiz (la mitad del hombro detras del pivote) que asoman fuera de la silueta del cuerpo.
+    Devuelve [(fotograma, angulo, huecos, raiz_fuera)]."""
     bad = []
     for fi, (bf, sh) in enumerate(zip(body_frames, shifts)):
         H, W = bf.shape[:2]
@@ -476,6 +478,13 @@ def arm_gap_check(body_frames, shifts, arm_frames, angles, feet, shoulder, cell=
             ay, ax = np.nonzero(af[..., 3] > 0)
             yy, xx = (ay - cell // 2 + int(round(sy))), (ax - cell // 2 + int(round(sx)))
             ok = (yy >= 0) & (yy < H) & (xx >= 0) & (xx < W)
+            # raiz: la mitad del hombro que queda detras del pivote (respecto a la direccion del brazo)
+            dvec = np.array([np.cos(np.radians(ang)), -np.sin(np.radians(ang))])
+            root_out = 0
+            for y_, x_, ya, xa in zip(yy[ok], xx[ok], ay[ok], ax[ok]):
+                v = np.array([xa + 0.5 - cell // 2, ya + 0.5 - cell // 2])
+                if np.hypot(*v) <= SHOULDER_R + 1 and v @ dvec <= 0 and not op[y_, x_]:
+                    root_out += 1
             op = op.copy()
             op[yy[ok], xx[ok]] = True
             d = np.array([np.cos(np.radians(ang)), -np.sin(np.radians(ang))])
@@ -487,8 +496,8 @@ def arm_gap_check(body_frames, shifts, arm_frames, angles, feet, shoulder, cell=
                     if 0 <= int(py) < H and 0 <= int(px) < W and not op[int(py), int(px)]:
                         if DEBUG_GAPS: print("  hueco", fi, ang, round(t, 1), k)
                         n += 1
-            if n:
-                bad.append((fi, ang, n))
+            if n or root_out:
+                bad.append((fi, ang, n, root_out))
     return bad
 
 
@@ -598,7 +607,7 @@ def main():
         bad = arm_gap_check(fr, [[v[0] / UP, v[1] / UP] for v in shifts[name]], arm, angles, feet, shoulder_rel)
         if bad:
             gaps[name] = bad
-    print("hueco hombro-manga:", gaps if gaps else "ninguno")
+    print("hueco hombro-manga / raiz fuera del cuerpo:", gaps if gaps else "ninguno")
     arm_gaps = {k: [list(map(float, b)) for b in v] for k, v in gaps.items()}
     meta["arm"] = {"file": "halbert_arm.png", "angles": angles, "cell": [ARM_CELL * UP, ARM_CELL * UP],
                    "shoulder": [(sh[0] + rig.off[0]) * UP - meta["pivot"][0], (sh[1] + rig.off[1]) * UP - meta["pivot"][1]],
