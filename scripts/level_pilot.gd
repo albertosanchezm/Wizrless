@@ -97,6 +97,13 @@ func _init(m: Node) -> void:
 	]
 	if OS.get_cmdline_user_args().has("--nivel-mapa"):
 		steps = overview_steps(main)
+	if OS.get_cmdline_user_args().has("--muebles-check"):
+		# mobiliario: Halbert junto a las piezas de cada sala, con los enemigos que haya, y una captura por sala
+		steps = [{"wait": 0.4}, {"tp": Vector2(11.5, 20)}, {"wait": 0.8}, {"snap": "muebles_celda"},
+				{"tp": Vector2(44.0, 20)}, {"wait": 1.2}, {"snap": "muebles_corredor"},
+				{"tp": Vector2(86.5, 20)}, {"wait": 1.2}, {"snap": "muebles_corredor_2"},
+				{"tp": Vector2(166.0, 38)}, {"wait": 1.0}, {"snap": "muebles_refectorio"},
+				{"tp": Vector2(208.0, 38)}, {"wait": 1.0}, {"snap": "muebles_capilla"}]
 	if OS.get_cmdline_user_args().has("--guardia-check"):
 		# guardia: foto con Halbert y un novicio, estados y muerte, el tajo saltado y sin saltar, y tiempo de caida
 		steps = [{"wait": 0.3}, {"guard_check": "fila"}, {"wait": 1.2}, {"snap": "gua_a"},
@@ -364,6 +371,12 @@ func step(delta: float) -> void:
 	if s.has("equip"):
 		main._set_equipped(s["equip"])
 		main.cooldowns.clear()
+		i += 1
+		t = 0.0
+		return
+	if s.has("tp"):
+		h.position = Vector2(s["tp"].x * T + T * 0.5, s["tp"].y * T)
+		h.velocity = Vector2.ZERO
 		i += 1
 		t = 0.0
 		return

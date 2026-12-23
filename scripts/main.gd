@@ -75,7 +75,7 @@ func _ready() -> void:
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
 	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
-			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args()
+			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args() or "--muebles-check" in OS.get_cmdline_user_args()
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
 	seed(3)
 	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba

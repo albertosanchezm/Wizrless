@@ -30,8 +30,14 @@
  "grieta": [300, 37, 304, 42],
  "cielo": "6 Patio de la Fuente",
  "cielo_abierto": [238, 0, 300, 18],
+ "muebles": [
+  ["1A", 7, 20], ["4A", 15, 20],
+  ["3A", 46, 20], ["3A", 85, 20],
+  ["2A", 170, 38], ["5C", 144, 38], ["5C", 196, 38],
+  ["5B", 211, 38], ["5B", 217, 38, {"flip": true}]
+ ],
  "decorado": [
-  ["cot", 7, 20], ["table", 15, 20], ["candles", 22, 20],
+  ["candles", 22, 20],
   ["cell_door", 40, 20], ["cell_door", 64, 20], ["cell_door", 88, 20], ["cell_door", 100, 20],
   ["broken_stair", 109, 38], ["broken_stair", 128, 20],
   ["table_legs", 151, 38], ["table_legs", 156, 38], ["table_legs", 183, 38], ["table_legs", 188, 38],
