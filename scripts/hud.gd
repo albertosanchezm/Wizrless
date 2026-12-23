@@ -121,6 +121,203 @@ func _ready() -> void:
 	_build_grimoire()
 
 
+# ---------------------------------------------------------------- jefe, decision y cierre de nivel
+var boss_bar: _BossBar
+var hint_label: Label
+var decision: Control
+var _dec_bars := []
+var dark: ColorRect
+var center_label: Label
+var end_panel: Control
+
+
+func _ui_label(size: int, col: Color) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _ensure_boss_ui() -> void:
+	if boss_bar:
+		return
+	dark = ColorRect.new()
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.color = Color(0.0, 0.0, 0.02, 0.0)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dark)
+	move_child(dark, 0)
+	boss_bar = _BossBar.new()
+	boss_bar.anchor_left = 0.5
+	boss_bar.anchor_right = 0.5
+	boss_bar.anchor_top = 1.0
+	boss_bar.anchor_bottom = 1.0
+	boss_bar.offset_left = -420
+	boss_bar.offset_right = 420
+	boss_bar.offset_top = -30
+	boss_bar.offset_bottom = -10
+	boss_bar.visible = false
+	add_child(boss_bar)
+	hint_label = _ui_label(16, Color(1, 1, 1, 0.75))
+	hint_label.anchor_left = 1.0
+	hint_label.anchor_right = 1.0
+	hint_label.offset_left = -260
+	hint_label.offset_right = -16
+	hint_label.offset_top = 34
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(hint_label)
+	decision = HBoxContainer.new()
+	decision.anchor_left = 0.5
+	decision.anchor_right = 0.5
+	decision.anchor_top = 0.5
+	decision.anchor_bottom = 0.5
+	decision.offset_left = -330
+	decision.offset_right = 330
+	decision.offset_top = -250
+	decision.offset_bottom = -170
+	decision.add_theme_constant_override("separation", 60)
+	decision.visible = false
+	add_child(decision)
+	for t in [["Q", "Perdonar", Color(0.6, 0.85, 1.0)], ["E", "Rematar", Color(1.0, 0.45, 0.4)]]:
+		var b := _HoldBox.new()
+		b.key = t[0]
+		b.text = t[1]
+		b.color = t[2]
+		b.custom_minimum_size = Vector2(270, 74)
+		decision.add_child(b)
+		_dec_bars.append(b)
+	center_label = _ui_label(64, Color(0.9, 0.95, 1.0))
+	center_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	center_label.modulate.a = 0.0
+	add_child(center_label)
+
+
+func show_boss(boss_name: String, mark: float) -> void:
+	_ensure_boss_ui()
+	boss_bar.boss_name = boss_name
+	boss_bar.mark = mark
+	boss_bar.visible = true
+	mode_label.visible = false
+	for c in bar_root.get_children():
+		if c is Label:
+			c.visible = false   # el nombre del arma deja sitio a la barra del jefe
+
+
+func set_boss(frac: float) -> void:
+	if boss_bar and not is_equal_approx(boss_bar.value, frac):
+		boss_bar.value = frac
+		boss_bar.queue_redraw()
+
+
+func hide_boss() -> void:
+	if boss_bar:
+		boss_bar.visible = false
+	mode_label.visible = true
+	for c in bar_root.get_children():
+		if c is Label:
+			c.visible = true
+
+
+func show_hint(text: String) -> void:
+	_ensure_boss_ui()
+	hint_label.text = text
+
+
+func show_decision(on: bool, spare := 0.0, kill := 0.0) -> void:
+	_ensure_boss_ui()
+	decision.visible = on
+	if on:
+		_dec_bars[0].frac = spare
+		_dec_bars[1].frac = kill
+		for b in _dec_bars:
+			b.queue_redraw()
+
+
+func darken(alpha: float, t_in: float, hold: float) -> void:
+	_ensure_boss_ui()
+	var tw := create_tween()
+	tw.tween_property(dark, "color:a", alpha, t_in)
+	tw.tween_interval(hold)
+	tw.tween_property(dark, "color:a", 0.0, 1.0)
+
+
+func show_center_text(text: String, hold: float) -> void:
+	_ensure_boss_ui()
+	center_label.text = text
+	var tw := create_tween()
+	tw.tween_property(center_label, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(hold)
+	tw.tween_property(center_label, "modulate:a", 0.0, 0.6)
+
+
+func show_level_end(title: String, lines: Array) -> void:
+	_ensure_boss_ui()
+	end_panel = ColorRect.new()
+	end_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	end_panel.color = Color(0.02, 0.03, 0.06, 0.0)
+	end_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(end_panel)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.offset_left = -400
+	box.offset_right = 400
+	box.offset_top = -120
+	box.offset_bottom = 120
+	box.add_theme_constant_override("separation", 14)
+	end_panel.add_child(box)
+	var t := _ui_label(48, Color(0.95, 0.88, 0.72))
+	t.text = title
+	box.add_child(t)
+	for l in lines:
+		var ll := _ui_label(24, Color(0.85, 0.9, 1.0))
+		ll.text = l
+		box.add_child(ll)
+	box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(end_panel, "color:a", 0.92, 1.2)
+	tw.tween_property(box, "modulate:a", 1.0, 0.6)
+
+
+class _BossBar:
+	extends Control
+	var boss_name := ""
+	var value := 1.0
+	var mark := 0.6
+
+	func _draw() -> void:
+		var w := size.x
+		var font := ThemeDB.fallback_font
+		draw_string_outline(font, Vector2(0, -8), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.85))
+		draw_string(font, Vector2(0, -8), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.85, 0.8))
+		draw_rect(Rect2(-3, 3, w + 6, 14), Color(0, 0, 0, 0.75))
+		draw_rect(Rect2(0, 6, w, 8), Color(0.25, 0.08, 0.1, 0.9))
+		draw_rect(Rect2(0, 6, w * clampf(value, 0.0, 1.0), 8),
+				Color(0.85, 0.2, 0.22) if value > mark else Color(0.45, 0.8, 1.0))
+		var mx := w * mark
+		draw_rect(Rect2(mx - 1.5, 1, 3, 18), Color(0.95, 0.92, 0.85, 0.9))
+
+
+class _HoldBox:
+	extends Control
+	var key := ""
+	var text := ""
+	var color := Color.WHITE
+	var frac := 0.0
+
+	func _draw() -> void:
+		var font := ThemeDB.fallback_font
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y)), Color(color, 0.45))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(color, 0.9), false, 2.0)
+		var s := "Mantén %s: %s" % [key, text]
+		draw_string(font, Vector2(0, size.y * 0.5 + 9), s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color(1, 1, 1, 0.95))
+
+
 func set_health(hp: float, max_hp: float) -> void:
 	health.target = hp / max_hp
 	health.text = "Halbert  %d / %d" % [int(ceil(hp)), int(max_hp)]

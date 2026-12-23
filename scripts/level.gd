@@ -2,18 +2,18 @@ class_name Level
 extends Node2D
 ## Nivel lateral montado desde datos (data/levels/*.json): salas, pasos, alcoba secreta, solidos y repisas forman
 ## el mapa de texto de Room; encima, decorado, novicios, oleadas con puertas de combate, curacion de un uso, altar
-## (cura y fija la reaparicion), puerta sellada y la arena del jefe con Devium como presencia (sin combate).
+## (cura y fija la reaparicion), puerta sellada y la arena del jefe con el combate con Devium (DeviumFight).
 ## Coordenadas del json en tiles de 16 px de juego (64 unidades de mundo); un punto [x, y] es el tile x y el suelo
 ## y (los pies quedan en y * 64).
 
-signal boss_fight_started          # la emitira start_boss_fight() cuando exista el combate con Devium
+signal boss_fight_started
+signal level_finished(choice: String)
 signal arena_entered
 
 const T := 64.0
 const PROPS := "res://assets/props/castillo/"
 const KIT := "res://assets/environment/claustro_px/"
 const DEVIUM := "res://assets/characters/devium/"
-const ARENA_REOPEN := 3.0          # s: sin combate todavia, la puerta de la arena se vuelve a abrir
 
 var main: Node
 var data: Dictionary
@@ -25,7 +25,8 @@ var waves_state := 0               # 0 sin empezar, 1-2 oleada en curso, 3 hecho
 var wave_enemies: Array = []
 var boss_fight_active := false
 var arena_closed := false
-var _arena_t := 0.0
+var fight: DeviumFight
+var finished := false
 var _heal: Node2D
 var _heal_used := false
 var _altar_on := false
@@ -112,8 +113,9 @@ func _ready() -> void:
 		add_child(gate)
 		gates[int(g[0])] = gate
 	_build_heal()
-	_build_devium()
-	_build_crack()
+	fight = DeviumFight.new()
+	fight.setup(self)
+	add_child(fight)
 	for p in data["novicios"]:
 		main.spawn_enemy(feet(p), true)
 	for p in data.get("guardias", []):
@@ -306,20 +308,6 @@ func _build_sky() -> void:
 	add_child(moon)
 
 
-func _build_crack() -> void:
-	## grieta del fondo del patio: cerrada (roca), solo una veta de luz fria que asoma
-	var c: Array = data["grieta"]
-	var g := Line2D.new()
-	var x := float(c[0]) * T - 6.0
-	g.points = PackedVector2Array([Vector2(x, c[1] * T), Vector2(x - 14, (c[1] + 1.4) * T), Vector2(x + 6, (c[1] + 2.6) * T),
-			Vector2(x - 8, (c[1] + 3.8) * T), Vector2(x, c[3] * T)])
-	g.width = 6.0
-	g.default_color = Color(0.45, 0.75, 1.0, 0.55)
-	g.material = Vfx.additive()
-	g.z_index = 1
-	add_child(g)
-
-
 func _build_heal() -> void:
 	_heal = Sprite2D.new()
 	_heal.texture = load(KIT + String(_kit["vial"]["file"]))
@@ -328,25 +316,6 @@ func _build_heal() -> void:
 	add_child(_heal)
 	var g := Vfx.glow_sprite(Color(0.45, 0.85, 1.0, 0.5), 90.0)
 	_heal.add_child(g)
-
-
-var devium: AnimatedSprite2D
-
-
-func _build_devium() -> void:
-	var ch := SideFrames.load_char(DEVIUM, "devium", {"idle": 5.0})
-	devium = AnimatedSprite2D.new()
-	devium.sprite_frames = ch["frames"]
-	devium.offset = ch["offset"]
-	devium.flip_h = true            # mira hacia la entrada del patio
-	devium.position = feet(data["devium"])
-	devium.z_index = 1
-	devium.play("idle")
-	add_child(devium)
-	var aura := Vfx.glow_sprite(Color(0.9, 0.18, 0.22, 0.4), 320.0)
-	aura.position = Vector2(0, -110)
-	aura.z_index = -1
-	devium.add_child(aura)
 
 
 # ---------------------------------------------------------------- consultas
@@ -433,19 +402,14 @@ func _process(delta: float) -> void:
 				gates[140].open()
 				gates[200].open()
 				main.hud.show_banner("Refectorio despejado", Color(0.8, 0.95, 0.8))
-	# arena
-	if not arena_closed and in_arena(h.position):
+	# arena: la puerta se cierra al entrar y no se abre hasta que acaba el combate (o muere Halbert)
+	if not arena_closed and in_arena(h.position) and not fight.state in [DeviumFight.DECIDED, DeviumFight.ENDED]:
 		arena_closed = true
-		_arena_t = 0.0
 		gates[238].close()
-		main.hud.show_banner("Devium", Color(0.95, 0.35, 0.3))
+		if not fight.intro_seen:
+			main.hud.show_banner("Devium", Color(0.95, 0.35, 0.3))
 		arena_entered.emit()
-	elif arena_closed and not boss_fight_active:
-		_arena_t += delta
-		if _arena_t > ARENA_REOPEN and gates[238].closed:
-			gates[238].open()   # sin combate todavia: que nadie quede encerrado
-		if not in_arena(h.position) and _arena_t > ARENA_REOPEN:
-			arena_closed = false
+		start_boss_fight()
 
 
 func _spawn_wave(i: int) -> void:
@@ -459,10 +423,20 @@ func _spawn_wave(i: int) -> void:
 
 
 func start_boss_fight() -> void:
-	## punto de enganche del combate con Devium (aun no existe): cierra la arena y avisa
 	boss_fight_active = true
 	gates[238].close()
+	fight.on_arena_entered()
 	boss_fight_started.emit()
+
+
+func on_level_finished(choice: String) -> void:
+	## Halbert cruza la grieta: cierre sencillo del nivel
+	finished = true
+	main.frozen = true
+	var lines := ["Devium: %s" % ("perdonado" if choice == "spare" else "rematado"),
+			"Alma: %+d" % int(round(main.combat.soul)), "Habilidad conseguida: Paso (todavía no se puede usar)"]
+	main.hud.show_level_end("%s · completado" % data["nombre"], lines)
+	level_finished.emit(choice)
 
 
 func on_player_died() -> void:
@@ -477,6 +451,8 @@ func on_player_died() -> void:
 	for x in gates:
 		gates[x].open()
 	arena_closed = false
+	boss_fight_active = false
+	fight.reset()
 
 
 class Gate:

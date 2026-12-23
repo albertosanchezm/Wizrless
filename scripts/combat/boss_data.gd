@@ -1,0 +1,68 @@
+class_name BossData
+extends EnemyData
+## Un jefe como datos (data/bosses/): el cuerpo es el de un EnemyData (vida, radio, resistencia a la
+## inmovilizacion) y aqui van sus fases, ataques, avisos y textos, para ajustar el combate sin tocar codigo.
+## Distancias en unidades (90 de mundo), tiempos en segundos.
+
+@export_group("Fases")
+## fraccion de vida a la que empieza la fase 2
+@export var phase2_at := 0.6
+@export var phase1_name := "Duda"
+@export var phase2_name := "Convicción"
+## pausa (invulnerable) del cambio de fase
+@export var phase_shift_time := 1.8
+## espera entre ataques: [minimo, maximo] por fase
+@export var gap_phase1 := Vector2(1.0, 1.5)
+@export var gap_phase2 := Vector2(0.8, 1.2)
+## pesos de cada ataque por fase (lances, slide, walls, ice, statues, charge)
+@export var weights_phase1 := {"lances": 3.0, "slide": 2.0, "walls": 1.5}
+@export var weights_phase2 := {"lances": 1.5, "slide": 1.0, "ice": 1.2, "statues": 1.2, "charge": 2.0}
+## veces seguidas que puede repetir el mismo ataque
+@export var max_repeat := 2
+@export_group("Lanzas en abanico")
+@export var lance_count := 3
+@export var lance_spread_deg := 14.0
+@export var lance_telegraph := 0.7
+@export var lance_damage := 10.0
+@export var lance_speed := 7.0
+@export_group("Deslizamiento")
+@export var slide_speed := 9.0
+## distancia de recolocacion (tiles): [minima, maxima]
+@export var slide_tiles := Vector2(6, 14)
+@export_group("Muros de cristal")
+@export var wall_count := 2
+@export var wall_hp := 24.0
+@export var wall_telegraph := 0.6
+@export var wall_lifetime := 14.0
+@export_group("Suelo helado")
+@export var ice_telegraph := 1.0
+@export var ice_time := 6.0
+## agarre sobre el hielo (multiplica aceleracion y frenada de Halbert en el suelo)
+@export var ice_grip := 0.12
+@export var ice_cooldown := 12.0
+@export_group("Estatuas de cristal")
+@export var statue_count := 3
+@export var statue_hp := 14.0
+@export var statue_fire_every := 3.4
+@export var statue_telegraph := 0.6
+@export var statue_bolt_speed := 3.0
+@export var statue_damage := 7.0
+@export_group("Carga")
+@export var charge_telegraph := 0.9
+@export var charge_speed := 15.0
+@export var charge_damage := 18.0
+## alto del bloque de cristal (unidades sobre el suelo): por encima se esquiva saltando
+@export var charge_height := 1.15
+@export var stun_time := 1.5
+## dano recibido mientras esta aturdido (multiplicador)
+@export var stun_damage_mult := 1.5
+@export_group("Textos")
+@export var intro_lines: PackedStringArray
+@export var rise_line := ""
+@export var phase2_line := ""
+@export var spare_line := ""
+@export var kill_line := ""
+@export var spare_soul := 15.0
+@export var kill_soul := -15.0
+## segundos que hay que mantener pulsado para decidir
+@export var decide_hold := 1.0

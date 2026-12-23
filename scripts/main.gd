@@ -65,6 +65,9 @@ var _dead_t := 0.0
 var cam_override := Vector2.INF   # vista general del nivel (piloto): camara fija en ese punto
 var bolts := {"lanzados": 0, "aciertos": 0}
 var frame := 0
+var input_locked := false        # sin ataques (decision del jefe)
+var frozen := false              # sin moverse (cierre del nivel)
+var abilities := {}              # habilidades conseguidas (p. ej. "paso", aun sin implementar)
 var _look := 0.0
 var _shake := 0.0
 var _keys_prev := {}
@@ -75,7 +78,8 @@ func _ready() -> void:
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
 	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
-			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args() or "--muebles-check" in OS.get_cmdline_user_args()
+			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args() or "--muebles-check" in OS.get_cmdline_user_args() \
+			or "--devium-check" in OS.get_cmdline_user_args()
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
 	seed(3)
 	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
@@ -355,6 +359,25 @@ func enemy_at(p: Vector2, radius_units: float) -> Node:
 	return null
 
 
+func barrier_hit(p: Vector2, dmg: float) -> void:
+	## un golpe de Halbert contra un muro rompible (muros de cristal de Devium)
+	for b in barriers:
+		if b.blocks(p) and b.has_method("take_hit"):
+			b.take_hit(dmg)
+			return
+
+
+func ground_grip(p: Vector2) -> float:
+	## agarre del suelo bajo Halbert (1 normal; menos sobre el suelo helado de Devium)
+	if level and level.fight:
+		return level.fight.grip_at(p)
+	return 1.0
+
+
+func pressed_key(key: Key) -> bool:
+	return _pressed(key)
+
+
 func barrier_at(p: Vector2) -> bool:
 	for b in barriers:
 		if b.blocks(p):
@@ -364,7 +387,7 @@ func barrier_at(p: Vector2) -> bool:
 
 # ---------------------------------------------------------------- entrada
 func read_input() -> Dictionary:
-	if player_dead:
+	if player_dead or frozen:
 		return {"move": 0.0, "jump_pressed": false, "jump_held": false, "down": false, "aim": halbert.shoulder_global() + Vector2(halbert.facing, 0)}
 	if pilot:
 		return pilot.read()
@@ -511,7 +534,7 @@ func _physics_process(delta: float) -> void:
 			combat.soul = clampf(combat.soul + 10.0, -100.0, 100.0)
 		if _pressed(KEY_F3):
 			hud.soul_bar.visible = not hud.soul_bar.visible
-	var slot := _wanted_slot()
+	var slot := "" if input_locked or frozen else _wanted_slot()
 	if slot != "":
 		var a := _slot_attack(slot)
 		if a and cooldowns.get(a.id, 0.0) <= 0.0:
@@ -549,8 +572,9 @@ func _process(delta: float) -> void:
 		if level.in_arena(halbert.position):
 			# arena: encuadre casi fijo, centrado en la fuente, que solo acompana un poco a Halbert
 			var a := level.arena_rect()
-			var c := Vector2(level.feet(level.data["devium"]).x, a.end.y - Vector2(GAME_RES).y * PX * 0.5 + 64.0)
-			cam.position = Vector2(lerpf(c.x, halbert.position.x, 0.3), c.y)
+			var c := Vector2(level.feet(level.data["devium"]).x, a.end.y - Vector2(GAME_RES).y * PX * 0.5 + 128.0)
+			var fx_: float = level.fight.focus_x(halbert.position.x) if level.fight else NAN
+			cam.position = Vector2(lerpf(c.x, halbert.position.x, 0.3) if is_nan(fx_) else fx_, c.y)
 	room.update_parallax(cam.get_screen_center_position(), Vector2(GAME_RES) * PX, region, delta)
 	_shake = maxf(_shake - 40.0 * delta, 0.0)
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake

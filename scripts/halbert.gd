@@ -238,6 +238,8 @@ func _physics_process(delta: float) -> void:
 	var move: float = inp["move"]
 	var target: float = move * RUN * main.speed_multiplier()
 	var acc := (ACCEL if on_floor else AIR_ACCEL) if absf(move) > 0.01 else (FRICTION if on_floor else AIR_ACCEL * 0.5)
+	if on_floor:
+		acc *= main.ground_grip(global_position)   # suelo helado: resbala
 	velocity.x = move_toward(velocity.x, target, acc * delta)
 	# salto: coyote time y buffer
 	_coyote = COYOTE if on_floor else maxf(_coyote - delta, 0.0)

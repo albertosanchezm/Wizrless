@@ -1,0 +1,1077 @@
+class_name DeviumFight
+extends Node2D
+## Combate con Devium en el Patio de la Fuente (MVP 1 pasado a lateral). Todo es magia de Sal, nada cuerpo a cuerpo.
+## Antes: sentado en la fuente, unas frases (se saltan con Intro y no se repiten al reintentar) y se levanta.
+## Fase 1, Duda (100-60 %): lanzas en abanico, deslizamiento lateral y muros de cristal.
+## Fase 2, Conviccion (60-0 %): suelo helado, estatuas de cristal y carga (aturdido al chocar con la pared).
+## Reglas: un ataque cada vez, cada uno con su aviso; las estatuas no disparan durante las lanzas ni la carga;
+## nunca el mismo ataque mas de max_repeat veces seguidas. Al final cae de rodillas y Halbert decide manteniendo
+## pulsado: Perdonar (Q) o Rematar (E); se abre la grieta y al cruzarla acaba el nivel.
+## Valores en data/bosses/devium.tres (BossData).
+
+signal finished(choice: String)
+
+enum {WAIT, INTRO, RISE, FIGHT, SHIFT, DEFEATED, DECIDED, ENDED}
+const DATA := "res://data/bosses/devium.tres"
+const LANCE_TEX := "res://assets/vfx/crystal/crystal_lance.png"
+const SHARDS := "res://assets/vfx/crystal/crystal_shards.png"
+const FPS := {"idle": 5.0, "sit": 4.0, "sit_talk": 5.0, "float": 7.0, "cast": 10.0, "summon": 7.0, "rise": 6.0,
+		"charge": 10.0, "stunned": 6.0, "kneel": 3.0, "hit": 10.0}
+const ICE_COLOR := Color(0.55, 0.85, 1.0)
+const T := 64.0
+## nombre de cada ataque en el informe
+const NAMES := {"lances": "lanzas", "slide": "deslizar", "walls": "muros", "ice": "hielo", "statues": "estatuas",
+		"charge": "carga"}
+
+var level: Level
+var main: Node
+var data: BossData
+var boss: DeviumBoss
+var state := WAIT
+var phase := 1
+var intro_seen := false
+var choice := ""
+var crack_open := false
+var seat := Vector2.ZERO          # pies de Devium sentado en la fuente
+var floor_y := 0.0
+var x_min := 0.0
+var x_max := 0.0
+var fight_time := 0.0              # s de combate (sin intro ni decision)
+var stats := {}                    # ataque -> {"usos", "aciertos", "dano"}
+var damage_taken := 0.0
+var walls: Array = []
+var statues: Array = []
+var lances: Array = []
+var ice_t := 0.0                   # s que le quedan al suelo helado
+var threat_lock := false           # lanzas o carga en curso: las estatuas esperan
+var _t := 0.0
+var _gap := 0.0
+var _act := ""
+var _act_t := 0.0
+var _history: Array = []
+var _ice_cd := 0.0
+var _ice_warn := 0.0
+var _talk: Node2D                  # bocadillos de la intro (se borran al saltarla)
+var _line := 0
+var _tele: Array = []              # avisos dibujados del ataque en curso
+var _dirs: Array = []
+var _slide_to := 0.0
+var _charge_dir := 1.0
+var _charge_hit := false
+var _stun := 0.0
+var _hold := {"spare": 0.0, "kill": 0.0}
+var _rise_len := 0.9
+var _aura: Sprite2D
+var _mist: CPUParticles2D
+var _ice_layer: Node2D
+var _crack: Line2D
+var _crack_glow: Sprite2D
+var _shards: Texture2D
+
+
+func setup(l: Level) -> void:
+	level = l
+	main = l.main
+	data = load(DATA)
+
+
+func _ready() -> void:
+	_shards = load(SHARDS)
+	var arena := level.arena_rect()
+	floor_y = arena.end.y
+	x_min = arena.position.x + 8.5 * T        # tras los escalones de la entrada
+	x_max = arena.end.x - 0.9 * T
+	seat = level.feet(level.data["devium"])
+	_talk = Node2D.new()
+	_talk.z_index = 50
+	add_child(_talk)
+	_ice_layer = Node2D.new()
+	_ice_layer.z_index = 1
+	_ice_layer.modulate.a = 0.0
+	add_child(_ice_layer)
+	_build_ice()
+	_build_crack()
+	_spawn_boss()
+
+
+func _spawn_boss() -> void:
+	var ch := SideFrames.load_char(Level.DEVIUM, "devium", FPS)
+	boss = DeviumBoss.new()
+	boss.setup(main, data, ch, seat, main.shell_tex, main.shell_pivot)
+	boss.facing = -1.0
+	boss.z_index = 1
+	main.world.add_child(boss)
+	main.enemies.append(boss)
+	boss.defeated.connect(_on_defeated)
+	_aura = Vfx.glow_sprite(Color(0.9, 0.18, 0.22, 0.4), 320.0)
+	_aura.position = Vector2(0, -110)
+	_aura.z_index = -1
+	boss.add_child(_aura)
+	_mist = CPUParticles2D.new()
+	_mist.amount = 26
+	_mist.lifetime = 1.6
+	_mist.texture = Vfx.radial()
+	_mist.material = Vfx.additive()
+	_mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_mist.emission_rect_extents = Vector2(70, 20)
+	_mist.position = Vector2(0, -20)
+	_mist.direction = Vector2(0, -1)
+	_mist.spread = 25.0
+	_mist.gravity = Vector2.ZERO
+	_mist.initial_velocity_min = 40.0
+	_mist.initial_velocity_max = 90.0
+	_mist.scale_amount_min = 0.08
+	_mist.scale_amount_max = 0.16
+	_mist.color = Color(ICE_COLOR, 0.55)
+	_mist.emitting = false
+	boss.add_child(_mist)
+
+
+# ---------------------------------------------------------------- consultas
+func active() -> bool:
+	return state in [INTRO, RISE, FIGHT, SHIFT, DEFEATED]
+
+
+func grip_at(p: Vector2) -> float:
+	## agarre del suelo para Halbert: el hielo solo cubre el suelo del patio (la fuente y las repisas, a salvo)
+	if ice_t > 0.0 and absf(p.y - floor_y) < 6.0 and p.x > x_min - 2.0 * T:
+		return data.ice_grip
+	return 1.0
+
+
+func focus_x(hx: float) -> float:
+	## camara del patio: entre Halbert y Devium, sin perder a Halbert de vista
+	if not active() or boss == null:
+		return NAN
+	var mid := (hx + boss.position.x) * 0.5
+	return clampf(mid, hx - 1000.0, hx + 1000.0)
+
+
+func ground_y(x: float) -> float:
+	var s: Variant = main.room.surface_below(Vector2(x, floor_y - 2.0 * T - 1.0), 4.0 * T)
+	return floor_y if s == null else s.y
+
+
+func _stat(kind: String, key: String, v := 1.0) -> void:
+	if not stats.has(kind):
+		stats[kind] = {"usos": 0, "aciertos": 0, "dano": 0.0}
+	stats[kind][key] = stats[kind].get(key, 0) + v
+
+
+func hurt(kind: String, dmg: float, dir: Vector2) -> void:
+	var before: float = main.player_hp
+	main.hurt_player(dmg, dir)
+	if main.player_hp < before:
+		_stat(kind, "aciertos")
+		_stat(kind, "dano", before - main.player_hp)
+		damage_taken += before - main.player_hp
+
+
+# ---------------------------------------------------------------- arranque, muerte y reinicio
+func on_arena_entered() -> void:
+	if state != WAIT:
+		return
+	if intro_seen:
+		_start_rise(false)
+		return
+	intro_seen = true
+	state = INTRO
+	_t = 0.0
+	_line = -1
+	boss.sprite.play("sit_talk")
+	main.hud.show_hint("Intro: saltar")
+
+
+func reset() -> void:
+	## Halbert ha muerto: el jefe vuelve a la fuente con la vida llena (la intro no se repite)
+	if state in [DECIDED, ENDED] or boss == null:
+		return
+	_clear_field()
+	for c in _talk.get_children():
+		c.queue_free()
+	main.hud.show_hint("")
+	main.hud.hide_boss()
+	main.hud.show_decision(false)
+	main.input_locked = false
+	phase = 1
+	_act = ""
+	_history.clear()
+	boss.hp = boss.max_hp
+	boss.status.clear_all()
+	boss.invulnerable = true
+	boss.damage_mult = 1.0
+	boss.position = seat
+	boss.facing = -1.0
+	boss.sprite.self_modulate = data.tint
+	boss.sprite.position = Vector2.ZERO
+	boss.sprite.play("sit")
+	_aura.modulate = Color(0.9, 0.18, 0.22, 0.4)
+	_mist.emitting = false
+	state = WAIT
+
+
+func restart_for_test() -> void:
+	## pilotos: combate nuevo tras una decision (vuelve Devium a la fuente; la intro ya vista no se repite)
+	_clear_field()
+	if not is_instance_valid(boss) or boss.dead:
+		if is_instance_valid(boss):
+			main.enemies.erase(boss)
+			boss.queue_free()
+		_spawn_boss()
+	state = WAIT
+	reset()
+	boss.modulate.a = 1.0
+	crack_open = false
+	_crack.width = 6.0
+	_crack.default_color = Color(0.45, 0.75, 1.0, 0.55)
+	_crack_glow.modulate.a = 0.0
+	choice = ""
+	fight_time = 0.0
+	stats.clear()
+	damage_taken = 0.0
+	_ice_cd = 0.0
+	main.input_locked = false
+	level.arena_closed = false
+	level.boss_fight_active = false
+
+
+func _clear_field() -> void:
+	for w in walls:
+		if is_instance_valid(w):
+			w.shatter()
+	walls.clear()
+	for s in statues:
+		if is_instance_valid(s) and not s.dead:
+			main.enemies.erase(s)
+			s.queue_free()
+	statues.clear()
+	for l in lances:
+		if is_instance_valid(l):
+			l.queue_free()
+	lances.clear()
+	_clear_tele()
+	ice_t = 0.0
+	_ice_warn = 0.0
+	threat_lock = false
+	if boss:
+		boss.shell.visible = false
+
+
+func _start_rise(with_line: bool) -> void:
+	state = RISE
+	_t = 0.0
+	for c in _talk.get_children():
+		c.queue_free()
+	main.hud.show_hint("")
+	boss.sprite.play("rise")
+	_rise_len = 2.0 if with_line and data.rise_line != "" else 0.9
+	if with_line and data.rise_line != "":
+		Vfx.speech_bubble(_talk, boss.position + Side.height(3.0), data.rise_line, 1.8)
+
+
+# ---------------------------------------------------------------- bucle
+var paused := false                # pilotos: el combate espera
+
+
+func _physics_process(delta: float) -> void:
+	if boss == null or paused:
+		return
+	_t += delta
+	_update_ice(delta)
+	_update_crack(delta)
+	match state:
+		INTRO:
+			_intro(delta)
+		RISE:
+			if _t > _rise_len:
+				state = FIGHT
+				boss.invulnerable = false
+				boss.sprite.play("idle")
+				_gap = 0.6
+				main.hud.show_boss(data.display_name, data.phase2_at)
+		FIGHT:
+			fight_time += delta
+			_fight(delta)
+		SHIFT:
+			fight_time += delta
+			if _t > data.phase_shift_time:
+				state = FIGHT
+				boss.invulnerable = false
+				_gap = 0.4
+		DEFEATED:
+			_decide(delta)
+		DECIDED:
+			if crack_open and main.halbert.position.x > level.feet(level.data["grieta"]).x - T * 1.6:
+				state = ENDED
+				finished.emit(choice)
+				level.on_level_finished(choice)
+	if state in [FIGHT, SHIFT, RISE]:
+		main.hud.set_boss(boss.hp / boss.max_hp)
+		_hover()
+
+
+func _intro(_delta: float) -> void:
+	var skip: bool = main.pilot.skip_intro() if main.pilot else (main.pressed_key(KEY_ENTER) or main.pressed_key(KEY_KP_ENTER))
+	if skip:
+		_start_rise(false)
+		return
+	var n := data.intro_lines.size()
+	var i := int(_t / 2.8)
+	if i != _line and i < n:
+		_line = i
+		Vfx.speech_bubble(_talk, boss.position + Side.height(2.7), data.intro_lines[i], 2.4)
+	if i >= n:
+		_start_rise(true)
+
+
+func _hover() -> void:
+	if boss.sprite.animation in ["sit", "sit_talk", "kneel", "rise", "stunned"]:
+		boss.sprite.position.y = 0.0
+	else:
+		boss.sprite.position.y = -10.0 + sin(_t * 2.6) * 5.0
+
+
+func _face_halbert() -> void:
+	var dx: float = main.halbert.position.x - boss.position.x
+	if absf(dx) > 8.0:
+		boss.facing = signf(dx)
+
+
+# ---------------------------------------------------------------- combate
+func _fight(delta: float) -> void:
+	if phase == 1 and boss.hp <= boss.max_hp * data.phase2_at:
+		_phase_shift()
+		return
+	if boss.status.is_rooted():
+		return              # inmovil: todo espera (la coraza de cristal ya lo muestra)
+	if _act == "":
+		_face_halbert()
+		boss.position.y = ground_y(boss.position.x)
+		_gap -= delta
+		if _gap <= 0.0:
+			_start(_pick())
+		return
+	_act_t += delta
+	match _act:
+		"lances":
+			_do_lances()
+		"slide":
+			_do_slide(delta)
+		"walls":
+			_do_walls()
+		"ice":
+			_do_ice()
+		"statues":
+			_do_statues()
+		"charge":
+			_do_charge(delta)
+
+
+func _pick() -> String:
+	var w: Dictionary = data.weights_phase1 if phase == 1 else data.weights_phase2
+	var opts := {}
+	for k in w:
+		if _history.size() >= data.max_repeat and _history.slice(-data.max_repeat).all(func(a): return a == k):
+			continue
+		if k == "walls" and not walls.is_empty():
+			continue
+		if k == "statues" and statues.any(func(s): return is_instance_valid(s) and not s.dead):
+			continue
+		if k == "ice" and (_ice_cd > 0.0 or ice_t > 0.0):
+			continue
+		if k == "slide" and _history.size() > 0 and _history[-1] == "slide":
+			continue
+		# la carga solo de lejos: si Halbert esta encima no hay tiempo de leer el aviso
+		if k == "charge" and absf(main.halbert.position.x - boss.position.x) < 5.0 * T:
+			continue
+		opts[k] = float(w[k])
+	var total := 0.0
+	for k in opts:
+		total += opts[k]
+	var r := randf() * total
+	for k in opts:
+		r -= opts[k]
+		if r <= 0.0:
+			return k
+	return "lances"
+
+
+func _start(kind: String) -> void:
+	_act = kind
+	_act_t = 0.0
+	_history.append(kind)
+	if _history.size() > 6:
+		_history.pop_front()
+	_stat(NAMES[kind], "veces")
+	match kind:
+		"lances":
+			threat_lock = true
+			_face_halbert()
+			boss.sprite.play("cast")
+			var tip := _tip()
+			var aim: Vector2 = (main.halbert.position + Side.height(1.0) - tip).normalized()
+			_dirs.clear()
+			var n := data.lance_count
+			for i in n:
+				var a := deg_to_rad(data.lance_spread_deg) * (i - (n - 1) * 0.5)
+				var d := aim.rotated(a)
+				_dirs.append(d)
+				var l := Line2D.new()
+				l.points = PackedVector2Array([tip, tip + d * 1500.0])
+				l.width = 5.0
+				l.default_color = Color(ICE_COLOR, 0.0)
+				l.material = Vfx.additive()
+				l.z_index = 3
+				add_child(l)
+				_tele.append(l)
+			var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.9), 90.0)
+			g.position = tip
+			add_child(g)
+			_tele.append(g)
+		"slide":
+			_slide_to = _slide_target()
+			boss.sprite.play("float")
+			boss.facing = signf(_slide_to - boss.position.x)
+		"walls":
+			boss.sprite.play("summon")
+			for x in _wall_spots():
+				var c := _floor_mark(x, ICE_COLOR, 110.0)
+				c.set_meta("x", x)
+		"ice":
+			boss.sprite.play("summon")
+			_ice_warn = data.ice_telegraph
+			_mist.emitting = true
+		"statues":
+			boss.sprite.play("summon")
+			for x in _statue_spots():
+				var c := _floor_mark(x, Color(0.75, 0.9, 1.0), 70.0)
+				c.set_meta("x", x)
+		"charge":
+			threat_lock = true
+			_charge_dir = signf(main.halbert.position.x - boss.position.x)
+			if _charge_dir == 0.0:
+				_charge_dir = 1.0 if boss.position.x < (x_min + x_max) * 0.5 else -1.0
+			boss.facing = _charge_dir
+			_charge_hit = false
+			_stun = 0.0
+			boss.sprite.play("charge")
+			boss.shell.visible = true
+			boss.shell.scale = Vector2(0.3, 0.2)
+			boss.shell.create_tween().tween_property(boss.shell, "scale", Vector2(1.05, 0.95), data.charge_telegraph)
+			# flecha en el suelo hacia donde va a cruzar
+			var end := x_max if _charge_dir > 0.0 else x_min
+			var l := Line2D.new()
+			l.points = PackedVector2Array([Vector2(boss.position.x, floor_y - 6.0), Vector2(end, floor_y - 6.0)])
+			l.width = 16.0
+			l.default_color = Color(1.0, 0.45, 0.4, 0.0)
+			l.material = Vfx.additive()
+			l.z_index = 3
+			add_child(l)
+			_tele.append(l)
+			main.shake(3.0)
+
+
+func _end_act() -> void:
+	_act = ""
+	_clear_tele()
+	threat_lock = false
+	var g: Vector2 = data.gap_phase1 if phase == 1 else data.gap_phase2
+	_gap = randf_range(g.x, g.y)
+	if boss.sprite.animation != "idle":
+		boss.sprite.play("idle")
+
+
+func _clear_tele() -> void:
+	for n in _tele:
+		if is_instance_valid(n):
+			n.queue_free()
+	_tele.clear()
+
+
+func _tip() -> Vector2:
+	return boss.position + Vector2(boss.cast_tip.x * boss.facing, boss.cast_tip.y) + boss.sprite.position
+
+
+func _pulse_tele(k: float) -> void:
+	for n in _tele:
+		if n is Line2D:
+			n.default_color.a = 0.25 + 0.55 * k * (0.6 + 0.4 * sin(_act_t * 30.0))
+
+
+# lanzas en abanico: 3 lineas de aviso (0,7 s) y luego las lanzas por esas lineas
+func _do_lances() -> void:
+	if _act_t < data.lance_telegraph:
+		_pulse_tele(_act_t / data.lance_telegraph)
+		return
+	if not _dirs.is_empty():
+		var tip := _tip()
+		for d in _dirs:
+			_fire(tip, d, data.lance_speed, data.lance_damage, "lanzas")
+		_dirs.clear()
+		_clear_tele()
+		main.shake(2.0)
+	if _act_t > data.lance_telegraph + 0.35:
+		_end_act()
+
+
+func _fire(from: Vector2, d: Vector2, speed_u: float, dmg: float, kind: String, scale := 1.0) -> void:
+	var l := Lance.new()
+	l.fight = self
+	l.position = from
+	l.dir = d.normalized()
+	l.speed = speed_u * Side.PPU
+	l.damage = dmg
+	l.kind = kind
+	l.size = scale
+	main.fx_parent().add_child(l)
+	lances.append(l)
+	_stat(kind, "usos")
+
+
+# deslizamiento: se recoloca sobre escarcha, sin hacer dano
+func _slide_target() -> float:
+	var hx: float = main.halbert.position.x
+	var best := boss.position.x
+	var best_s := -INF
+	for i in 14:
+		var x := randf_range(x_min, x_max)
+		var d := absf(x - boss.position.x) / T
+		if d < data.slide_tiles.x or d > data.slide_tiles.y:
+			continue
+		if _wall_between(boss.position.x, x):
+			continue
+		var s := minf(absf(x - hx) / T, 12.0) + randf() * 2.0
+		if absf(x - hx) < 5.0 * T:
+			s -= 20.0
+		if s > best_s:
+			best_s = s
+			best = x
+	return best
+
+
+func _wall_between(a: float, b: float) -> bool:
+	for w in walls:
+		if is_instance_valid(w) and w.position.x > minf(a, b) - 60.0 and w.position.x < maxf(a, b) + 60.0:
+			return true
+	return false
+
+
+func _do_slide(delta: float) -> void:
+	var sp: float = data.slide_speed * Side.PPU * maxf(boss.status.speed_multiplier(), 0.4)
+	var x := move_toward(boss.position.x, _slide_to, sp * delta)
+	boss.position = Vector2(x, ground_y(x))
+	if int(_act_t * 30.0) % 2 == 0:
+		var f := Vfx.glow_sprite(Color(ICE_COLOR, 0.55), 80.0)
+		f.position = Vector2(x, boss.position.y - 8.0)
+		f.scale = Vector2(1.6, 0.4)
+		main.fx_parent().add_child(f)
+		var tw := f.create_tween()
+		tw.tween_property(f, "modulate:a", 0.0, 0.8)
+		tw.tween_callback(f.queue_free)
+	if is_equal_approx(x, _slide_to) or _act_t > 2.5:
+		_end_act()
+
+
+# muros de cristal: dos pilares que parten la sala (se rompen a golpes y sirven de plataforma)
+func _wall_spots() -> Array:
+	var out := []
+	var hx: float = main.halbert.position.x
+	for k in data.wall_count:
+		var x := lerpf(x_min, x_max, float(k + 1) / float(data.wall_count + 1))
+		x = floor(x / T) * T + T * 0.5
+		var tries := 0
+		while tries < 8 and (absf(x - hx) < 1.8 * T or absf(x - boss.position.x) < 1.6 * T or _on_fountain(x)):
+			x += (2.0 * T) * (1.0 if x > hx else -1.0)
+			tries += 1
+		out.append(clampf(x, x_min + T, x_max - T))
+	return out
+
+
+func _on_fountain(x: float) -> bool:
+	return ground_y(x) < floor_y - 4.0
+
+
+func _floor_mark(x: float, col: Color, w: float) -> Sprite2D:
+	var g := Vfx.glow_sprite(Color(col, 0.0), w)
+	g.position = Vector2(x, ground_y(x) - 6.0)
+	g.scale = Vector2(1.8, 0.45)
+	g.z_index = 3
+	add_child(g)
+	_tele.append(g)
+	return g
+
+
+func _do_walls() -> void:
+	if _act_t < data.wall_telegraph:
+		for n in _tele:
+			n.modulate.a = 0.4 + 0.6 * absf(sin(_act_t * 18.0))
+		return
+	if not _tele.is_empty():
+		for n in _tele:
+			var x: float = n.get_meta("x")
+			# nunca encima de Halbert: si se ha puesto ahi, el muro no sale
+			if absf(main.halbert.position.x - x) < 1.2 * T and main.halbert.position.y > floor_y - 3.0 * T:
+				continue
+			var w := CrystalWall.new()
+			w.fight = self
+			w.hp = data.wall_hp
+			w.lifetime = data.wall_lifetime
+			w.position = Vector2(x, ground_y(x))
+			w.z_index = 1
+			main.world.add_child(w)
+			main.barriers.append(w)
+			walls.append(w)
+			_stat("muros", "usos")
+		_clear_tele()
+	if _act_t > data.wall_telegraph + 0.4:
+		_end_act()
+
+
+# suelo helado: aviso de 1 s y el suelo del patio resbala unos 6 s
+func _do_ice() -> void:
+	if _act_t > data.ice_telegraph + 0.2:
+		_end_act()
+
+
+func _update_ice(delta: float) -> void:
+	_ice_cd = maxf(_ice_cd - delta, 0.0)
+	if _ice_warn > 0.0:
+		_ice_warn -= delta
+		_ice_layer.modulate.a = 0.2 + 0.35 * absf(sin(_t * 14.0))
+		if _ice_warn <= 0.0:
+			ice_t = data.ice_time
+			_ice_cd = data.ice_cooldown
+			_mist.emitting = phase == 2
+			_stat("hielo", "usos")
+			main.shake(3.0)
+	elif ice_t > 0.0:
+		ice_t -= delta
+		_ice_layer.modulate.a = 0.85 if ice_t > 0.8 else ice_t / 0.8 * 0.85
+		if ice_t <= 0.0:
+			_ice_layer.modulate.a = 0.0
+	else:
+		_ice_layer.modulate.a = 0.0
+
+
+func _build_ice() -> void:
+	## capa de escarcha sobre el suelo del patio, sin la fuente: se ve (y resbala) solo donde hay suelo
+	var x := x_min - 1.5 * T
+	while x < x_max + T:
+		var seg_x := x
+		while x < x_max + T and not _on_fountain_static(x):
+			x += T * 0.5
+		if x - seg_x > 4.0:
+			var r := ColorRect.new()
+			r.position = Vector2(seg_x, floor_y - 10.0)
+			r.size = Vector2(x - seg_x, 14.0)
+			r.color = Color(0.75, 0.93, 1.0, 0.85)
+			r.material = Vfx.additive()
+			_ice_layer.add_child(r)
+			var sheen := Vfx.glow_sprite(Color(ICE_COLOR, 0.5), 60.0)
+			sheen.position = Vector2((seg_x + x) * 0.5, floor_y - 4.0)
+			sheen.scale = Vector2((x - seg_x) / 60.0, 0.5)
+			_ice_layer.add_child(sheen)
+		x += T * 0.5
+
+
+func _on_fountain_static(x: float) -> bool:
+	return main.room.solid_at(Vector2(x, floor_y - 8.0))
+
+
+# estatuas de cristal: tres novicios de cristal, poca vida, disparan despacio
+func _statue_spots() -> Array:
+	var hx: float = main.halbert.position.x
+	var cands := []
+	var x := x_min + T
+	while x < x_max - T * 0.5:
+		if not _on_fountain(x) and absf(x - hx) > 4.0 * T and absf(x - boss.position.x) > 1.5 * T:
+			cands.append(x)
+		x += T * 3.0
+	cands.shuffle()
+	return cands.slice(0, data.statue_count)
+
+
+func _do_statues() -> void:
+	if _act_t < 0.8:
+		for n in _tele:
+			n.modulate.a = 0.4 + 0.6 * absf(sin(_act_t * 16.0))
+		return
+	if not _tele.is_empty():
+		var look: Array = main.enemy_look(&"novice")
+		var sd: EnemyData = load("res://data/enemies/ice_statue.tres")
+		var i := 0
+		for n in _tele:
+			var x: float = n.get_meta("x")
+			var e := Enemy.new()
+			e.setup(main, sd, look[1], Vector2(x, ground_y(x)), main.shell_tex, main.shell_pivot)
+			e.max_hp = data.statue_hp
+			e.z_index = 1
+			e.add_child(StatueAI.new(self, e, i))
+			main.world.add_child(e)
+			main.enemies.append(e)
+			statues.append(e)
+			_stat("estatuas", "invocadas")
+			i += 1
+		_clear_tele()
+	if _act_t > 1.1:
+		_end_act()
+
+
+# carga: aviso de 0,9 s envuelto en cristal; cruza el patio a ras de suelo y se aturde contra la pared
+func _do_charge(delta: float) -> void:
+	if _act_t < data.charge_telegraph:
+		_pulse_tele(_act_t / data.charge_telegraph)
+		return
+	if _stun > 0.0:
+		_stun -= delta
+		if _stun <= 0.0:
+			boss.damage_mult = 1.0
+			_end_act()
+		return
+	if not _tele.is_empty():
+		_clear_tele()
+		_stat("carga", "usos")
+	var sp: float = data.charge_speed * Side.PPU * maxf(boss.status.speed_multiplier(), 0.5)
+	var x := boss.position.x + _charge_dir * sp * delta
+	var limit := x_max if _charge_dir > 0.0 else x_min
+	var hit_wall := (_charge_dir > 0.0 and x >= limit) or (_charge_dir < 0.0 and x <= limit)
+	var pillar: Node = null
+	for b in main.barriers:
+		if b.blocks(Vector2(x + _charge_dir * 50.0, ground_y(x) - 40.0)):
+			pillar = b
+	x = clampf(x, x_min, x_max)
+	boss.position = Vector2(x, ground_y(x))
+	# golpe: Halbert por debajo de lo alto del bloque de cristal
+	var h: Node2D = main.halbert
+	var top := boss.position.y - data.charge_height * Side.PPU
+	if not _charge_hit and absf(h.position.x - x) < 80.0 and h.position.y > top and h.position.y < boss.position.y + 12.0:
+		_charge_hit = true
+		if OS.get_environment("DEV_TRACE") != "":
+			print("carga golpea: dx %d, pies %.0f sobre el suelo, v %s, suelo %s" % [h.position.x - x,
+					boss.position.y - h.position.y, str(h.velocity.round()), h.is_on_floor()])
+		hurt("carga", data.charge_damage, Vector2(_charge_dir, 0))
+	if hit_wall or pillar != null:
+		if pillar != null:
+			if pillar.has_method("shatter"):
+				pillar.shatter()
+			elif pillar.has_method("_explode"):
+				pillar._explode()
+		_stun = data.stun_time
+		boss.damage_mult = data.stun_damage_mult
+		boss.shell.visible = false
+		boss.sprite.play("stunned")
+		threat_lock = false
+		main.shake(12.0)
+		Vfx.shard_burst(main.fx_parent(), boss.position, 0.8, _shards, 4, ICE_COLOR, 26, Vector2(-_charge_dir, -0.5), 1.4)
+		Vfx.float_text(main.fx_parent(), boss.position + Side.height(3.0), "¡aturdido!", Color(1.0, 0.9, 0.6), 34)
+
+
+func _phase_shift() -> void:
+	phase = 2
+	state = SHIFT
+	_t = 0.0
+	_act = ""
+	_clear_tele()
+	threat_lock = false
+	boss.shell.visible = false
+	boss.invulnerable = true
+	boss.damage_mult = 1.0
+	for w in walls:
+		if is_instance_valid(w):
+			w.shatter()
+	walls.clear()
+	boss.sprite.play("summon")
+	boss.sprite.self_modulate = Color(0.86, 0.95, 1.0)
+	var tw := _aura.create_tween()
+	tw.tween_property(_aura, "modulate", Color(0.45, 0.82, 1.0, 0.75), 0.8)
+	_mist.emitting = true
+	main.shake(9.0)
+	Vfx.shard_burst(main.fx_parent(), boss.position, 1.2, _shards, 4, ICE_COLOR, 30, Vector2.ZERO, 1.5)
+	main.hud.show_banner("%s · %s" % [data.display_name, data.phase2_name], ICE_COLOR.lightened(0.3))
+	Vfx.speech_bubble(_talk, boss.position + Side.height(3.0), data.phase2_line, 1.6)
+
+
+# ---------------------------------------------------------------- final
+func _on_defeated() -> void:
+	state = DEFEATED
+	_t = 0.0
+	_act = ""
+	_clear_field()
+	boss.damage_mult = 1.0
+	boss.sprite.position = Vector2.ZERO
+	boss.position.y = ground_y(boss.position.x)
+	boss.sprite.play("kneel")
+	_mist.emitting = false
+	_aura.create_tween().tween_property(_aura, "modulate:a", 0.15, 1.0)
+	main.hud.set_boss(0.0)
+	main.input_locked = true
+	main.shake(6.0)
+	_hold = {"spare": 0.0, "kill": 0.0}
+
+
+func _decide(delta: float) -> void:
+	if _t < 1.2:
+		return
+	main.hud.show_decision(true, _hold["spare"] / data.decide_hold, _hold["kill"] / data.decide_hold)
+	var want := ""
+	if main.pilot:
+		want = main.pilot.decide_key()
+	else:
+		var q := Input.is_physical_key_pressed(KEY_Q) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
+		var e := Input.is_physical_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
+		want = "spare" if q and not e else ("kill" if e and not q else "")
+	# solo cuenta mantener: al soltar, la barra vuelve a cero (un toque suelto no elige nada)
+	for k in _hold:
+		_hold[k] = _hold[k] + delta if k == want else 0.0
+		if _hold[k] >= data.decide_hold:
+			_choose(k)
+			return
+
+
+func _choose(k: String) -> void:
+	choice = k
+	state = DECIDED
+	main.hud.show_decision(false)
+	main.hud.hide_boss()
+	var h: Node2D = main.halbert
+	if k == "spare":
+		main.combat.soul += data.spare_soul
+		Vfx.speech_bubble(main.fx_parent(), h.position + Side.height(2.6), data.spare_line, 2.8)
+		var tw := boss.create_tween()
+		tw.tween_interval(2.2)
+		tw.tween_callback(func(): boss.sprite.play("float"))
+		tw.tween_property(boss, "modulate:a", 0.0, 1.4)
+		tw.tween_callback(_remove_boss)
+		get_tree().create_timer(3.8).timeout.connect(_open_crack)
+	else:
+		main.combat.soul += data.kill_soul
+		# Halbert absorbe su escarcha: la luz fria va de Devium a Halbert y la pantalla se oscurece
+		for i in 14:
+			var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.85), 40.0)
+			g.position = boss.position + Side.height(randf_range(0.6, 2.2)) + Vector2(randf_range(-40, 40), 0)
+			main.fx_parent().add_child(g)
+			var tw := g.create_tween()
+			tw.tween_interval(i * 0.07)
+			tw.tween_property(g, "position", h.position + Side.height(1.2), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(g.queue_free)
+		main.hud.darken(0.6, 0.8, 2.4)
+		get_tree().create_timer(1.1).timeout.connect(func(): main.hud.show_center_text(data.kill_line, 1.8))
+		get_tree().create_timer(1.0).timeout.connect(func():
+			boss.dead = true
+			boss.ash.start(boss._mat, main.fx_parent(), boss.position))
+		get_tree().create_timer(3.6).timeout.connect(_open_crack)
+	main.abilities["paso"] = true          # habilidad Paso conseguida (aun sin implementar)
+	print("devium: decision ", k, ", alma ", main.combat.soul, ", habilidad Paso conseguida")
+
+
+func _remove_boss() -> void:
+	main.enemies.erase(boss)
+	boss.queue_free()
+
+
+func _open_crack() -> void:
+	crack_open = true
+	main.input_locked = false
+	main.hud.show_banner("La grieta se abre · Paso conseguido", ICE_COLOR.lightened(0.3))
+	main.shake(6.0)
+
+
+func _build_crack() -> void:
+	var c: Array = level.data["grieta"]
+	var x := float(c[0]) * T - 6.0
+	_crack = Line2D.new()
+	_crack.points = PackedVector2Array([Vector2(x, c[1] * T), Vector2(x - 14, (c[1] + 1.4) * T),
+			Vector2(x + 6, (c[1] + 2.6) * T), Vector2(x - 8, (c[1] + 3.8) * T), Vector2(x, c[3] * T)])
+	_crack.width = 6.0
+	_crack.default_color = Color(0.45, 0.75, 1.0, 0.55)
+	_crack.material = Vfx.additive()
+	_crack.z_index = 1
+	add_child(_crack)
+	_crack_glow = Vfx.glow_sprite(Color(0.55, 0.85, 1.0, 0.0), 260.0)
+	_crack_glow.position = Vector2(x - 10, (c[1] + c[3]) * 0.5 * T)
+	_crack_glow.scale = Vector2(0.6, 1.6)
+	add_child(_crack_glow)
+
+
+func _update_crack(delta: float) -> void:
+	if crack_open:
+		_crack.width = move_toward(_crack.width, 34.0, 40.0 * delta)
+		_crack.default_color = Color(0.75, 0.92, 1.0, 0.9)
+		_crack_glow.modulate.a = 0.8 + 0.2 * sin(_t * 4.0)
+
+
+# ================================================================ piezas
+class Lance:
+	extends Node2D
+	## lanza de hielo (y el disparo lento de las estatuas): recta; la paran la piedra, la fuente y los muros
+	var fight: DeviumFight
+	var dir := Vector2.RIGHT
+	var speed := 600.0
+	var damage := 10.0
+	var kind := "lanzas"
+	var size := 1.0
+	var life := 3.2
+
+	func _ready() -> void:
+		z_index = 3
+		var s := Sprite2D.new()
+		s.texture = load(DeviumFight.LANCE_TEX)
+		var k := 120.0 * size / float(s.texture.get_width())
+		s.scale = Vector2(k, k)
+		s.rotation = dir.angle()
+		add_child(s)
+		add_child(Vfx.glow_sprite(Color(DeviumFight.ICE_COLOR, 0.6), 80.0 * size))
+		var tr := Line2D.new()
+		tr.width = 8.0 * size
+		tr.default_color = Color(DeviumFight.ICE_COLOR, 0.45)
+		tr.points = PackedVector2Array([Vector2.ZERO, -dir * 60.0 * size])
+		tr.material = Vfx.additive()
+		add_child(tr)
+
+	func _physics_process(delta: float) -> void:
+		life -= delta
+		position += dir * speed * delta
+		var m: Node = fight.main
+		if life <= 0.0 or m.room.solid_at(position) or m.barrier_at(position):
+			_fizzle()
+			return
+		var rel: Vector2 = position - m.halbert.position
+		if absf(rel.x) < 34.0 and rel.y < 8.0 and rel.y > -170.0:
+			fight.hurt(kind, damage, dir)
+			_fizzle()
+
+	func _fizzle() -> void:
+		Vfx.shard_burst(fight.main.fx_parent(), position, 0.0, fight._shards, 4, DeviumFight.ICE_COLOR, 6, -dir, 0.5)
+		fight.lances.erase(self)
+		queue_free()
+
+
+class CrystalWall:
+	extends StaticBody2D
+	## muro de cristal de Devium: brota del suelo, es pared y plataforma, para las lanzas de los dos y se rompe a
+	## golpes (Projectile llama a take_hit) o al acabar su tiempo
+	const W := 72.0
+	var fight: DeviumFight
+	var hp := 24.0
+	var lifetime := 14.0
+	var height := 171.0
+	var sprite: Sprite2D
+	var _shape: RectangleShape2D
+	var _col: CollisionShape2D
+	var _t := 0.0
+	var _done := false
+
+	func _ready() -> void:
+		collision_layer = 1
+		collision_mask = 0
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FrostPillar.KIT + "side_kit.json"))["pillar"]
+		height = float(meta["pivot"][1]) - float(meta["top"])
+		sprite = Sprite2D.new()
+		sprite.texture = load(FrostPillar.KIT + String(meta["file"]))
+		sprite.centered = false
+		sprite.offset = -Vector2(meta["pivot"][0], meta["pivot"][1])
+		sprite.scale = Vector2(1.0, 0.05)
+		sprite.self_modulate = Color(0.8, 0.92, 1.0)
+		add_child(sprite)
+		_shape = RectangleShape2D.new()
+		_shape.size = Vector2(W, 4.0)
+		_col = CollisionShape2D.new()
+		_col.shape = _shape
+		add_child(_col)
+		var li := Vfx.point_light(DeviumFight.ICE_COLOR, 220.0, 0.6)
+		li.position = Vector2(0, -height * 0.6)
+		add_child(li)
+		Vfx.shard_burst(fight.main.fx_parent(), position, 0.0, fight._shards, 4, DeviumFight.ICE_COLOR, 12, Vector2(0, -1), 0.9)
+		fight.main.shake(4.0)
+
+	func blocks(p: Vector2) -> bool:
+		if _done:
+			return false
+		var rel := p - position
+		var h := height * sprite.scale.y
+		return absf(rel.x) <= W * 0.5 + 4.0 and rel.y <= 2.0 and rel.y >= -h - 6.0
+
+	func take_hit(dmg: float) -> void:
+		if _done:
+			return
+		hp -= dmg
+		sprite.modulate = Color(1.6, 1.6, 1.8)
+		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
+		if hp <= 0.0:
+			fight._stat("muros", "rotos")
+			shatter()
+
+	func _physics_process(delta: float) -> void:
+		if _done:
+			return
+		_t += delta
+		var k := clampf(_t / 0.2, 0.0, 1.0)
+		var s := 0.05 + 0.95 * (1.0 - pow(1.0 - k, 3.0))
+		sprite.scale = Vector2(1.0, s)
+		_shape.size = Vector2(W, maxf(height * s, 4.0))
+		_col.position = Vector2(0, -_shape.size.y * 0.5)
+		if _t > lifetime - 0.8:
+			sprite.modulate.a = 0.55 + 0.45 * absf(sin(_t * 22.0))
+		if _t > lifetime:
+			shatter()
+
+	func shatter() -> void:
+		if _done:
+			return
+		_done = true
+		var m: Node = fight.main
+		for i in 3:
+			Vfx.shard_burst(m.fx_parent(), position + Vector2(0, -height * (0.2 + 0.3 * i)), 0.0, fight._shards, 4,
+					DeviumFight.ICE_COLOR, 10, Vector2.ZERO, 1.0)
+		m.barriers.erase(self)
+		fight.walls.erase(self)
+		queue_free()
+
+
+class StatueAI:
+	extends Node
+	## estatua de cristal: nace cristalizada (coraza y quieta), mira a Halbert y dispara despacio con aviso
+	var fight: DeviumFight
+	var e: Enemy
+	var _t := 0.0
+	var _warn := -1.0
+	var _glow: Sprite2D
+	var _set := false
+
+	func _init(f: DeviumFight, en: Enemy, i: int) -> void:
+		fight = f
+		e = en
+		_t = -0.9 * i          # escalonadas
+
+	func _physics_process(delta: float) -> void:
+		if e.dead:
+			return
+		if not _set:
+			_set = true
+			e.shell.visible = true
+			e.shell.scale = Vector2(0.78, 1.0)
+			e.sprite.speed_scale = 0.0
+			_glow = Vfx.glow_sprite(Color(DeviumFight.ICE_COLOR, 0.0), 70.0)
+			_glow.position = Side.height(1.5)
+			e.add_child(_glow)
+		var h: Node2D = fight.main.halbert
+		e.facing = signf(h.position.x - e.position.x)
+		e.sprite.flip_h = e.facing < 0.0
+		if fight.threat_lock or fight.state != DeviumFight.FIGHT:
+			_warn = -1.0
+			_glow.modulate.a = 0.0
+			return
+		if _warn >= 0.0:
+			_warn += delta
+			_glow.modulate.a = 0.5 + 0.5 * absf(sin(_warn * 20.0))
+			if _warn >= fight.data.statue_telegraph:
+				_warn = -1.0
+				_glow.modulate.a = 0.0
+				var from := e.position + Side.height(1.5)
+				fight._fire(from, h.position + Side.height(1.0) - from, fight.data.statue_bolt_speed,
+						fight.data.statue_damage, "estatuas", 0.6)
+			return
+		_t += delta
+		if _t >= fight.data.statue_fire_every:
+			_t = 0.0
+			_warn = 0.0

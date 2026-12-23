@@ -77,6 +77,8 @@ func _process(delta: float) -> void:
 			_explode(1.0)
 			return
 		if arena.room.solid_at(position) or arena.barrier_at(position):
+			if arena.has_method("barrier_hit"):
+				arena.barrier_hit(position, attack.damage * arena.power_factor())
 			_explode(0.85)
 			return
 		if travelled >= attack.reach:
