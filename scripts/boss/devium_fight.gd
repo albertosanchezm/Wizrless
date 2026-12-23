@@ -53,6 +53,7 @@ var _ice_cd := 0.0
 var _ice_warn := 0.0
 var _talk: Node2D                  # bocadillos de la intro (se borran al saltarla)
 var _line := 0
+var _next_line := 0.0              # intro: cuando sale la siguiente frase
 var _tele: Array = []              # avisos dibujados del ataque en curso
 var _dirs: Array = []
 var _slide_to := 0.0
@@ -178,6 +179,7 @@ func on_arena_entered() -> void:
 	state = INTRO
 	_t = 0.0
 	_line = -1
+	_next_line = 0.0
 	boss.sprite.play("sit_talk")
 	main.hud.show_hint("Intro: saltar")
 
@@ -264,9 +266,21 @@ func _start_rise(with_line: bool) -> void:
 		c.queue_free()
 	main.hud.show_hint("")
 	boss.sprite.play("rise")
-	_rise_len = 2.0 if with_line and data.rise_line != "" else 0.9
+	_rise_len = 0.9
 	if with_line and data.rise_line != "":
-		Vfx.speech_bubble(_talk, boss.position + Side.height(3.0), data.rise_line, 1.8)
+		_rise_len = data.read_time(data.rise_line) + 0.3
+		_say(data.rise_line, 3.0)
+
+
+## frase de Devium: bocadillo sobre el, el tiempo de leerla (BossData.read_time) y con letra mayor
+func _say(text: String, above: float) -> float:
+	var life := data.read_time(text)
+	Vfx.speech_bubble(_talk, boss.position + Side.height(above), text, life, data.line_font)
+	return life
+
+
+func _skip_pressed() -> bool:
+	return main.pilot.skip_intro() if main.pilot else (main.pressed_key(KEY_ENTER) or main.pressed_key(KEY_KP_ENTER))
 
 
 # ---------------------------------------------------------------- bucle
@@ -292,6 +306,10 @@ func _physics_process(delta: float) -> void:
 		INTRO:
 			_intro(delta)
 		RISE:
+			if _rise_len > 0.9 and _skip_pressed():   # la frase al levantarse tambien se salta
+				_rise_len = 0.9
+				for c in _talk.get_children():
+					c.queue_free()
 			if _t > _rise_len:
 				state = FIGHT
 				boss.invulnerable = false
@@ -315,17 +333,19 @@ func _physics_process(delta: float) -> void:
 
 
 func _intro(_delta: float) -> void:
-	var skip: bool = main.pilot.skip_intro() if main.pilot else (main.pressed_key(KEY_ENTER) or main.pressed_key(KEY_KP_ENTER))
-	if skip:
+	if _skip_pressed():
 		_start_rise(false)
 		return
+	# cada frase sale cuando acaba la anterior (su tiempo de lectura y un respiro)
 	var n := data.intro_lines.size()
-	var i := int(_t / 2.8)
-	if i != _line and i < n:
-		_line = i
-		Vfx.speech_bubble(_talk, boss.position + Side.height(2.7), data.intro_lines[i], 2.4)
-	if i >= n:
-		_start_rise(true)
+	if _t >= _next_line:
+		_line += 1
+		if _line >= n:
+			_start_rise(true)
+			return
+		for c in _talk.get_children():
+			c.queue_free()
+		_next_line = _t + _say(data.intro_lines[_line], 2.7) + 0.5
 
 
 func _hover() -> void:
@@ -792,7 +812,7 @@ func _phase_shift() -> void:
 	main.shake(9.0)
 	Vfx.shard_burst(main.fx_parent(), boss.position, 1.2, _shards, 4, ICE_COLOR, 30, Vector2.ZERO, 1.5)
 	main.hud.show_banner("%s · %s" % [data.display_name, data.phase2_name], ICE_COLOR.lightened(0.3))
-	Vfx.speech_bubble(_talk, boss.position + Side.height(3.0), data.phase2_line, 1.6)
+	_say(data.phase2_line, 3.0)
 
 
 # ---------------------------------------------------------------- final
@@ -848,7 +868,8 @@ func _choose(k: String) -> void:
 	var h: Node2D = main.halbert
 	if k == "spare":
 		main.combat.soul += data.spare_soul
-		Vfx.speech_bubble(main.fx_parent(), h.position + Side.height(2.6), data.spare_line, 2.8)
+		Vfx.speech_bubble(main.fx_parent(), boss.position + Side.height(2.2), data.spare_line, data.read_time(data.spare_line),
+				data.line_font)
 		var tw := boss.create_tween()
 		tw.tween_interval(2.2)
 		tw.tween_callback(func(): boss.sprite.play("float"))
@@ -867,7 +888,7 @@ func _choose(k: String) -> void:
 			tw.tween_property(g, "position", h.position + Side.height(1.2), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tw.tween_callback(g.queue_free)
 		main.hud.darken(0.6, 0.8, 2.4)
-		get_tree().create_timer(1.1).timeout.connect(func(): main.hud.show_center_text(data.kill_line, 1.8))
+		get_tree().create_timer(1.1).timeout.connect(func(): main.hud.show_center_text(data.kill_line, data.read_time(data.kill_line)))
 		get_tree().create_timer(1.0).timeout.connect(func():
 			boss.dead = true
 			boss.ash.start(boss._mat, main.fx_parent(), boss.position))

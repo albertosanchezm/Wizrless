@@ -62,6 +62,14 @@ extends EnemyData
 @export var phase2_line := ""
 @export var spare_line := ""
 @export var kill_line := ""
+## lectura de las frases: caracteres por segundo y tiempo minimo en pantalla; tamano de letra del bocadillo
+@export var line_cps := 14.0
+@export var line_min := 2.4
+@export var line_font := 34
+
+
+func read_time(text: String) -> float:
+	return maxf(line_min, text.length() / line_cps)
 @export var spare_soul := 15.0
 @export var kill_soul := -15.0
 ## segundos que hay que mantener pulsado para decidir

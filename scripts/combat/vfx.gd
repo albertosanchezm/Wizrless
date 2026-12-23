@@ -328,7 +328,7 @@ static func status_particles(d: StatusData, body_scale := 1.0, lift := 0.0) -> C
 	return p
 
 
-static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.4) -> void:
+static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.4, font := 26) -> Control:
 	## bocadillo de texto sobre un personaje (sigue al personaje: va de hijo suyo)
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -343,18 +343,28 @@ static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.
 	pc.add_theme_stylebox_override("panel", sb)
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 26)
+	l.add_theme_font_size_override("font_size", font)
 	l.add_theme_color_override("font_color", Color(0.15, 0.12, 0.1))
 	pc.add_child(l)
 	pc.z_index = 90
 	pc.z_as_relative = false
 	parent.add_child(pc)
 	pc.modulate.a = 0.0
-	# centrado sobre la cabeza cuando ya conoce su tamano
-	pc.resized.connect(func(): pc.position = pos - Vector2(pc.size.x / 2.0, pc.size.y))
-	pc.position = pos
+	# centrado sobre la cabeza y dentro de lo que se ve (una frase larga junto al borde no se sale de la pantalla)
+	var place := func():
+		var sz := pc.get_combined_minimum_size()
+		var p := pos - Vector2(sz.x / 2.0, sz.y)
+		var vp := parent.get_viewport()
+		if vp:
+			var inv := parent.get_global_transform_with_canvas().affine_inverse()
+			var view := inv * Rect2(Vector2.ZERO, vp.get_visible_rect().size)
+			p.x = clampf(p.x, view.position.x + 16.0, maxf(view.position.x + 16.0, view.end.x - sz.x - 16.0))
+		pc.position = p
+	place.call()
+	pc.resized.connect(place)
 	var tw := pc.create_tween()
 	tw.tween_property(pc, "modulate:a", 1.0, 0.12)
 	tw.tween_interval(life)
 	tw.tween_property(pc, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(pc.queue_free)
+	return pc
