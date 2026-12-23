@@ -10,6 +10,7 @@ signal boss_fight_started          # la emitira start_boss_fight() cuando exista
 signal arena_entered
 
 const T := 64.0
+const PROPS := "res://assets/props/castillo/"
 const KIT := "res://assets/environment/claustro_px/"
 const DEVIUM := "res://assets/characters/devium/"
 const ARENA_REOPEN := 3.0          # s: sin combate todavia, la puerta de la arena se vuelve a abrir
@@ -95,6 +96,7 @@ func _ready() -> void:
 	_kit = JSON.parse_string(FileAccess.get_file_as_string(KIT + "side_kit.json"))["level"]
 	_build_sky()
 	_build_decor()
+	_build_muebles()
 	for g in data["puertas_combate"]:
 		var gate := Gate.new()
 		gate.setup(self, int(g[0]), int(g[1]), int(g[2]))
@@ -160,6 +162,27 @@ func _build_decor() -> void:
 			var l := Vfx.point_light(Color(0.55, 0.8, 1.0), 520.0, 0.45)
 			l.position = foot + Vector2(0, -160)
 			add_child(l)
+
+
+func _build_muebles() -> void:
+	## mobiliario del castillo (tools/artgen/pixel/muebles.py, lamina 1A-5C): "muebles": [[id, x, y, {flip}], ...]
+	## con los pies en el suelo del tile y, centrado en x. Decorado: sin colision y detras de los personajes.
+	if not data.has("muebles"):
+		return
+	var kit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PROPS + "muebles_kit.json"))["piezas"]
+	for it in data["muebles"]:
+		var k: Dictionary = kit[String(it[0])]
+		var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
+		var opts: Dictionary = it[3] if it.size() > 3 else {}
+		var s := Sprite2D.new()
+		s.texture = load(PROPS + String(k["file"]))
+		s.centered = false
+		s.hframes = int(k.get("frames", 1))
+		var w := float(k["size"][0])
+		s.position = foot - Vector2(w * 0.5, float(k["size"][1]))
+		s.flip_h = bool(opts.get("flip", false))
+		s.z_index = -8
+		add_child(s)
 
 
 func _build_sky() -> void:

@@ -1,0 +1,140 @@
+{
+ "pixel": 4,
+ "piezas": {
+  "1A": {
+   "file": "1A.png",
+   "nombre": "Catre de novicio",
+   "size": [
+    240,
+    92
+   ],
+   "frames": 1
+  },
+  "1B": {
+   "file": "1B.png",
+   "nombre": "Cama del maestro",
+   "size": [
+    284,
+    184
+   ],
+   "frames": 1
+  },
+  "1C": {
+   "file": "1C.png",
+   "nombre": "Litera",
+   "size": [
+    264,
+    272
+   ],
+   "frames": 1
+  },
+  "2A": {
+   "file": "2A.png",
+   "nombre": "Mesa del refectorio",
+   "size": [
+    352,
+    144
+   ],
+   "frames": 1
+  },
+  "2B": {
+   "file": "2B.png",
+   "nombre": "Mesa noble",
+   "size": [
+    336,
+    148
+   ],
+   "frames": 1
+  },
+  "2C": {
+   "file": "2C.png",
+   "nombre": "Escritorio",
+   "size": [
+    264,
+    164
+   ],
+   "frames": 1
+  },
+  "3A": {
+   "file": "3A.png",
+   "nombre": "Estantería de libros",
+   "size": [
+    208,
+    296
+   ],
+   "frames": 1
+  },
+  "3B": {
+   "file": "3B.png",
+   "nombre": "Estantería de alquimia",
+   "size": [
+    208,
+    292
+   ],
+   "frames": 1
+  },
+  "3C": {
+   "file": "3C.png",
+   "nombre": "Libros prohibidos",
+   "size": [
+    224,
+    344
+   ],
+   "frames": 1
+  },
+  "4A": {
+   "file": "4A.png",
+   "nombre": "Baúl plano",
+   "size": [
+    176,
+    104
+   ],
+   "frames": 1
+  },
+  "4B": {
+   "file": "4B.png",
+   "nombre": "Cofre curvo",
+   "size": [
+    176,
+    128
+   ],
+   "frames": 1
+  },
+  "4C": {
+   "file": "4C.png",
+   "nombre": "Arcón tallado",
+   "size": [
+    208,
+    120
+   ],
+   "frames": 1
+  },
+  "5A": {
+   "file": "5A.png",
+   "nombre": "Candelabro",
+   "size": [
+    120,
+    252
+   ],
+   "frames": 1
+  },
+  "5B": {
+   "file": "5B.png",
+   "nombre": "Cirio",
+   "size": [
+    88,
+    232
+   ],
+   "frames": 1
+  },
+  "5C": {
+   "file": "5C.png",
+   "nombre": "Brasero",
+   "size": [
+    144,
+    196
+   ],
+   "frames": 1
+  }
+ }
+}
