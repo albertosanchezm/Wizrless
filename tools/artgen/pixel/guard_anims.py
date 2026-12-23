@@ -89,11 +89,13 @@ def anims():
         {"arm": {"rot": -85}, "halberd": {"rot": 35}, "torso": {"rot": -6}, "skirt": {"shear": 1}},
         {"arm": {"rot": -95}, "halberd": {"rot": 40}, "torso": {"rot": -7}, "skirt": {"shear": 1},
          "_root": {"dx": -1}},
-        {"arm": {"rot": 10}, "halberd": {"rot": 70}, "torso": {"rot": 8}, "_root": {"dx": 2},
-         "front_leg": {"rot": -12}, "skirt": {"shear": -2}},
-        {"arm": {"rot": 15}, "halberd": {"rot": 78}, "torso": {"rot": 7}, "_root": {"dx": 2},
-         "front_leg": {"rot": -10}, "skirt": {"shear": -1}},
-        {"arm": {"rot": 5}, "halberd": {"rot": 30}, "torso": {"rot": 2}, "_root": {"dx": 1}},
+        # tajo: la hoja baja en diagonal y muerde el suelo delante (de ahi nace la media luna), no se queda en
+        # horizontal como una estocada
+        {"arm": {"rot": 16}, "halberd": {"rot": 84}, "torso": {"rot": 9}, "_root": {"dx": 2},
+         "front_leg": {"rot": -14}, "skirt": {"shear": -2}},
+        {"arm": {"rot": 20}, "halberd": {"rot": 88}, "torso": {"rot": 8}, "_root": {"dx": 2},
+         "front_leg": {"rot": -12}, "skirt": {"shear": -1}},
+        {"arm": {"rot": 8}, "halberd": {"rot": 40}, "torso": {"rot": 3}, "_root": {"dx": 1}},
     ]
     A["hit"] = [
         {"torso": {"rot": -8}, "head": {"rot": -6}, "_root": {"dx": -2}, "arm": {"rot": 12}, "skirt": {"shear": 2}},

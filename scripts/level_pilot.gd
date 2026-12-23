@@ -106,7 +106,11 @@ func _init(m: Node) -> void:
 				{"guard_check": "muerte"}, {"wait": 0.5}, {"snap": "gua_e"}, {"wait": 1.0}, {"snap": "gua_f"},
 				{"guard_check": "duelo"}, {"duel": "salta", "time": 9.0}, {"snap": "gua_g"},
 				{"guard_check": "duelo"}, {"duel": "quieto", "time": 7.0},
-				{"guard_check": "duelo"}, {"duel": "mata", "time": 20.0}]
+				{"guard_check": "duelo"}, {"duel": "mata", "time": 25.0},
+				{"guard_check": "duelo"}, {"duel": "potente", "time": 25.0},
+				{"guard_check": "duelo"}, {"duel": "pausado", "time": 40.0}]
+		# reaccion: las de ahora (Calcinacion, Polvora, Prisma) piden Aurum o Azufre, que aun no estan en lateral
+		# (main.SIDE_KINDS); el modo "reaccion" queda listo para cuando lo esten
 	if OS.get_cmdline_user_args().has("--novicio-check"):
 		steps = [{"wait": 0.3}, {"novice_check": "fila"}, {"wait": 1.2}, {"snap": "nov_a"},
 				{"novice_check": "estados"}, {"wait": 0.5}, {"snap": "nov_b"},
@@ -157,16 +161,24 @@ func _guard_check(kind: String) -> void:
 
 
 func _duel_step(s: Dictionary, delta: float) -> bool:
-	## salta: salta cada tajo que se le acerca; quieto: no salta (debe recibirlo); mata: dispara la Lanza de
-	## cristal (golpe basico) hasta que cae
+	## salta: salta cada tajo que se le acerca; quieto: no salta (debe recibirlo); mata: Lanza de cristal (golpe
+	## basico) hasta que cae; potente: Muro de escarcha (el potente de la Sal) bajo el guardia en cuanto esta listo y
+## Lanza de cristal entre medias; reaccion:
+	## Rayo (iluminado) y Llamarada (azufre) alternos -> Calcinacion, acercandose para que la llamarada llegue.
+	## En las tres de matar tambien salta los tajos.
 	var h: Halbert = main.halbert
 	move = 0.0
 	aim = _duel.center() if is_instance_valid(_duel) else h.position + Vector2(300, -100)
 	var mode := String(s["duel"])
-	if mode == "salta":
+	var incoming := false
+	if mode != "quieto":
 		for c in main.fx.get_children():
 			if c is SaltCrescent:
 				var dx: float = (h.position.x - c.position.x) * c.dir
+				if dx > 0.0 and dx < 260.0:
+					incoming = true
+					if OS.get_environment("DUEL_TRACE") != "":
+						print("tajo dx ", int(dx), " suelo ", h.is_on_floor(), " h ", h.position.round(), " c ", c.position.round())
 				if dx > 0.0 and dx < 110.0 and h.is_on_floor():
 					_press = true
 					jump_held = true
@@ -175,12 +187,31 @@ func _duel_step(s: Dictionary, delta: float) -> bool:
 					_seen_crescents[c.get_instance_id()] = true
 	if t - _jump_t > 0.4:
 		jump_held = false
-	if mode == "mata" and is_instance_valid(_duel) and not _duel.dead:
-		_fire = "b1"
-	var over: bool = t >= float(s["time"]) or (mode == "mata" and (not is_instance_valid(_duel) or _duel.dead))
+	var kill := mode in ["mata", "potente", "reaccion", "pausado"]
+	var alive := is_instance_valid(_duel) and not _duel.dead
+	if kill and alive and not incoming:
+		var odd: bool = int(main.frame) % 2 == 1
+		match mode:
+			"mata":
+				_fire = "b1"
+			"pausado":   # una Lanza cada 1,5 s: la cristalizacion se le pasa y puede atacar
+				_fire = "b1" if fmod(t, 1.5) < 0.1 else ""
+			"potente":
+				var ready: bool = main.cooldowns.get(&"frost_wall", 0.0) <= 0.0
+				_fire = "p1" if ready else "b1"
+				if ready:
+					aim = Vector2(_duel.position.x, _duel.position.y - 20.0)
+			"reaccion":
+				_fire = "b2" if int(t / 0.7) % 2 == 1 else "b1"   # rafagas: rayo (ilumina) y llamarada (azufre)
+				var dx: float = _duel.position.x - h.position.x
+				if absf(dx) > 2.9 * Side.PPU and h.is_on_floor():
+					move = signf(dx)
+	var over: bool = t >= float(s["time"]) or (kill and not alive)
 	if over:
 		var tag := "duelo_" + mode
-		report[tag] = {"tajos": main.bolts.get("tajos", 0), "aciertos_tajo": main.bolts.get("tajo_aciertos", 0),
+		var falls: Array = main.bolts.get("caida_guard_s", [])
+		report[tag] = {"vida_guardia": (int(_duel.hp) if is_instance_valid(_duel) else 0),
+				"golpes": main.combat.stats.duplicate(true), "cae_en_s": (falls[-1] if kill and not alive and falls.size() > 0 else "no cae"),"tajos": main.bolts.get("tajos", 0), "aciertos_tajo": main.bolts.get("tajo_aciertos", 0),
 				"saltados": main.bolts.get("tajo_saltados", 0), "vida_halbert": int(main.player_hp),
 				"caida_guardia_s": main.bolts.get("caida_guard_s", [])}
 		_log("%s: %s" % [tag, str(report[tag])])
@@ -321,6 +352,12 @@ func step(delta: float) -> void:
 	var done := false
 	if s.has("novice_check"):
 		_novice_check(String(s["novice_check"]))
+		i += 1
+		t = 0.0
+		return
+	if s.has("equip"):
+		main._set_equipped(s["equip"])
+		main.cooldowns.clear()
 		i += 1
 		t = 0.0
 		return
