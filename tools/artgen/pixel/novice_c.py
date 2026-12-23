@@ -38,7 +38,7 @@ VOID = (12, 8, 16)
 EYE = (236, 244, 240)
 # paleta fija: 4 tonos por tela (pliegue, sombra, base, luz)
 PAL = {
-    "habito": [(40, 46, 74), (60, 72, 108), (86, 102, 142), (116, 134, 172)],
+    "habito": [(40, 46, 78), (68, 82, 122), (106, 126, 170), (154, 174, 212)],
     "granate": [(62, 16, 30), (98, 26, 42), (132, 40, 52), (166, 62, 66)],
     "oro": [(110, 74, 30), (170, 122, 50), (222, 178, 88)],
     "cuero": [(46, 30, 28), (78, 50, 38), (116, 78, 52), (150, 108, 72)],
@@ -81,6 +81,9 @@ def hood():
     pat = json.loads(cp.PATTERN_JSON.read_text(encoding="utf-8"))
     L, R = cp.smooth_profile(pat)
     L, R = L[:HOOD_H] - L[:HOOD_H].min(), R[:HOOD_H] - L[:HOOD_H].min()
+    # pico blando hacia atras: la punta de la capucha cae sobre la nuca (filas 0-5), sin pasar de 22 px
+    for y, (l, r) in enumerate([(2, 6), (1, 10), (0, 13), (0, 15), (0, 17), (1, 19)]):
+        L[y], R[y] = l, r
     w = int(R.max()) + 1
     # la capucha de C, del alto de la de Halbert, ancho natural (de frente)
     c = zone(*HOOD_RAW, HOOD_H, 1.0, "capucha")
@@ -92,10 +95,22 @@ def hood():
     for y in range(HOOD_H):
         for x in range(L[y], R[y] + 1):
             t = (x - L[y]) / max(1, R[y] - L[y])
-            # volumen redondo: luz arriba y delante, sombra abajo y en la nuca
-            light = t * 0.75 + (1 - y / HOOD_H) * 0.65
-            tone = 3 if light > 0.95 else 2 if light > 0.6 else 1 if light > 0.3 else 0
+            # tela: luz en la coronilla y al frente, nuca en sombra en bandas limpias
+            if y <= 1:
+                tone = 2 if x < 4 else 3
+            elif t < 0.18:
+                tone = 0 if y > 4 else 1
+            elif t < 0.45:
+                tone = 1
+            elif t < 0.8 or y > 12:
+                tone = 2
+            else:
+                tone = 3
             out[y, x] = (*hab[tone], 255)
+    # pliegue del pico: de la punta caida hacia la sien, linea de 1 px con luz debajo
+    for y, x in ((2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8)):
+        out[y, x] = (*hab[0], 255)
+        out[y + 1, x] = (*(hab[3] if y < 5 else hab[2]), 255)
     # abertura de la cara (como la de C: hueco negro con dos ojos blancos), girada: pegada al borde delantero
     # con 1 px de ala, ojo cercano delante y ojo lejano mas atras
     FACE = {5: 4, 6: 6, 7: 7, 8: 7, 9: 8, 10: 8, 11: 8, 12: 7, 13: 5}
@@ -109,13 +124,6 @@ def hood():
         out[4, x] = (*hab[3], 255)
     for (ex, ey) in ((R[9] - 4, 9), (R[9] - 4, 10), (R[9] - 8, 9), (R[9] - 8, 10)):
         out[ey, ex] = (*EYE, 255)
-    # pliegue de la nuca: curva de 1 px de la coronilla a la espalda
-    for y in range(2, HOOD_H - 1):
-        x = L[y] + 3 + (y // 4)
-        if tuple(out[y, x, :3]) != VOID:
-            out[y, x] = (*hab[0], 255)
-            if x + 1 <= R[y] and tuple(out[y, x + 1, :3]) not in (VOID, EYE):
-                out[y, x + 1] = (*hab[min(3, 2)], 255)
     return out, L, R
 
 
@@ -166,6 +174,7 @@ def assemble(sx):
             out[yb, x, :3] = PAL["oro"][1] if (x - xs[0]) % 5 else PAL["oro"][2]
             if out[yb + 1, x, 3]:
                 out[yb + 1, x, :3] = PAL["habito"][0]
+    medallion(out)
     shade(out)
     # contorno exterior de 1 px
     o = out[..., 3] > 0
@@ -176,13 +185,46 @@ def assemble(sx):
     return im.crop(im.getbbox())
 
 
+def medallion(out):
+    """el medallon de la base sale como un bloque dorado: se borra y se dibuja redondo de 5x5 con su correa"""
+    gold = set(PAL["oro"])
+    Hh, W = out.shape[:2]
+    pts = [(y, x) for y in range(HOOD_H + 4, Hh - 8) for x in range(W)
+           if out[y, x, 3] and tuple(int(v) for v in out[y, x, :3]) in gold]
+    # el mayor grupo dorado por debajo del ribete
+    rows = {}
+    for y, x in pts:
+        rows.setdefault(y, []).append(x)
+    big = [y for y, xs in rows.items() if len(xs) >= 3]
+    if not big:
+        return
+    ys = [y for y in big]
+    cy = int(round(np.mean(ys)))
+    xs = [x for y, x in pts if y in big]
+    cx = int(round(np.mean(xs)))
+    for y, x in pts:
+        if abs(y - cy) <= 4:
+            out[y, x, :3] = PAL["habito"][2]
+    disc = ["..o..", ".oOo.", "oOXOo", ".oOo.", "..o.."]
+    disc = [".ooo.", "oOOXo", "oOXOo", "oXOOo", ".ooo."]
+    col = {"o": PAL["oro"][0], "O": PAL["oro"][1], "X": PAL["oro"][2]}
+    for j, row in enumerate(disc):
+        for i, ch in enumerate(row):
+            if ch != ".":
+                out[cy - 2 + j, cx - 2 + i, :3] = col[ch]
+    # correa: del cuello al medallon
+    for y in range(HOOD_H + 3, cy - 2):
+        if tuple(int(v) for v in out[y, cx, :3]) in set(PAL["habito"]):
+            out[y, cx, :3] = PAL["cuero"][1]
+
+
 def shade(out):
     """volumen como Halbert: la tela sube un tono al frente (luz) y baja uno en la espalda; pliegues diagonales
     de 1 px en el habito bajo el cinturon, con la luz a su derecha"""
     hab = PAL["habito"]
     idx = {c: i for i, c in enumerate(hab)}
     Hh, W = out.shape[:2]
-    for y in range(Hh):
+    for y in range(HOOD_H + 1, Hh):
         xs = np.nonzero(out[y, :, 3] > 0)[0]
         if len(xs) < 4:
             continue
@@ -197,8 +239,6 @@ def shade(out):
                 i = min(3, i + 1)
             elif t < 0.2:
                 i = max(0, i - 1)
-            if y < 3:
-                i = max(i, 2)
             out[y, x, :3] = hab[i]
     # pliegues: desde un poco bajo el cinturon hasta el bajo, abriendose hacia atras
     brown = set(PAL["cuero"])

@@ -84,6 +84,7 @@ func _ready() -> void:
 	bar = _HealthBar.new()
 	bar.enemy = self
 	bar.position = Side.height(body_h + 0.35)
+	bar.visible = false        # barra y rotulo solo tras el primer golpe o estado: asi los rotulos no se pisan en grupo
 	add_child(bar)
 	shield_up = data.shield
 	if data.permanent_status:
@@ -124,6 +125,7 @@ func take_damage(amount: float, color: Color, hit_dir: Vector2, big := false, st
 		return
 	hp = maxf(hp - amount, 0.0)
 	_flash = 1.0
+	bar.visible = true
 	bar.queue_redraw()
 	Vfx.float_text(arena.fx_parent(), position + Side.height(body_h + 0.1), str(int(round(amount))), color, 52 if big else 38)
 	if hp <= 0.0:
@@ -167,6 +169,7 @@ func _on_status_applied(d: StatusData, stacks: int) -> void:
 		add_child(p)
 	p.emitting = true
 	p.amount = 6 + 6 * stacks
+	bar.visible = true
 	bar.queue_redraw()
 
 

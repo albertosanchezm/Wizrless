@@ -27,7 +27,8 @@ const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
 const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
 const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
 const PLAYER_HP := 100.0
-## novicio propio (tools/artgen/pixel/novice_anims.py); el aviso (fotogramas 0-3 de "attack") dura lo que el
+## novicio encapuchado C (tools/artgen/pixel/novice_c_anims.py; el anterior, assets/characters/novicio/, queda sin
+## usar); el aviso (fotogramas 0-3 de "attack") dura lo que el
 ## telegraph + 0,3 s de la Chispa de Sal, asi que la chispa sale en el fotograma 4, el de la varita adelantada
 const NOVICE_FPS := {"idle": 7.0, "run": 11.0, "attack": 5.7, "hit": 12.0, "death": 10.0}
 const INVULN := 0.9            # s sin recibir dano tras un golpe
@@ -225,7 +226,7 @@ func _sync_aura_view() -> void:
 
 func spawn_dummy(p: Vector2) -> Enemy:
 	var e := Enemy.new()
-	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio/", "novicio", NOVICE_FPS),
+	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS),
 			p, shell_tex, shell_pivot)
 	e.max_hp = 60.0  # maniqui de prueba: aguanta lo bastante para ver la cristalizacion
 	e.z_index = 1
@@ -238,7 +239,7 @@ func spawn_dummy(p: Vector2) -> Enemy:
 func spawn_enemy(p: Vector2, ai := true) -> Enemy:
 	## novicio del nivel, con IA de plataforma
 	var e := Enemy.new()
-	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio/", "novicio", NOVICE_FPS),
+	e.setup(self, load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS),
 			p, shell_tex, shell_pivot)
 	e.z_index = 1
 	e.set_meta("spawn", p)
