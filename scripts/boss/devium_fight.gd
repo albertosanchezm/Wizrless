@@ -805,7 +805,13 @@ func _on_defeated() -> void:
 	boss.sprite.position = Vector2.ZERO
 	boss.position.y = ground_y(boss.position.x)
 	boss.sprite.play("kneel")
-	boss._mat.set_shader_parameter("tint_amount", 0.0)   # sin el tinte de la escarcha: se le ve a el
+	# fuera del combate: los golpes que aun vuelan le atraviesan (no vuelven a cristalizarle) y sin el tinte de
+	# la escarcha, para que se le vea a el
+	boss.dead = true
+	boss.status.clear_all()
+	for p in boss._fx.values():
+		p.emitting = false
+	boss._mat.set_shader_parameter("tint_amount", 0.0)
 	boss.shell.visible = false
 	_mist.emitting = false
 	_aura.create_tween().tween_property(_aura, "modulate:a", 0.15, 1.0)
