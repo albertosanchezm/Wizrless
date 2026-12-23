@@ -497,7 +497,8 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 	if f._act == "charge" and f._act_t >= f.data.charge_telegraph and f._stun <= 0.0:
 		var ahead: float = (h.position.x - b.position.x) * f._charge_dir
 		# salta cuando el bloque va a tocarle en 0,1-0,25 s (lo alto del salto dura ~0,55 s)
-		var lead: float = (ahead - 80.0) / (f.data.charge_speed * Side.PPU)
+		# (a la velocidad real: Cristalizado le frena)
+		var lead: float = (ahead - 80.0) / (f.data.charge_speed * Side.PPU * maxf(b.status.speed_multiplier(), 0.5))
 		if ahead > 0.0 and lead < 0.25 and lead > -0.05 and _roll(f.get_instance_id() * 13 + int(f.fight_time / 3.0), float(sk["dodge"])):
 			jump = true
 	# colocacion: entre 4 y 8 tiles de Devium, dentro del patio
@@ -720,6 +721,8 @@ func step(delta: float) -> void:
 		return
 	if s.has("intro_wait"):
 		var f: DeviumFight = main.level.fight
+		if f.state == DeviumFight.INTRO and t > 4.5:
+			_boss_snap("devium_intro_frase")
 		if f.state == DeviumFight.RISE:
 			_boss_snap("devium_levanta")
 		if f.state == DeviumFight.FIGHT or t > 20.0:

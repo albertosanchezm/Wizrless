@@ -81,7 +81,7 @@ func _ready() -> void:
 			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args() or "--muebles-check" in OS.get_cmdline_user_args() \
 			or "--devium-check" in OS.get_cmdline_user_args()
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
-	seed(3)
+	seed(int(OS.get_environment("DEV_SEED")) if OS.get_environment("DEV_SEED") != "" else 3)   # pilotos: DEV_SEED=n
 	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
 	var test_room := level_path == "" or "--sala-prueba" in OS.get_cmdline_user_args() or (demo and not level_demo)
 	if not test_room:
