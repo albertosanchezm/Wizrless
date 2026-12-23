@@ -51,7 +51,8 @@ var _jump_prev := false
 
 
 func _ready() -> void:
-	demo = "--demo-lateral" in OS.get_cmdline_user_args()
+	var pose_check := "--pose-check" in OS.get_cmdline_user_args()
+	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check
 	seed(3)
 	_make_view()
 	room = Room.new()
@@ -93,6 +94,11 @@ func _ready() -> void:
 		spawn_dummy(p)
 	if demo:
 		pilot = DemoPilot.new(self)
+	if pose_check:
+		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "halbert/halbert_side.json"))
+		pilot.steps = DemoPilot.pose_steps(m["arm_layer"], m["arm"]["angles"])
+		pilot.log_steps = false
+		pilot.quit_at_end = true
 
 
 static func build_map() -> Array:

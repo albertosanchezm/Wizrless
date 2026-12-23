@@ -17,6 +17,7 @@ var _aim_set := false
 var _fire := ""
 var _fired := 0
 var log_steps := true
+var quit_at_end := false
 
 
 func _init(m: Node) -> void:
@@ -40,6 +41,12 @@ func _init(m: Node) -> void:
 		{"fire": "b1", "at": "aim", "n": 1},                     # hacia arriba
 		{"aim": Vector2(1100, 1406)},
 		{"fire": "b1", "at": "aim", "n": 1},                     # hacia abajo
+		{"legacy": true},
+		{"aim": Vector2(330, 300)},
+		{"fire": "b1", "at": "aim", "n": 1},                     # casi vertical, a la derecha
+		{"aim": Vector2(120, 300)},
+		{"fire": "b1", "at": "aim", "n": 1},                     # casi vertical, a la izquierda
+		{"legacy": false},
 		{"go": 690},
 		{"floor": true},
 		{"show": "cast_heavy", "secs": 0.7},
@@ -93,6 +100,32 @@ func _init(m: Node) -> void:
 	]
 
 
+## -- --pose-check: cada animacion con brazo, mirando a ambos lados, en los 13 angulos, con las capas del alma;
+## guarda un recorte por pose en la carpeta de POSE_DIR (por defecto user://poses).
+static func pose_steps(anims: Array, angles: Array) -> Array:
+	var st: Array = [{"wait": 0.6}, {"legacy": true}]
+	for an in anims:
+		for side in [1.0, -1.0]:
+			for ang in angles:
+				st.append({"aim_ang": ang, "side": side, "show": an, "secs": 0.12})
+				st.append({"aim_ang": ang, "side": side, "snap": "%s_%s_%d" % [an, "d" if side > 0 else "i", ang]})
+	return st
+
+
+func _snap(name: String) -> void:
+	var img: Image = main.get_viewport().get_texture().get_image()
+	var h: Halbert = main.halbert
+	var k := img.get_width() / 640.0
+	var p: Vector2 = h.get_global_transform_with_canvas().origin * k
+	var r := Rect2i(int(p.x - 70 * k), int(p.y - 80 * k), int(140 * k), int(100 * k))
+	r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	var dir := OS.get_environment("POSE_DIR")
+	if dir == "":
+		dir = OS.get_user_data_dir() + "/poses"
+	DirAccess.make_dir_recursive_absolute(dir)
+	img.get_region(r).save_png(dir + "/" + name + ".png")
+
+
 func aim_point() -> Vector2:
 	return aim
 
@@ -136,6 +169,8 @@ func step(delta: float) -> void:
 	_fire = ""
 	if i >= steps.size():
 		move = 0.0
+		if quit_at_end:
+			main.get_tree().quit()
 		return
 	var s: Dictionary = steps[i]
 	var h: Halbert = main.halbert
@@ -146,12 +181,24 @@ func step(delta: float) -> void:
 	if s.has("wait"):
 		move = 0.0
 		done = t >= float(s["wait"])
+	elif s.has("snap"):
+		# comprobacion de poses: recorte de la pantalla alrededor de Halbert
+		move = 0.0
+		if t > delta * 2.5:
+			_snap(String(s["snap"]))
+			done = true
 	elif s.has("legacy"):
 		h.legacy = s["legacy"]
 		done = true
 	elif s.has("weapon"):
 		main._toggle_weapon(StringName(s["weapon"]))
 		done = true
+	if s.has("aim_ang"):
+		var a := deg_to_rad(float(s["aim_ang"]))
+		aim = h.shoulder_global() + Vector2(cos(a) * float(s.get("side", 1.0)), -sin(a)) * 600.0
+		_aim_set = true
+	if s.has("wait") or s.has("snap") or s.has("legacy") or s.has("weapon"):
+		pass
 	elif s.has("show"):
 		# vitrina: animaciones de habilidades que aun no tienen mecanica
 		move = 0.0

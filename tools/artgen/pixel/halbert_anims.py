@@ -387,10 +387,17 @@ def arm_sheet(ref, angles, cell=80):
     def put(x, y, c):
         a[cy + y, cx + x] = list(c) + [255]
 
-    for x in range(0, 8):
-        top, bot = (-1, 2) if x < 4 else (-2, 3)
+    # hombro: disco de tela centrado en el pivote (no cambia al girar) y manga que nace detras de el, ancha en
+    # la sisa y estrecha en el puno; asi la union con el cuerpo nunca deja ver el fondo
+    for y in range(-SHOULDER_R, SHOULDER_R + 1):
+        for x in range(-SHOULDER_R, SHOULDER_R + 1):
+            if x * x + y * y <= SHOULDER_R * SHOULDER_R + 1:
+                put(x, y, robe[3] if y <= -SHOULDER_R + 1 else robe[1] if y >= SHOULDER_R - 1 else robe[2])
+    for x in range(-SLEEVE_BACK, 8):
+        top, bot = (-3, 3) if x < 2 else (-2, 3) if x < 5 else (-2, 2)
         for y in range(top, bot + 1):
             put(x, y, robe[3] if y == top else robe[1] if y == bot else robe[2])
+    put(6, -1, robe[1]); put(7, -1, robe[1])  # pliegue del puno
     for x, y, c in [(8, -1, skin[2]), (9, -1, skin[1]), (8, 0, skin[1]), (9, 0, skin[1]), (10, 0, skin[0]),
                     (8, 1, skin[1]), (9, 1, skin[0]), (8, 2, skin[0])]:
         put(x, y, c)
@@ -425,8 +432,50 @@ def arm_sheet(ref, angles, cell=80):
         f = C._unpack(col.reshape(cell, cell))
         f = C.clean(f, ol)
         f = C.add_outline(f, ol)
+        # sin contorno en la cara que se apoya en el cuerpo: la union no debe dibujar una linea interna
+        d = np.array([np.cos(np.radians(ang)), -np.sin(np.radians(ang))])
+        oly, olx = np.nonzero(np.all(f[..., :3] == ol, axis=-1) & (f[..., 3] > 0))
+        for y, x in zip(oly, olx):
+            v = np.array([x + 0.5 - cx, y + 0.5 - cy])
+            if v @ d < 1.0 and np.hypot(*v) <= SHOULDER_R + 1.6:
+                f[y, x] = 0
         frames.append(f)
     return frames, 23 + kw  # largo del hombro a la punta
+
+
+DEBUG_GAPS = False
+SHOULDER_R = 3      # radio del disco del hombro (px de juego)
+SLEEVE_BACK = 3     # cuanto nace la manga por detras del pivote
+ARM_INSET = (-2, 1)  # el pivote del brazo se mete en el cuerpo: hacia la espalda y hacia abajo
+
+
+def arm_gap_check(body_frames, shifts, arm_frames, angles, feet, shoulder, cell=80):
+    """Compone el brazo sobre el cuerpo en cada fotograma y angulo, y cuenta los pixeles transparentes en la
+    union (eje del brazo de -1 a 4 px desde el hombro, 2 px a cada lado). Devuelve [(fotograma, angulo, n)]."""
+    bad = []
+    for fi, (bf, sh) in enumerate(zip(body_frames, shifts)):
+        H, W = bf.shape[:2]
+        for ai, (af, ang) in enumerate(zip(arm_frames, angles)):
+            sx = feet[0] + shoulder[0] + sh[0]
+            sy = feet[1] + shoulder[1] + sh[1]
+            op = bf[..., 3] > 0
+            ay, ax = np.nonzero(af[..., 3] > 0)
+            yy, xx = (ay - cell // 2 + int(round(sy))), (ax - cell // 2 + int(round(sx)))
+            ok = (yy >= 0) & (yy < H) & (xx >= 0) & (xx < W)
+            op = op.copy()
+            op[yy[ok], xx[ok]] = True
+            d = np.array([np.cos(np.radians(ang)), -np.sin(np.radians(ang))])
+            nrm = np.array([-d[1], d[0]])
+            n = 0
+            for t in np.arange(-1, 4.01, 0.5):  # la union: de detras del hombro a media manga
+                for k in (-2, -1, 0, 1, 2):
+                    px, py = np.array([sx, sy]) + d * t + nrm * k
+                    if 0 <= int(py) < H and 0 <= int(px) < W and not op[int(py), int(px)]:
+                        if DEBUG_GAPS: print("  hueco", fi, ang, round(t, 1), k)
+                        n += 1
+            if n:
+                bad.append((fi, ang, n))
+    return bad
 
 
 # ------------------------------------------------------------------------------------------ main
@@ -524,7 +573,19 @@ def main():
     im = C.strip(arm)
     im.save(native / "halbert_arm.png")
     C.upx(im, UP).save(assets / "halbert_arm.png")
-    sh = spec["parts"][0]["pivot"]  # hombro = pivote del brazo del baculo
+    sh = spec["parts"][0]["pivot"]  # hombro = pivote del brazo del baculo, metido en el cuerpo
+    sh = [sh[0] + ARM_INSET[0], sh[1] + ARM_INSET[1]]
+    feet = (spec["feet"][0] + rig.off[0], spec["feet"][1] + 1 + rig.off[1])
+    shoulder_rel = (sh[0] + rig.off[0] - feet[0], sh[1] + rig.off[1] - feet[1])
+    gaps = {}
+    for name in shifts:
+        fr = results[name][0]
+        # mirando a la izquierda Godot voltea cuerpo y brazo juntos: la union es la misma en espejo
+        bad = arm_gap_check(fr, [[v[0] / UP, v[1] / UP] for v in shifts[name]], arm, angles, feet, shoulder_rel)
+        if bad:
+            gaps[name] = bad
+    print("hueco hombro-manga:", gaps if gaps else "ninguno")
+    arm_gaps = {k: [list(map(float, b)) for b in v] for k, v in gaps.items()}
     meta["arm"] = {"file": "halbert_arm.png", "angles": angles, "cell": [80 * UP, 80 * UP],
                    "shoulder": [(sh[0] + rig.off[0]) * UP - meta["pivot"][0], (sh[1] + rig.off[1]) * UP - meta["pivot"][1]],
                    "length": length * UP, "shoulder_shift": shifts}
@@ -552,7 +613,7 @@ def main():
         rows.append((name, fr))
     rows.append(("arm (angulos)", arm))
     C.contact_sheet(rows, native / "contact_sheet.png")
-    (native / "metrics.json").write_text(json.dumps(metrics, indent=1))
+    (native / "metrics.json").write_text(json.dumps(dict(metrics, _arm_gaps=arm_gaps), indent=1))
     flagged = {k: [i for i, m in enumerate(v) if m["iou_prev"] < 0.6 or m["color_dist"] > 0.35] for k, v in metrics.items()}
     print("ok", len(order), "animaciones;", "revisar:", {k: v for k, v in flagged.items() if v})
 
