@@ -231,12 +231,13 @@ def draw_template(pat):
 
 
 NOVICE_JSON = PLANT / "novicio_encapuchado.json"
+GUARD_JSON = PLANT / "guardia_encapuchado.json"
 
 
-def report_novice(paths, cell=None):
-    """compara con el patron del novicio: objetivo y tolerancia por zona (alto y pixel de Halbert,
-    capucha y masa de las referencias)"""
-    pat = json.loads(NOVICE_JSON.read_text(encoding="utf-8"))
+def report_novice(paths, cell=None, plantilla=NOVICE_JSON):
+    """compara con una plantilla de objetivos (novicio o guardia): objetivo y tolerancia por zona (alto y pixel
+    de Halbert, capucha y masa de las referencias)"""
+    pat = json.loads(Path(plantilla).read_text(encoding="utf-8"))
     rows = []
     for p in paths:
         im = first_frame(p, cell)
@@ -290,5 +291,8 @@ if __name__ == "__main__":
         if "--novicio" in args:
             args.remove("--novicio")
             report_novice(args, cell)
+        elif "--guardia" in args:
+            args.remove("--guardia")
+            report_novice(args, cell, GUARD_JSON)
         else:
             report(args, cell, tol)
