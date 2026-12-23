@@ -1,18 +1,37 @@
 {
- "descripcion": "Patron del novicio encapuchado. Manda Halbert en alto total (51 px de juego), tamano de pixel (1:1, sin escalar) y contorno (1 px, 22,3,19); manda la referencia en volumen de capucha (chibi de ~2 cabezas) y en la masa compacta del cuerpo. La anchura de hombros y pecho es la de Halbert.",
+ "descripcion": "Patron del novicio encapuchado (desde el 23-12-2026, regla de Alberto): la cabeza/capucha es la de Halbert sin excepcion (16 px de alto, 22 de ancho). Alto total 51 px, pixel 1:1 y contorno de 1 px (22,3,19), como Halbert. Hombros, pecho, cintura y bajo de Halbert a +-1 px; los pies no cuentan porque Halbert los ensancha con la capa rota.",
  "objetivos": {
-  "alto": [51, 0],
-  "cabeza_alto": [25, 3],
-  "cuello_hombros": [25, 2],
-  "pecho": [22, 3],
-  "cintura": [23, 3],
-  "bajo": [25, 4],
-  "pies": [22, 4]
+  "alto": [
+   51,
+   0
+  ],
+  "cabeza_alto": [
+   16,
+   1
+  ],
+  "capucha": [
+   22,
+   1
+  ],
+  "cuello_hombros": [
+   24,
+   1
+  ],
+  "pecho": [
+   22,
+   1
+  ],
+  "cintura": [
+   24.5,
+   1
+  ],
+  "bajo": [
+   31,
+   1
+  ]
  },
  "notas": {
-  "cabeza_alto": "capucha hasta su borde inferior (fondo del hueco + 3 px): 43-55 % del alto; Halbert 16 px (31 %), referencias 44-48 %",
-  "cuello_hombros": "Halbert 24 px; referencia 1 con mangas 52 % (27 px), referencia 2 con brazos 47 % (24 px)",
-  "bajo": "Halbert 31 px porque cuenta la capa rota que se abre detras; el novicio no la lleva: referencia 2, 43 % (22 px)",
-  "pies": "Halbert 34 px (capa); el novicio apoya el habito y las botas: 18-26 px"
+  "historial": "la version del 23-12 por la manana tenia capucha chibi de 25 px (49 %) tomada de las referencias; Alberto la vio demasiado grande junto a Halbert",
+  "pies": "sin objetivo: Halbert 34 px por la capa; el novicio C apoya el habito y las botas (20 px)"
  }
 }
