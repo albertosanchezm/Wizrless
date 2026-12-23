@@ -529,9 +529,9 @@ func _physics_process(delta: float) -> void:
 			hud.toggle_grimoire(combat.reactions, combat.grimoire)
 		# depuracion del Alma: AvPag / RePag bajan / suben 10, F3 muestra el valor numerico
 		if _pressed(KEY_PAGEDOWN):
-			combat.soul = clampf(combat.soul - 10.0, -100.0, 100.0)
+			combat.soul -= 10.0
 		if _pressed(KEY_PAGEUP):
-			combat.soul = clampf(combat.soul + 10.0, -100.0, 100.0)
+			combat.soul += 10.0
 		if _pressed(KEY_F3):
 			hud.soul_bar.visible = not hud.soul_bar.visible
 	var slot := "" if input_locked or frozen else _wanted_slot()

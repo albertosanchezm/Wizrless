@@ -126,10 +126,13 @@ func _init(m: Node) -> void:
 		steps = [{"wait": 0.3}, {"tp": Vector2(214.0, 38)}, {"wait": 0.5}, {"tp": Vector2(236.0, 38)}, {"go": 252.0},
 				{"wait": 1.6},
 				{"snap": "devium_intro"}, {"intro_wait": true},
-				{"boss": "bueno", "decide": "spare", "tap": true, "time": 420.0},
+				{"boss": "bueno", "decide": "spare", "tap": true, "soul_at_decide": 100.0, "time": 420.0},
 				{"boss_restart": true}, {"walls_test": true},
+				{"soul_limits": true}, {"soul": 100.0}, {"wait": 0.6}, {"snap": "devium_alma_max"},
+				{"soul": -100.0}, {"wait": 0.6}, {"snap": "devium_alma_min"}, {"soul": 15.0},
 				{"boss_restart": true}, {"boss": "torpe", "decide": "spare", "time": 330.0},
-				{"boss_restart": true}, {"boss": "normal", "decide": "kill", "die_at": 14.0, "time": 520.0},
+				{"boss_restart": true}, {"boss": "normal", "decide": "kill", "die_at": 14.0, "soul_at_decide": -100.0,
+				"time": 520.0},
 				{"go": 298.6, "jump_at": 264.6, "hold": 0.5}, {"wait": 2.5}, {"snap": "devium_cierre"}]
 		if OS.get_environment("DEV_SOLO") != "":   # un solo duelo (ajustes): DEV_SOLO=normal
 			steps = steps.slice(0, 8) + [{"boss": OS.get_environment("DEV_SOLO"), "decide": "spare", "time": 400.0}]
@@ -402,6 +405,8 @@ func _boss_step(s: Dictionary, delta: float) -> bool:
 					report["toque_suelto"] = "no decide nada (sigue de rodillas)" if f.state == DeviumFight.DEFEATED else "DECIDE"
 			else:
 				if _soul0 == 0.0:
+					if s.has("soul_at_decide"):   # decidir en el extremo: el alma no pasa de -100 / +100
+						main.combat.soul = float(s["soul_at_decide"])
 					_soul0 = main.combat.soul
 				_decide = String(s["decide"])
 		return false
@@ -721,6 +726,26 @@ func step(delta: float) -> void:
 			report["intro"] = "%.1f s hasta el combate" % t
 			i += 1
 			t = 0.0
+		return
+	if s.has("soul_limits"):
+		# el alma se queda en -100..+100 aunque se le sume de mas; capturas de Halbert en los dos extremos
+		var c = main.combat
+		c.soul = 250.0
+		var hi: float = c.soul
+		c.soul = -250.0
+		var lo: float = c.soul
+		c.soul = -100.0
+		c.soul -= 15.0
+		var lo2: float = c.soul
+		report["alma_limites"] = "+250 -> %+.0f, -250 -> %+.0f, -100 - 15 -> %+.0f" % [hi, lo, lo2]
+		_log("alma: " + String(report["alma_limites"]))
+		i += 1
+		t = 0.0
+		return
+	if s.has("soul"):
+		main.combat.soul = float(s["soul"])
+		i += 1
+		t = 0.0
 		return
 	if s.has("boss_restart"):
 		main.level.fight.restart_for_test()

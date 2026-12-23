@@ -13,7 +13,12 @@ const REACTIONS_DIR := "res://data/reactions/"
 var arena: Node                  # main: target(), enemies, fx_parent(), power_factor(), weapons_label(), shake()
 var reactions: Array = []        # ReactionData
 var grimoire := {}               # id -> ReactionData (descubiertas)
-var soul := 15.0
+const SOUL_MIN := -100.0
+const SOUL_MAX := 100.0
+## Alma de -100 (Legado) a +100 (Luz). Todo cambio pasa por aqui y queda dentro de ese margen.
+var soul := 15.0:
+	set(v):
+		soul = clampf(v, SOUL_MIN, SOUL_MAX)
 var stats := {}                  # modo de armas -> {"damage", "hits", "reactions"}
 var taken := {}                  # modo de armas -> dano recibido por Halbert
 var deaths := 0                  # muertes de Halbert
