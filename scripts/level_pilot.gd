@@ -85,15 +85,13 @@ func _init(m: Node) -> void:
 		{"go": 222.0},
 		{"die": true},                                     # muerte de prueba: debe reaparecer en el altar
 		{"go": 237.0},
-		{"go": 252.0},                                     # entra en la arena
+		{"go": 252.0},                                     # entra en la arena: Devium
 		{"wait": 1.0},
 		{"snap": "nivel_6_patio_arena"},
-		{"wait": 3.2},                                     # la puerta se vuelve a abrir (sin combate)
-		{"gate_open": 238},
-		{"go": 243.6, "jump_at": 247.5, "hold": 0.4},      # vuelta de la arena a la capilla
-		{"go": 239.0, "jump_at": 243.4, "hold": 0.4},
-		{"go": 228.0},
-		{"wait": 0.5},
+		{"boss": "bueno", "decide": "spare", "time": 420.0, "skip": true},
+		{"go": 298.6, "jump_at": 264.6, "hold": 0.5},                                     # cruza la grieta: cierre del nivel
+		{"wait": 2.5},
+		{"snap": "nivel_7_cierre"},
 	]
 	if OS.get_cmdline_user_args().has("--nivel-mapa"):
 		steps = overview_steps(main)
@@ -122,6 +120,19 @@ func _init(m: Node) -> void:
 				{"guard_check": "duelo"}, {"duel": "corta", "time": 40.0}]
 		# reaccion: las de ahora (Calcinacion, Polvora, Prisma) piden Aurum o Azufre, que aun no estan en lateral
 		# (main.SIDE_KINDS); el modo "reaccion" queda listo para cuando lo esten
+	if OS.get_cmdline_user_args().has("--devium-check"):
+		# combate con Devium: intro, tres duelos (bueno, normal con una muerte y reintento, torpe), los dos finales,
+		# un toque suelto que no decide, nadie atrapado entre muros y el cierre del nivel
+		steps = [{"wait": 0.3}, {"tp": Vector2(214.0, 38)}, {"wait": 0.5}, {"tp": Vector2(236.0, 38)}, {"go": 252.0},
+				{"wait": 1.6},
+				{"snap": "devium_intro"}, {"intro_wait": true},
+				{"boss": "bueno", "decide": "spare", "tap": true, "time": 420.0},
+				{"boss_restart": true}, {"walls_test": true},
+				{"boss_restart": true}, {"boss": "torpe", "decide": "spare", "time": 330.0},
+				{"boss_restart": true}, {"boss": "normal", "decide": "kill", "die_at": 14.0, "time": 520.0},
+				{"go": 298.6, "jump_at": 264.6, "hold": 0.5}, {"wait": 2.5}, {"snap": "devium_cierre"}]
+		if OS.get_environment("DEV_SOLO") != "":   # un solo duelo (ajustes): DEV_SOLO=normal
+			steps = steps.slice(0, 8) + [{"boss": OS.get_environment("DEV_SOLO"), "decide": "spare", "time": 400.0}]
 	if OS.get_cmdline_user_args().has("--novicio-check"):
 		steps = [{"wait": 0.3}, {"novice_check": "fila"}, {"wait": 1.2}, {"snap": "nov_a"},
 				{"novice_check": "estados"}, {"wait": 0.5}, {"snap": "nov_b"},
@@ -278,6 +289,282 @@ static func overview_steps(m: Node) -> Array:
 	return st
 
 
+# ================================================================ Devium
+const SKILL := {"bueno": {"react": 0.1, "dodge": 1.0, "fire": 1.0, "pre": true},
+		"normal": {"react": 0.3, "dodge": 0.7, "fire": 0.7, "pre": true},
+		"torpe": {"react": 0.45, "dodge": 0.3, "fire": 0.55, "pre": false}}
+var _skip := false
+var _decide := ""
+var _rolls := {}
+var _snapped := {}
+var _deaths := 0
+var _was_dead := false
+var _died_forced := false
+var _boss_t := 0.0
+var _clip := -1
+var _soul0 := 0.0
+var _decided_t := -1.0
+var _tap_done := false
+var _intro_seen_again := false
+var _stuck_t := 0.0
+var _retry := {}
+
+
+func skip_intro() -> bool:
+	var k := _skip
+	return k
+
+
+func decide_key() -> String:
+	return _decide
+
+
+func _roll(id: int, p: float) -> bool:
+	if not _rolls.has(id):
+		_rolls[id] = randf() < p
+	return _rolls[id]
+
+
+func _boss_snap(tag: String) -> void:
+	if not _snapped.has(tag):
+		_snapped[tag] = true
+		_snap(tag, 0.0)
+
+
+func _boss_step(s: Dictionary, delta: float) -> bool:
+	var f: DeviumFight = main.level.fight
+	var h: Halbert = main.halbert
+	var mode := String(s["boss"])
+	var sk: Dictionary = SKILL[mode]
+	_skip = bool(s.get("skip", false))
+	_boss_t += delta
+	move = 0.0
+	_decide = ""
+	if int(_boss_t * 60.0) % 600 == 0:
+		_log("t %.0f: estado %d fase %d jefe %d, halbert %d, muertes %d, ataque %s, combate %.1f s" % [_boss_t, f.state,
+				f.phase, int(f.boss.hp) if is_instance_valid(f.boss) else -1, int(main.player_hp), _deaths, f._act, f.fight_time])
+	if main.player_dead:
+		if not _was_dead:
+			_was_dead = true
+			_deaths += 1
+			_log("muere %d a %.1f s de combate: jefe %d, golpes %s" % [_deaths, f.fight_time, int(f.boss.hp),
+					str(f.stats.keys().map(func(k): return [k, int(f.stats[k]["aciertos"]), int(f.stats[k]["dano"])]))])
+		return false
+	if _was_dead:
+		# reaparece en el altar: vuelve andando a la arena
+		if h.position.x < 250.0 * T:
+			move = 1.0
+			_unstick(h)
+			if f.state == DeviumFight.INTRO:
+				_intro_seen_again = true
+			return false
+		_was_dead = false
+		_retry = {"vida_jefe_al_volver": int(f.boss.hp), "vida_max": int(f.boss.max_hp), "fase": f.phase,
+				"intro_repetida": f.state == DeviumFight.INTRO or _intro_seen_again}
+		_log("reintento: " + str(_retry))
+	if s.has("die_at") and not _died_forced and f.fight_time > float(s["die_at"]):
+		_died_forced = true
+		_log("muerte forzada a %.1f s de combate (jefe a %d)" % [f.fight_time, int(f.boss.hp)])
+		main.hurt_player(999.0, Vector2.RIGHT)
+		return false
+	# capturas de cada ataque (la primera vez), del cambio de fase y de la decision
+	if f.state == DeviumFight.FIGHT and f._act != "":
+		var tags := {"lances": 0.45, "walls": 0.4, "ice": 0.6, "statues": 0.5, "charge": 0.6, "slide": 0.25}
+		if f._act_t > tags.get(f._act, 0.5) and f._act_t < tags.get(f._act, 0.5) + delta * 1.5:
+			_boss_snap("devium_" + {"lances": "lanzas", "walls": "muros", "ice": "hielo", "statues": "estatuas",
+					"charge": "carga", "slide": "deslizar"}[f._act])
+		if f._act == "charge" and f._stun > 0.0 and f._stun < f.data.stun_time - 0.3:
+			_boss_snap("devium_aturdido")
+		if f._act == "charge" and _clip < 0 and mode == "bueno":
+			_clip = 0
+	if f.state == DeviumFight.FIGHT and f.phase == 1 and f.boss.hp < f.boss.max_hp * 0.85:
+		_boss_snap("devium_fase1")
+	if f.state == DeviumFight.SHIFT and f._t > 0.7:
+		_boss_snap("devium_fase2")
+	if f.state == DeviumFight.FIGHT and f.phase == 2 and f.ice_t > 2.0 and f.statues.size() > 0:
+		_boss_snap("devium_fase2_campo")
+	if _clip >= 0 and _clip < 240:
+		if _clip % 3 == 0 and _shot_dir != "":
+			var img: Image = main.get_viewport().get_texture().get_image()
+			img.resize(640, 360, Image.INTERPOLATE_NEAREST)
+			DirAccess.make_dir_recursive_absolute(_shot_dir.path_join("clip"))
+			img.save_png(_shot_dir.path_join("clip/%03d.png" % (_clip / 3)))
+		_clip += 1
+	# decision
+	if f.state == DeviumFight.DEFEATED:
+		if f._t > 1.6:
+			_boss_snap("devium_decision")
+		if f._t > 1.3:
+			if s.get("tap", false) and not _tap_done:
+				_decide = String(s["decide"]) if f._t < 1.6 else ""
+				if f._t > 2.4:
+					_tap_done = true
+					report["toque_suelto"] = "no decide nada (sigue de rodillas)" if f.state == DeviumFight.DEFEATED else "DECIDE"
+			else:
+				if _soul0 == 0.0:
+					_soul0 = main.combat.soul
+				_decide = String(s["decide"])
+		return false
+	if f.state in [DeviumFight.DECIDED, DeviumFight.ENDED]:
+		if _decided_t < 0.0:
+			_decided_t = _boss_t
+			var st := {}
+			for k in f.stats:
+				var v: Dictionary = f.stats[k]
+				var esq := "-" if v.get("usos", 0) == 0 else "%d %%" % int(round(100.0 * (1.0 - float(v["aciertos"]) / float(v["usos"]))))
+				st[k] = {"veces": int(v.get("veces", 0)), "usos": int(v["usos"]), "aciertos": int(v["aciertos"]),
+						"dano": int(v["dano"]), "esquivadas": esq}
+			report["duelo_" + mode] = {"duracion_s": snappedf(f.fight_time, 0.1), "dano_recibido": int(f.damage_taken),
+					"muertes": _deaths, "vida_halbert_al_final": int(main.player_hp), "ataques": st,
+					"decision": f.choice, "alma": "%+.0f (de %.0f a %.0f)" % [main.combat.soul - _soul0, _soul0, main.combat.soul],
+					"reintento": _retry, "en_la_arena": h.position.x > 246.0 * T, "paso": main.abilities.get("paso", false)}
+			_log("duelo %s: %s" % [mode, str(report["duelo_" + mode])])
+		if _boss_t - _decided_t > 1.6:
+			_boss_snap("devium_" + ("perdonar" if f.choice == "spare" else "rematar") )
+		return f.crack_open and _boss_t - _decided_t > 2.0
+	if f.state != DeviumFight.FIGHT and f.state != DeviumFight.SHIFT:
+		return _boss_t > float(s["time"])
+	if _boss_t > float(s["time"]):
+		report["duelo_" + mode] = "NO TERMINA en %.0f s (jefe a %d)" % [_boss_t, int(f.boss.hp)]
+		return true
+	_boss_fight(f, h, sk, delta)
+	return false
+
+
+func _unstick(h: Halbert) -> void:
+	## andando contra algo (un muro de cristal, un escalon): salta
+	if absf(move) > 0.1 and h.is_on_floor() and absf(h.velocity.x) < 20.0:
+		_stuck_t += 1.0 / 60.0
+		if _stuck_t > 0.15:
+			_press = true
+			jump_held = true
+			_jump_t = t
+			_stuck_t = 0.0
+	else:
+		_stuck_t = 0.0
+	if t - _jump_t > 0.45:
+		jump_held = false
+
+
+func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> void:
+	var b: DeviumBoss = f.boss
+	var body := h.position + Side.height(0.9)
+	var jump := false
+	var dodge := 0.0
+	# lanzas (y disparos de estatua) en vuelo
+	for l in f.lances:
+		if not is_instance_valid(l) or 3.2 - l.life < float(sk["react"]):
+			continue
+		var rel: Vector2 = body - l.position
+		var along: float = rel.dot(l.dir)
+		var tta: float = along / l.speed
+		if along < 0.0 or tta > 0.7:
+			continue
+		var perp: Vector2 = rel - l.dir * along
+		if perp.length() > 80.0 or not _roll(l.get_instance_id(), float(sk["dodge"])):
+			continue
+		if absf(l.dir.y) < 0.5:
+			# casi horizontal: saltar justo antes (lo alto del salto dura ~0,5 s)
+			if tta < 0.32:
+				jump = true
+		else:
+			dodge = signf(perp.x) if absf(perp.x) > 4.0 else -signf(l.dir.x)
+	# aviso de lanzas: salir de las lineas antes de que salgan
+	if sk["pre"] and f._act == "lances" and not f._dirs.is_empty() and f._act_t > float(sk["react"]) \
+			and _roll(f.get_instance_id() * 7 + int(f.fight_time), float(sk["dodge"])):
+		var tip := f._tip()
+		var danger := func(p: Vector2) -> bool:
+			for d in f._dirs:
+				var r: Vector2 = p - tip
+				var al: float = r.dot(d)
+				if al > 0.0 and (r - d * al).length() < 70.0:
+					return true
+			return false
+		if danger.call(body):
+			for sgn in [1.0, -1.0]:
+				var q := body + Vector2(sgn * 220.0, 0)
+				if q.x > f.x_min and q.x < f.x_max and not danger.call(q):
+					dodge = sgn
+					break
+			if dodge == 0.0 and f._act_t > f.data.lance_telegraph - 0.12:
+				jump = true
+	# carga: saltar cuando se acerca
+	if f._act == "charge" and f._act_t >= f.data.charge_telegraph and f._stun <= 0.0:
+		var ahead: float = (h.position.x - b.position.x) * f._charge_dir
+		# salta cuando el bloque va a tocarle en 0,1-0,25 s (lo alto del salto dura ~0,55 s)
+		var lead: float = (ahead - 80.0) / (f.data.charge_speed * Side.PPU)
+		if ahead > 0.0 and lead < 0.25 and lead > -0.05 and _roll(f.get_instance_id() * 13 + int(f.fight_time / 3.0), float(sk["dodge"])):
+			jump = true
+	# colocacion: entre 4 y 8 tiles de Devium, dentro del patio
+	var dx: float = b.position.x - h.position.x
+	var dist := absf(dx) / T
+	var charging: bool = f._act == "charge" and f._stun <= 0.0
+	if charging:
+		move = 0.0      # quieto y saltar en el momento: huir en la misma direccion alarga el contacto
+	elif dodge != 0.0:
+		move = dodge
+	elif dist < 4.0:
+		move = -signf(dx)
+		if (move < 0.0 and h.position.x < f.x_min + T) or (move > 0.0 and h.position.x > f.x_max - T):
+			move = signf(dx)
+	elif dist > 8.0:
+		move = signf(dx)
+	if jump and h.is_on_floor():
+		_press = true
+		jump_held = true
+		_jump_t = t
+	_unstick(h)
+	# disparo: estatuas primero (bueno y normal), luego Devium; Muro de escarcha bajo Devium aturdido (bueno)
+	var tgt: Node2D = b
+	if sk["pre"]:
+		for e in f.statues:
+			if is_instance_valid(e) and not e.dead and (tgt == b or absf(e.position.x - h.position.x) < absf(tgt.position.x - h.position.x)):
+				tgt = e
+	aim = tgt.center() if tgt.has_method("center") else tgt.position
+	if fmod(_boss_t, 1.0) < float(sk["fire"]):     # rafagas: dispara esa fraccion de cada segundo
+		_fire = "b1"
+	if sk["dodge"] >= 1.0 and f._stun > 0.0 and main.cooldowns.get(&"frost_wall", 0.0) <= 0.0:
+		_fire = "p1"
+		aim = Vector2(b.position.x, b.position.y - 20.0)
+
+
+func _walls_test(delta: float) -> bool:
+	## dos muros de cristal con Halbert entre ellos: tiene que poder salir hacia los dos lados (saltandolos)
+	var f: DeviumFight = main.level.fight
+	var h: Halbert = main.halbert
+	if t <= delta * 1.5:
+		f.paused = true
+		h.position = Vector2(258.5 * T, 42.0 * T)
+		h.velocity = Vector2.ZERO
+		for x in [255.5, 262.5]:
+			var w := DeviumFight.CrystalWall.new()
+			w.fight = f
+			w.lifetime = 99.0
+			w.position = Vector2(x * T, 42.0 * T)
+			main.world.add_child(w)
+			main.barriers.append(w)
+			f.walls.append(w)
+		_snapped.erase("devium_muros_entre")
+		return false
+	if t > 0.5 and t < 0.6:
+		_boss_snap("devium_muros_entre")
+	var goal: float = 250.5 * T if t < 6.0 else 266.0 * T
+	if t >= 6.0 and not report.has("muros_izquierda"):
+		report["muros_izquierda"] = "sale (x %.1f)" % (h.position.x / T) if h.position.x < 254.0 * T else "ATRAPADO en x %.1f" % (h.position.x / T)
+		h.position = Vector2(258.5 * T, 42.0 * T)
+		h.velocity = Vector2.ZERO
+	move = 0.0 if absf(goal - h.position.x) < 20.0 else signf(goal - h.position.x)
+	_unstick(h)
+	if t >= 12.0:
+		report["muros_derecha"] = "sale (x %.1f)" % (h.position.x / T) if h.position.x > 264.0 * T else "ATRAPADO en x %.1f" % (h.position.x / T)
+		_log("muros: %s / %s" % [report["muros_izquierda"], report["muros_derecha"]])
+		for w in f.walls.duplicate():
+			w.shatter()
+		f.paused = false
+		return true
+	return false
+
+
 func aim_point() -> Vector2:
 	return aim
 
@@ -355,6 +642,20 @@ func step(delta: float) -> void:
 			i += 1
 			t = 0.0
 		return
+	if s.has("boss"):          # el duelo lleva su propia muerte y reintento
+		if _boss_step(s, delta):
+			_boss_t = 0.0
+			_deaths = 0
+			_died_forced = false
+			_clip = -1 if _clip < 0 else 999
+			_soul0 = 0.0
+			_decided_t = -1.0
+			_retry = {}
+			_intro_seen_again = false
+			_decide = ""
+			i += 1
+			t = 0.0
+		return
 	if main.player_dead:
 		move = 0.0
 		return
@@ -411,6 +712,27 @@ func step(delta: float) -> void:
 		_guard_check(String(s["guard_check"]))
 		i += 1
 		t = 0.0
+		return
+	if s.has("intro_wait"):
+		var f: DeviumFight = main.level.fight
+		if f.state == DeviumFight.RISE:
+			_boss_snap("devium_levanta")
+		if f.state == DeviumFight.FIGHT or t > 20.0:
+			report["intro"] = "%.1f s hasta el combate" % t
+			i += 1
+			t = 0.0
+		return
+	if s.has("boss_restart"):
+		main.level.fight.restart_for_test()
+		main.heal_player()
+		main.cooldowns.clear()
+		i += 1
+		t = 0.0
+		return
+	if s.has("walls_test"):
+		if _walls_test(delta):
+			i += 1
+			t = 0.0
 		return
 	if s.has("duel"):
 		if _duel_step(s, delta):
