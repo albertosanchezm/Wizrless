@@ -149,6 +149,9 @@ func step(delta: float) -> void:
 	elif s.has("legacy"):
 		h.legacy = s["legacy"]
 		done = true
+	elif s.has("weapon"):
+		main._toggle_weapon(StringName(s["weapon"]))
+		done = true
 	elif s.has("show"):
 		# vitrina: animaciones de habilidades que aun no tienen mecanica
 		move = 0.0

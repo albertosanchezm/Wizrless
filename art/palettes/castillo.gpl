@@ -1,0 +1,32 @@
+GIMP Palette
+Name: Wizardless Castillo
+Columns: 6
+#
+ 20  12  12	contorno_0
+ 36  22  26	sombra_profunda_0
+ 58  38  38	piedra_0
+ 85  58  50	piedra_1
+115  80  63	piedra_2
+146 105  79	piedra_3
+176 136  98	piedra_4
+204 170 128	piedra_5
+ 46  24  16	madera_0
+ 74  38  21	madera_1
+107  58  30	madera_2
+140  82  41	madera_3
+173 111  59	madera_4
+ 59  46  34	argamasa_0
+ 92  74  54	argamasa_1
+125 106  80	argamasa_2
+160 142 112	argamasa_3
+ 47  42  44	hierro_0
+ 78  68  72	hierro_1
+122  74  42	oxido_0
+168 101  46	oxido_1
+217 194 148	luz_0
+238 220 176	luz_1
+255 243 214	luz_2
+ 47  51  32	musgo_0
+ 77  82  48	musgo_1
+111 116  66	musgo_2
+122  31  31	estandarte_0

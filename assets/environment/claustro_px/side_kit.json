@@ -16,6 +16,10 @@
   "ledge": [
    6,
    7
+  ],
+  "moss": [
+   8,
+   9
   ]
  },
  "far": {
@@ -43,5 +47,20 @@
    188
   ],
   "top": 8
+ },
+ "torch": {
+  "file": "torch.png",
+  "frames": 3,
+  "size": [
+   108,
+   72
+  ]
+ },
+ "banner": {
+  "file": "banner.png",
+  "size": [
+   56,
+   120
+  ]
  }
 }

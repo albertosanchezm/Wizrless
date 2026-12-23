@@ -60,10 +60,16 @@ WORLD, SPELLS, SPELL_ALL = build_palettes()
 
 
 def get_palette(name, element=None):
-    """'world' (personajes, enemigos, props, tiles) o 'spell' (efectos; con element, solo esa familia
-    mas el mundo para el contorno)."""
+    """'world' (personajes, enemigos, props, tiles), 'spell' (efectos; con element, solo esa familia
+    mas el mundo para el contorno) o 'castillo' (marrones del nivel de la escuela, 28 colores:
+    tools/artgen/pixel/castle_palette.py)."""
     if name == "world":
         return WORLD
+    if name == "castillo":
+        import sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "artgen" / "pixel"))
+        import castle_palette
+        return castle_palette.colors()
     if name == "spell":
         if element:
             return [OUTLINE, FRACTURE_WHITE] + SPELLS[element] + WORLD[2:]
@@ -128,7 +134,7 @@ def swatch(path, cell=24):
 def main():
     p = argparse.ArgumentParser(description="Ajusta un sprite a la paleta maestra de Wizrless")
     p.add_argument("image", nargs="?")
-    p.add_argument("--palette", choices=["world", "spell"], default="world")
+    p.add_argument("--palette", choices=["world", "spell", "castillo"], default="world")
     p.add_argument("--element", choices=sorted(SPELL_BASE))
     p.add_argument("--out")
     p.add_argument("--preview", type=int, default=0, help="guardar tambien una vista ampliada xN")

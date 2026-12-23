@@ -342,6 +342,39 @@ STONE = [hsl(215, 12, 16), hsl(215, 10, 24), hsl(218, 8, 33), hsl(220, 6, 42), h
 MORTAR = [hsl(215, 12, 13), hsl(38, 10, 30)]
 MOSS = [hsl(52, 22, 30), hsl(168, 18, 30)]
 PLANK = [hsl(30, 20, 14), hsl(30, 22, 24), hsl(25, 26, 32), hsl(28, 22, 40)]
+COPING = [STONE[4], STONE[3], STONE[2], STONE[1]]
+CASTLE = None
+BG_MID_PAL = [hsl(215, 12, l) for l in (8, 13, 18, 24, 30, 37, 45)] + [hsl(38, 14, l) for l in (30, 42, 55)]
+BG_FAR_PAL = None  # None: el fondo del 2D tal cual
+
+
+def use_castle_palette():
+    """Paleta Castillo (castle_palette.py, 28 colores): marrones de castillo medieval, base del nivel de la
+    escuela. Sombras hacia el violeta, luces hacia el ocre."""
+    global STONE, MORTAR, MOSS, PLANK, COPING, BG_MID_PAL, BG_FAR_PAL, CASTLE
+    import castle_palette as CP
+    CASTLE = CP
+    s, a, r = CP.ramp("piedra"), CP.ramp("argamasa"), CP.ramp("madera")
+    STONE = [s[0], s[1], s[1], s[2], s[3]]  # relleno sobrio: el filo claro queda para coronaciones
+    MORTAR = [CP.ramp("contorno")[0], a[0]]
+    MOSS = CP.ramp("musgo")[1:]
+    PLANK = [r[0], r[2], r[3], r[4]]
+    COPING = [a[3], a[2], s[3], s[1]]
+    BG_MID_PAL = CP.ramp("contorno") + CP.ramp("sombra_profunda") + s[0:4] + a[0:2]
+    BG_FAR_PAL = CP.colors()
+
+
+def mossy(a, rng):
+    """Juntas bajas con musgo: la junta de abajo y algunas verticales se cubren, y asoma en el pie del sillar."""
+    m0, m1 = MOSS[0], MOSS[-1]
+    for x in range(16):
+        if rng.random() < 0.7:
+            a[15, x] = m0 if rng.random() < 0.6 else m1
+        if rng.random() < 0.3:
+            a[14, x] = m0
+        if rng.random() < 0.25:
+            a[8, x] = m0
+    return a
 
 
 def stone_tile(rng, top=False):
@@ -378,10 +411,10 @@ def stone_tile(rng, top=False):
     if top:
         # coronacion: losa de 4 px con borde de luz y algo de musgo
         for x in range(16):
-            a[0, x] = STONE[4]
-            a[1, x] = STONE[3]
-            a[2, x] = STONE[3] if rng.random() > 0.15 else STONE[2]
-            a[3, x] = STONE[1]
+            a[0, x] = COPING[0]
+            a[1, x] = COPING[1]
+            a[2, x] = COPING[1] if rng.random() > 0.15 else COPING[2]
+            a[3, x] = COPING[3]
             a[4, x] = MORTAR[0]
         for _ in range(rng.randint(1, 3)):
             a[0, rng.randint(0, 15)] = MOSS[0]
@@ -414,6 +447,8 @@ def build_tiles(native, assets):
     for i in range(2):
         tiles.append(np.dstack([stone_tile(rng, top=True), np.full((16, 16), 255, np.uint8)]))
     tiles += [ledge_tile(False), ledge_tile(True)]
+    for i in range(2):  # 8-9: relleno con musgo en las juntas bajas
+        tiles.append(np.dstack([mossy(stone_tile(rng), rng), np.full((16, 16), 255, np.uint8)]))
     atlas = Image.fromarray(np.concatenate(tiles, axis=1))
     save_pair(atlas, native, assets, "tiles.png")
 
@@ -438,14 +473,84 @@ def build_bg(native, assets):
     far = Image.open(OLD / "backgrounds" / "room2_arena_bg.png").convert("RGBA")
     far = far.crop((0, 0, far.width, 560))
     wide = far  # a pixel de juego 1:1 ya cubre el recorrido del paralaje (1241 px de ancho)
+    if BG_FAR_PAL:
+        wide = quantize(wide, BG_FAR_PAL)
     save_pair(wide, native, assets, "bg_far.png")
     # plano medio: la arqueria de Blender, reducida a pixel de juego y ajustada a la paleta del mundo
     mid = Image.open(ROOT / "art" / "lateral_pintado" / "environment" / "claustro_side" / "bg_mid.png").convert("RGBA")
     mid = mid.resize((mid.width // UP, mid.height // UP), Image.BOX)
-    pal = [hsl(215, 12, l) for l in (8, 13, 18, 24, 30, 37, 45)] + [hsl(38, 14, l) for l in (30, 42, 55)]
-    mid = quantize(mid, pal)
+    mid = quantize(mid, BG_MID_PAL)
     save_pair(mid, native, assets, "bg_mid.png")
     return wide.size, mid.size
+
+
+def build_props(native, assets):
+    """Antorcha de pared (3 fotogramas de llama) y estandarte rojo, en la paleta Castillo."""
+    CP = CASTLE
+    con, iron, rust = CP.ramp("contorno")[0], CP.ramp("hierro"), CP.ramp("oxido")
+    wood, light, red, sh = CP.ramp("madera"), CP.ramp("luz"), CP.ramp("estandarte")[0], CP.ramp("sombra_profunda")[0]
+    frames = []
+    flames = [["..a..", ".aba.", ".abc.", "abcba", ".bcb.", "..c.."],
+              ["...a.", "..ab.", ".abc.", ".bcba", ".bcb.", "..c.."],
+              [".a...", ".ba..", ".bca.", "abcb.", ".bcb.", "..c.."]]
+    fcol = {"a": rust[1], "b": light[0], "c": light[2]}
+    for fl in flames:
+        a = np.zeros((18, 9, 4), np.uint8)
+        put = lambda x, y, c: a.__setitem__((y, x), list(c) + [255])
+        for j, row in enumerate(fl):
+            for i, ch in enumerate(row):
+                if ch in fcol:
+                    put(2 + i, j, fcol[ch])
+        for y in range(6, 13):                      # mango de madera
+            put(4, y, wood[3] if y < 9 else wood[2])
+            put(5, y, wood[1])
+        for x in range(2, 8):                       # copa de hierro
+            put(x, 6, iron[1] if x % 2 else rust[0])
+        for y in range(12, 17):                     # soporte a la pared
+            put(4, y, iron[1])
+        for x in range(2, 7):
+            put(x, 16, iron[0])
+        put(3, 15, iron[1]); put(5, 15, rust[0])
+        frames.append(Image.fromarray(outline_soft(a, con)))
+    torch = Image.new("RGBA", (9 * 3, 18))
+    for i, f in enumerate(frames):
+        torch.paste(f, (i * 9, 0))
+    save_pair(torch, native, assets, "torch.png")
+    # estandarte: barra de hierro, pano rojo con pliegues y remate en punta, emblema de pergamino
+    w, h = 14, 30
+    b = np.zeros((h, w, 4), np.uint8)
+    put = lambda x, y, c: b.__setitem__((y, x), list(c) + [255])
+    for x in range(0, w):
+        put(x, 1, iron[1] if 0 < x < w - 1 else rust[1])
+    for y in range(2, h):
+        depth = y - 22
+        for x in range(2, w - 2):
+            if depth > 0 and abs(x - (w - 1) / 2) < depth * 0.9 - 0.5:
+                continue                              # punta en V
+            fold = (x - 2) % 4
+            put(x, y, sh if fold == 3 else red)
+    for y, x in [(9, 6), (9, 7), (10, 5), (10, 8), (11, 6), (11, 7), (12, 6), (12, 7), (13, 5), (13, 8)]:
+        put(x, y, light[0])                           # emblema
+    put(5, 11, rust[1]); put(8, 11, rust[1])
+    banner = Image.fromarray(outline_soft(b, con))
+    save_pair(banner, native, assets, "banner.png")
+    return torch.size, banner.size
+
+
+def outline_soft(a, color):
+    h, w, _ = a.shape
+    op = a[..., 3] > 0
+    out = a.copy()
+    for y in range(h):
+        for x in range(w):
+            if op[y, x]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h and op[yy, xx]:
+                    out[y, x] = list(color) + [255]
+                    break
+    return out
 
 
 def build_pillar(native, assets):
@@ -481,8 +586,13 @@ def build_pillar(native, assets):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="halbert,novice,tiles,bg,pillar")
+    ap.add_argument("--only", default="novice,tiles,bg,props,pillar")
+    ap.add_argument("--palette", default="castle", choices=["castle", "bible"],
+                    help="castle: paleta Castillo (marrones, base del nivel); bible: grises frios del art bible")
     args = ap.parse_args()
+    if args.palette == "castle":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        use_castle_palette()
     only = set(args.only.split(","))
     nat = ROOT / "art" / "pixel"
     env = ROOT / "assets" / "environment" / "claustro_px"
@@ -494,11 +604,15 @@ def main():
         build_tiles(nat / "claustro", env)
     kit_path = env / "side_kit.json"
     kit = json.loads(kit_path.read_text()) if kit_path.exists() else {}
-    kit.update({"pixel": UP, "tile": 16 * UP, "tiles": {"file": "tiles.png", "fill": [0, 1, 2, 3], "top": [4, 5], "ledge": [6, 7]}})
+    kit.update({"pixel": UP, "tile": 16 * UP, "tiles": {"file": "tiles.png", "fill": [0, 1, 2, 3], "top": [4, 5], "ledge": [6, 7], "moss": [8, 9]}})
     if "bg" in only:
         fs, ms = build_bg(nat / "claustro", env)
         kit["far"] = {"file": "bg_far.png", "size": [fs[0] * UP, fs[1] * UP]}
         kit["mid"] = {"file": "bg_mid.png", "size": [ms[0] * UP, ms[1] * UP]}
+    if "props" in only and CASTLE:
+        ts, bs = build_props(nat / "claustro", env)
+        kit["torch"] = {"file": "torch.png", "frames": 3, "size": [ts[0] * UP, ts[1] * UP]}
+        kit["banner"] = {"file": "banner.png", "size": [bs[0] * UP, bs[1] * UP]}
     if "pillar" in only:
         ps = build_pillar(nat / "claustro", env)
         kit["pillar"] = {"file": "crystal_pillar.png", "size": [ps[0] * UP, ps[1] * UP],

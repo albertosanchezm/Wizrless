@@ -13,6 +13,9 @@ var rows := 0
 var tiles: TileMapLayer
 var _layers: Array = []   # [Sprite2D, factor]
 var _meta: Dictionary
+var _torches: Array = []  # Sprite2D con 3 fotogramas de llama
+var _halos: Array = []
+var _t := 0.0
 
 
 func setup(lines: Array) -> void:
@@ -29,6 +32,7 @@ func _ready() -> void:
 	_meta = JSON.parse_string(FileAccess.get_file_as_string(KIT + "side_kit.json"))
 	_build_background()
 	_build_tiles()
+	_build_props()
 
 
 func _build_tiles() -> void:
@@ -45,10 +49,11 @@ func _build_tiles() -> void:
 	src.texture_region_size = Vector2i(TILE, TILE)
 	ts.add_source(src, 0)  # antes de crear los tiles: si no, no conocen las capas de fisica
 	var h := TILE / 2.0
-	for i in 8:
+	var moss: Array = _meta["tiles"].get("moss", [])
+	for i in 8 + moss.size():
 		src.create_tile(Vector2i(i, 0))
 		var td := src.get_tile_data(Vector2i(i, 0), 0)
-		if i < 6:
+		if i < 6 or i >= 8:
 			td.add_collision_polygon(0)
 			td.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
 		else:
@@ -67,20 +72,99 @@ func _build_tiles() -> void:
 			if c == "#":
 				var top := y > 0 and map[y - 1][x] != "#"
 				var t := 4 + rng.randi() % 2 if top else rng.randi() % 4
+				if not top and moss.size() > 0 and _low_joint(x, y) and rng.randf() < 0.7:
+					t = int(moss[rng.randi() % moss.size()])
 				tiles.set_cell(Vector2i(x, y), 0, Vector2i(t, 0))
 			elif c == "=":
 				var bracket := (x % 3 == 1) and (x > 0 and map[y][x - 1] == "=") and (x < cols - 1 and map[y][x + 1] == "=")
 				tiles.set_cell(Vector2i(x, y), 0, Vector2i(7 if bracket else 6, 0))
 
 
+## Pie de muro: piedra con aire a un lado y suelo de piedra bajo ese aire.
+func _low_joint(x: int, y: int) -> bool:
+	if y >= rows - 1:
+		return false
+	for dx in [-1, 1]:
+		var nx: int = x + dx
+		if nx >= 0 and nx < cols and map[y][nx] != "#" and map[y + 1][nx] == "#":
+			return true
+	return false
+
+
+func _air(x: int, y: int) -> bool:
+	return x >= 0 and x < cols and y >= 0 and y < rows and map[y][x] == "."
+
+
+## Antorchas con halo de vela y estandartes rojos en el muro del fondo, sobre huecos de aire.
+func _build_props() -> void:
+	if not _meta.has("torch"):
+		return
+	var tex_t: Texture2D = load(KIT + String(_meta["torch"]["file"]))
+	var tex_b: Texture2D = load(KIT + String(_meta["banner"]["file"]))
+	var halo_tex := GradientTexture2D.new()
+	var hg := Gradient.new()
+	hg.set_color(0, Color8(255, 243, 214, 70))   # luz
+	hg.set_color(1, Color8(238, 220, 176, 0))     # vela, a transparente
+	halo_tex.gradient = hg
+	halo_tex.fill = GradientTexture2D.FILL_RADIAL
+	halo_tex.fill_from = Vector2(0.5, 0.5)
+	halo_tex.fill_to = Vector2(1.0, 0.5)
+	halo_tex.width = 64
+	halo_tex.height = 64
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var n := 0
+	for y in range(2, rows - 3):
+		for x in range(1, cols - 1):
+			# hueco de pared con tres tiles de aire debajo y suelo despues: a la altura de la cabeza o mas
+			if not (_air(x, y) and _air(x, y + 1) and _air(x, y + 2) and map[y + 3][x] != "."):
+				continue
+			if not (_air(x - 1, y) and _air(x + 1, y)):
+				continue
+			n += 1
+			var pos := Vector2(x * TILE + TILE / 2.0, y * TILE + TILE / 2.0)
+			if n % 7 == 3:
+				var t := Sprite2D.new()
+				t.texture = tex_t
+				t.hframes = int(_meta["torch"]["frames"])
+				t.position = pos
+				t.z_index = -12
+				add_child(t)
+				_torches.append(t)
+				var h := Sprite2D.new()
+				h.texture = halo_tex
+				h.material = add
+				h.scale = Vector2(3.5, 3.5)
+				h.position = pos + Vector2(0, -24)
+				h.z_index = -11
+				add_child(h)
+				_halos.append(h)
+			elif n % 7 == 6 and _air(x, y - 1):
+				var b := Sprite2D.new()
+				b.texture = tex_b
+				b.centered = false
+				b.position = Vector2(x * TILE + TILE / 2.0 - tex_b.get_width() / 2.0, y * TILE - TILE / 2.0)
+				b.z_index = -12
+				add_child(b)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	for i in _torches.size():
+		_torches[i].frame = int(_t * 8.0 + i * 1.7) % _torches[i].hframes
+		var f := 1.0 + 0.08 * sin(_t * 11.0 + i * 2.3) + 0.05 * sin(_t * 17.0 + i)
+		_halos[i].scale = Vector2(6, 6) * f
+		_halos[i].modulate.a = 0.75 + 0.25 * sin(_t * 9.0 + i * 1.3)
+
+
 func _build_background() -> void:
 	var back := ColorRect.new()
-	back.color = Color(0.03, 0.035, 0.05)
+	back.color = Color8(14, 11, 15)  # paleta Castillo: vacio
 	back.size = size_px() + Vector2(4000, 4000)
 	back.position = Vector2(-2000, -2000)
 	back.z_index = -30
 	add_child(back)
-	for spec in [["far", 0.35, Color(0.42, 0.42, 0.5), -25], ["mid", 0.62, Color(0.62, 0.62, 0.7), -20]]:
+	for spec in [["far", 0.35, Color(0.5, 0.46, 0.44), -25], ["mid", 0.62, Color(0.74, 0.7, 0.66), -20]]:
 		var s := Sprite2D.new()
 		s.texture = load(KIT + String(_meta[spec[0]]["file"]))
 		s.centered = false
@@ -91,8 +175,8 @@ func _build_background() -> void:
 	# niebla baja entre el fondo y la sala
 	var fog := Sprite2D.new()
 	var g := Gradient.new()
-	g.set_color(0, Color(0.1, 0.12, 0.18, 0.0))
-	g.set_color(1, Color(0.1, 0.12, 0.18, 0.55))
+	g.set_color(0, Color8(26, 20, 24, 0))
+	g.set_color(1, Color8(26, 20, 24, 140))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_from = Vector2(0, 0)
