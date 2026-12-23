@@ -37,6 +37,11 @@ var _arm_anims: Array = []
 ## mismo color (palidos en neutro); con Legado fuerte, grietas de brasa y sombra desfasada. Ver _update_soul.
 var legacy := false                # lo pone el alma (soul < 0); queda por compatibilidad con la demo
 var soul := 15.0                   # valor del Alma (combat.soul), lo pone main cada fotograma
+## resplandor del alma (sutil, a resolucion de ventana; ver main._make_aura_view y shaders/soul_glow.gdshader)
+@export var aura_max_alpha := 0.15  # opacidad a +-100; a +-40 queda en ~0.05
+@export var aura_radius := 6.0      # alcance del resplandor en pixeles de juego
+var aura_color := Color.WHITE       # lo leen main y el shader del resplandor
+var aura_alpha := 0.0
 var _aura_body: AnimatedSprite2D
 var _aura_arm: Sprite2D
 var _aura_mat: ShaderMaterial
@@ -101,14 +106,15 @@ func _ready() -> void:
 	for l in [_shadow, _soul_cracks, _soul_eyes]:
 		l.visible = false
 		add_child(l)
-	# aura del alma: copias del cuerpo y del brazo detras del personaje con el shader del anillo
+	# aura del alma: siluetas del cuerpo y del brazo que solo ve la vista del resplandor (capa de visibilidad 2)
+	visibility_layer = 3
 	_aura_mat = ShaderMaterial.new()
-	_aura_mat.shader = load("res://shaders/soul_aura.gdshader")
+	_aura_mat.shader = load("res://shaders/soul_silhouette.gdshader")
 	_aura_body = AnimatedSprite2D.new()
 	_aura_body.sprite_frames = body.sprite_frames
 	_aura_body.offset = body.offset
 	_aura_body.material = _aura_mat
-	_aura_body.z_index = -1
+	_aura_body.visibility_layer = 2
 	add_child(_aura_body)
 	move_child(_aura_body, 0)
 	arm.material = body.material
@@ -117,7 +123,7 @@ func _ready() -> void:
 	_aura_arm.texture = arm.texture
 	_aura_arm.hframes = arm.hframes
 	_aura_arm.material = _aura_mat
-	_aura_arm.z_index = -1
+	_aura_arm.visibility_layer = 2
 	add_child(_aura_arm)
 	_shoulder = Vector2(_meta["arm"]["shoulder"][0], _meta["arm"]["shoulder"][1])
 
@@ -133,9 +139,7 @@ func show_anim(anim: String, secs: float) -> void:
 ## |alma| de 0 a 100 y por debajo de 5 no hay aura. Con Legado fuerte asoman las grietas de brasa y, pasado -50,
 ## la sombra desfasada; los ojos siempre siguen el alma (palidos en neutro).
 const SOUL_RED := Color8(255, 52, 28)
-const SOUL_RED_CORE := Color8(255, 150, 96)
 const SOUL_BLUE := Color8(79, 149, 255)        # #4f95ff: entre el violeta de la tunica y el cian de la Sal
-const SOUL_BLUE_CORE := Color8(180, 210, 255)
 
 
 func soul_strength() -> float:
@@ -149,11 +153,9 @@ func _update_soul() -> void:
 	legacy = neg
 	var col := SOUL_RED if neg else SOUL_BLUE
 	var t := Time.get_ticks_msec() * 0.001
-	_aura_mat.set_shader_parameter("aura_color", col)
-	_aura_mat.set_shader_parameter("core_color", SOUL_RED_CORE if neg else SOUL_BLUE_CORE)
-	var vis := smoothstep(0.0, 0.15, k) * (0.68 + 0.32 * k)  # nace suave cerca de 0 y crece hasta 1
-	_aura_mat.set_shader_parameter("strength", vis * (0.88 + 0.12 * sin(t * 5.0)))
-	_aura_mat.set_shader_parameter("radius", 1.0 + 3.0 * sqrt(k))  # continuo: ~2.8 px a +-40, 4 px a +-100
+	# resplandor casi imperceptible: nada cerca de 0, ~0.05 a +-40 y aura_max_alpha a +-100; respiracion lenta
+	aura_color = col
+	aura_alpha = aura_max_alpha * smoothstep(0.0, 0.15, k) * pow(k, 1.1) * (0.9 + 0.1 * sin(t * 1.2))
 	_aura_body.visible = k > 0.0
 	_aura_body.animation = body.animation
 	_aura_body.frame = body.frame

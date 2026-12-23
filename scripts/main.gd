@@ -56,6 +56,7 @@ func _ready() -> void:
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check
 	seed(3)
 	_make_view()
+	_make_aura_view()
 	room = Room.new()
 	room.setup(build_map())
 	world.add_child(room)
@@ -145,6 +146,49 @@ func _make_view() -> void:
 	box.add_child(view)
 	world = Node2D.new()
 	view.add_child(world)
+
+
+## Resplandor del alma: una segunda vista a 640x360 que comparte el mundo pero solo dibuja la capa de visibilidad
+## 2 (las siluetas de Halbert), con la misma transformacion de lienzo que la vista del juego copiada justo antes de
+## dibujar (sin retraso). Su textura se desenfoca a resolucion de ventana encima del mundo y debajo del HUD.
+var aura_view: SubViewport
+var aura_rect: TextureRect
+var _glow: ShaderMaterial
+
+
+func _make_aura_view() -> void:
+	view.canvas_cull_mask = 1
+	world.visibility_layer = 3
+	aura_view = SubViewport.new()
+	aura_view.size = GAME_RES
+	aura_view.transparent_bg = true
+	aura_view.world_2d = view.world_2d
+	aura_view.canvas_cull_mask = 2
+	aura_view.snap_2d_transforms_to_pixel = true
+	aura_view.snap_2d_vertices_to_pixel = true
+	aura_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	aura_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(aura_view)
+	_glow = ShaderMaterial.new()
+	_glow.shader = load("res://shaders/soul_glow.gdshader")
+	_glow.set_shader_parameter("sil_lin", aura_view.get_texture())
+	_glow.set_shader_parameter("sil_near", aura_view.get_texture())
+	_glow.set_shader_parameter("game_res", Vector2(GAME_RES))
+	aura_rect = TextureRect.new()
+	aura_rect.texture = aura_view.get_texture()
+	aura_rect.size = Vector2(GAME_RES) * 3.0
+	aura_rect.material = _glow
+	aura_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(aura_rect)
+	RenderingServer.frame_pre_draw.connect(_sync_aura_view)
+
+
+func _sync_aura_view() -> void:
+	aura_view.canvas_transform = view.canvas_transform
+	if halbert:
+		_glow.set_shader_parameter("glow_color", halbert.aura_color)
+		_glow.set_shader_parameter("alpha", halbert.aura_alpha)
+		_glow.set_shader_parameter("radius", halbert.aura_radius)
 
 
 func spawn_dummy(p: Vector2) -> Enemy:
