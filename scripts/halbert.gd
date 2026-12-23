@@ -134,8 +134,8 @@ func show_anim(anim: String, secs: float) -> void:
 ## la sombra desfasada; los ojos siempre siguen el alma (palidos en neutro).
 const SOUL_RED := Color8(255, 52, 28)
 const SOUL_RED_CORE := Color8(255, 150, 96)
-const SOUL_BLUE := Color8(52, 84, 255)
-const SOUL_BLUE_CORE := Color8(150, 176, 255)
+const SOUL_BLUE := Color8(79, 149, 255)        # #4f95ff: entre el violeta de la tunica y el cian de la Sal
+const SOUL_BLUE_CORE := Color8(180, 210, 255)
 
 
 func soul_strength() -> float:
@@ -151,9 +151,9 @@ func _update_soul() -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	_aura_mat.set_shader_parameter("aura_color", col)
 	_aura_mat.set_shader_parameter("core_color", SOUL_RED_CORE if neg else SOUL_BLUE_CORE)
-	var vis := smoothstep(0.0, 0.15, k) * (0.5 + 0.5 * k)  # nace suave cerca de 0 y crece hasta 1
+	var vis := smoothstep(0.0, 0.15, k) * (0.68 + 0.32 * k)  # nace suave cerca de 0 y crece hasta 1
 	_aura_mat.set_shader_parameter("strength", vis * (0.88 + 0.12 * sin(t * 5.0)))
-	_aura_mat.set_shader_parameter("radius", 1.0 + roundf(k * 3.0))
+	_aura_mat.set_shader_parameter("radius", 1.0 + 3.0 * sqrt(k))  # continuo: ~2.8 px a +-40, 4 px a +-100
 	_aura_body.visible = k > 0.0
 	_aura_body.animation = body.animation
 	_aura_body.frame = body.frame

@@ -119,6 +119,9 @@ static func aura_steps() -> Array:
 		st.append({"soul": float(v)})
 		st.append({"aim_ang": 15, "side": 1.0, "show": "idle", "secs": 0.4})
 		st.append({"aim_ang": 15, "side": 1.0, "snap": "aura_%d" % v})
+	# a +100, con un proyectil de Sal recien lanzado al lado para comparar el azul con el cian
+	st.append({"aim_ang": 15, "side": 1.0, "fire": "b1", "at": "aim", "n": 1})
+	st.append({"aim_ang": 15, "side": 1.0, "snap": "aura_100_sal"})
 	return st
 
 

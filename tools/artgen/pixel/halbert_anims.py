@@ -385,7 +385,10 @@ def soul_layers(ref):
 
 
 # ------------------------------------------------------------------------------------------ brazo que apunta
-def arm_sheet(ref, angles, cell=80):
+ARM_CELL = 96       # celda del brazo: el baculo mide ~37 px desde el hombro; margen para el aura de 4 px
+
+
+def arm_sheet(ref, angles, cell=ARM_CELL):
     """Brazo con el baculo apuntando: manga y mano dibujadas en la paleta, vara y nudo recortados de la referencia.
     Una celda por angulo (0 = delante, +90 = arriba), con el hombro en el centro de la celda."""
     robe = [(41, 20, 65), (60, 36, 104), (88, 54, 150), (117, 77, 191)]
@@ -460,7 +463,7 @@ SLEEVE_BACK = 3     # cuanto nace la manga por detras del pivote
 ARM_INSET = (-2, 1)  # el pivote del brazo se mete en el cuerpo: hacia la espalda y hacia abajo
 
 
-def arm_gap_check(body_frames, shifts, arm_frames, angles, feet, shoulder, cell=80):
+def arm_gap_check(body_frames, shifts, arm_frames, angles, feet, shoulder, cell=ARM_CELL):
     """Compone el brazo sobre el cuerpo en cada fotograma y angulo, y cuenta los pixeles transparentes en la
     union (eje del brazo de -1 a 4 px desde el hombro, 2 px a cada lado). Devuelve [(fotograma, angulo, n)]."""
     bad = []
@@ -597,7 +600,7 @@ def main():
             gaps[name] = bad
     print("hueco hombro-manga:", gaps if gaps else "ninguno")
     arm_gaps = {k: [list(map(float, b)) for b in v] for k, v in gaps.items()}
-    meta["arm"] = {"file": "halbert_arm.png", "angles": angles, "cell": [80 * UP, 80 * UP],
+    meta["arm"] = {"file": "halbert_arm.png", "angles": angles, "cell": [ARM_CELL * UP, ARM_CELL * UP],
                    "shoulder": [(sh[0] + rig.off[0]) * UP - meta["pivot"][0], (sh[1] + rig.off[1]) * UP - meta["pivot"][1]],
                    "length": length * UP, "shoulder_shift": shifts}
     (assets / "halbert_side.json").write_text(json.dumps(meta, indent=1))
