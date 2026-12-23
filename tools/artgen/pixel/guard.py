@@ -10,7 +10,8 @@ La capucha sale de los pixeles del novicio retocado por Alberto (art/pixel/novic
 El cuerpo se dibuja aqui siguiendo sus criterios: 4 tonos por tela con luz de frente y arriba, pliegues de 1 px,
 contorno de 1 px salvo en los bordes del manto, que llevan su tono mas oscuro, y brillo en la tela granate.
 - esclavina gris verdosa que cae sobre los hombros (la capucha), manto detras hasta las pantorrillas
-- tunica azul pizarra, faldon granate abierto, cinturon, medallon dorado redondo con correa
+- tunica azul pizarra bajo una sobretunica granate abierta por delante, cinturon, medallon dorado redondo con
+  correa
 - brazos negros, mano clara que agarra la lanza, botas negras con los pies separados
 - lanza aparte: asta nudosa mas alta que el guardia, regaton de hierro, hoja de acero y un toque turquesa (su foco)
 G1: fiel a la referencia. G2: mas armadura (hombrera, peto y grebas de acero). G3: jubon de cuero tachonado, brazal
@@ -122,26 +123,26 @@ def draw(kind, arm=True):
                 d.p(x, y, ACE[0] if x == bx[0] else ACE[1])
             for x in range(fx[0], fx[1]):
                 d.p(x, y, ACE[3] if x >= fx[1] - 2 else ACE[2])
-    # --- faldon de la tunica (bajo el cinturon): de 19-43 a 19-45
+    # --- sobretunica granate abierta por delante (como la referencia): granate a la espalda y en el borde
+    # delantero, la tunica azul pizarra a la vista en la abertura
     for y in range(46, 57):
         x1 = 42 + (y - 46) // 6
-        d.span(y, 19, x1, TUN)
-    for y in range(47, 56, 1):                    # pliegues de la tunica
-        d.p(24 + (y - 47) // 4, y, TUN[0])
-        d.p(28, y, TUN[1])
-    # faldon granate abierto al frente
-    for y in range(46, 57):
-        x0, x1 = 33 - (y - 46) // 6, 40 + (y - 46) // 6
-        for x in range(x0, x1 + 1):
-            c = GRA[2]
-            if x == x0:
-                c = GRA[0]
-            elif x == x1 - 1 and y < 54:
-                c = GRA[3]                         # brillo de Alberto
-            elif x == x0 + 1 or (x == x0 + 4 and y > 49):
-                c = GRA[1]
+        o0, o1 = 32 - (y - 46) // 5, 37 + (y - 46) // 4        # abertura, se abre hacia abajo
+        for x in range(19, x1 + 1):
+            if o0 <= x <= o1:
+                t = (x - o0) / max(1, o1 - o0)
+                c = TUN[1] if t < 0.3 else (TUN[3] if t > 0.8 else TUN[2])
+            else:
+                c = GRA[1] if x < 23 else GRA[2]
+                if x == o0 - 1 or x == o1 + 1:
+                    c = GRA[0]                      # canto de la abertura en sombra
+                elif x == o0 - 2 or (x == x1 - 1 and y < 54):
+                    c = GRA[3]                      # brillo de Alberto
             d.p(x, y, c)
-    for x in range(32, 44):                       # bajo del faldon
+    for y in range(47, 56):                       # pliegues del granate a la espalda
+        d.p(24 + (y - 47) // 4, y, GRA[0])
+        d.p(28, y, GRA[1])
+    for x in range(19, 46):                       # bajo en sombra
         if d.get(x, 56) in GRA:
             d.p(x, 56, GRA[0])
     # --- torso (pecho y cintura)
