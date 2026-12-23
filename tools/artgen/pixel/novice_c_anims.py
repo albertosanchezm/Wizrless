@@ -28,14 +28,22 @@ SAL = [(52, 140, 170), (120, 214, 236), (214, 248, 252)]
 TOP = 13                      # fila de la cima de la capucha en la celda (alto 51, pies en 63)
 
 
+REF = NAT / "novicio_c_ref.png"   # retocado a mano por Alberto: FUENTE DE VERDAD, solo se lee
+
+
 def reference():
-    im = Image.open(SRC).convert("RGBA")
-    a = np.asarray(im)
-    xs = np.nonzero(a[-3:, :, 3])[1]
-    ox = 31 - (xs.min() + xs.max()) // 2
-    cell = Image.new("RGBA", (64, 64))
-    cell.alpha_composite(im, (ox, TOP))
-    return cell
+    """la referencia de Alberto tal cual (celda 64x64, pies en la fila 63, mirando a la derecha); si llegara a otra
+    escala o con fondo, se normaliza en memoria sin interpolar"""
+    im = Image.open(REF).convert("RGBA")
+    if im.size != (64, 64):
+        k = im.width // 64
+        im = im.resize((im.width // k, im.height // k), Image.NEAREST)
+    a = np.asarray(im).copy()
+    if (a[..., 3] == 255).all():                 # fondo opaco: el color de la esquina pasa a transparente
+        a[(a[..., :3] == a[0, 0, :3]).all(-1)] = 0
+    a[a[..., 3] < 128] = 0
+    a[a[..., 3] >= 128, 3] = 255
+    return Image.fromarray(a)
 
 
 RIG = {
@@ -52,8 +60,7 @@ RIG = {
     ],
 }
 TIP = (49, 48)                # cristal del baston en la referencia
-EYES = [(33, 22), (33, 23), (37, 22), (37, 23)]   # ojos blancos en la referencia (la limpieza los borraria)
-EYE = (236, 244, 240)
+EYE = (236, 244, 240)          # ojos blancos: se leen de la referencia (filas de la capucha) y se reponen tras limpiar
 
 
 def anims():
@@ -86,20 +93,55 @@ def anims():
         {"torso": {"rot": -10}, "head": {"rot": -8}, "_root": {"dx": -2}, "arm": {"rot": 20}, "skirt": {"shear": 2}},
         {"torso": {"rot": -5}, "head": {"rot": -3}, "_root": {"dx": -1}, "arm": {"rot": 8}, "skirt": {"shear": 1}},
     ]
+    # muerte por partes: se le doblan las rodillas, cae de rodillas sobre la tela, el cuerpo se vence hacia
+    # delante y la tela se extiende por el suelo; la capucha (rigida) acompana al cuerpo y queda la ultima
     A["death"] = [
-        {"torso": {"rot": -10}, "head": {"rot": -10}, "_root": {"dx": -2}, "arm": {"rot": 25}},
-        {"torso": {"rot": 8}, "head": {"rot": 10}, "arm": {"rot": 40}, "_root": {"dy": 3},
-         "front_leg": {"rot": -20}, "back_leg": {"rot": 18}, "skirt": {"tuck": 0.3}},
-        {"torso": {"rot": 18}, "head": {"rot": 18}, "arm": {"rot": 60}, "_root": {"dy": 7},
-         "front_leg": {"rot": -40, "dy": -3}, "back_leg": {"rot": 30, "dy": -3}, "skirt": {"tuck": 0.5}},
-        {"_root": {"dy": 10}, "torso": {"rot": 30}, "head": {"rot": 24}, "arm": {"rot": 70},
-         "_hide": ["front_leg", "back_leg"], "skirt": {"tuck": 0.6}},
-        {"_root": {"dy": 13}, "torso": {"rot": 48}, "head": {"rot": 32}, "arm": {"rot": 45},
-         "_hide": ["front_leg", "back_leg"], "skirt": {"tuck": 0.7}},
-        {"_root": {"dy": 15}, "torso": {"rot": 58}, "head": {"rot": 38}, "arm": {"rot": 25},
-         "_hide": ["front_leg", "back_leg"], "skirt": {"tuck": 0.75}},
+        {"torso": {"rot": -8}, "head": {"rot": -6}, "_root": {"dx": -1}, "arm": {"rot": 18}, "skirt": {"shear": 1}},
+        {"_root": {"dy": 3}, "front_leg": {"rot": -30, "dy": -2}, "back_leg": {"rot": 25, "dy": -2},
+         "torso": {"rot": 3}, "head": {"rot": 2}, "arm": {"rot": 30}, "skirt": {"tuck": 0.2, "flare": 0.4}},
+        {"_root": {"dy": 6}, "_hide": ["front_leg", "back_leg"], "torso": {"rot": 6}, "head": {"rot": 4},
+         "arm": {"rot": 55}, "skirt": {"flare": 1.2, "sy": 0.85}},
+        {"_root": {"dy": 8}, "_hide": ["front_leg", "back_leg"], "torso": {"rot": 18}, "head": {"rot": 14},
+         "arm": {"rot": 75}, "skirt": {"flare": 1.6, "sy": 0.75}},
+        {"_root": {"dy": 9}, "_hide": ["front_leg", "back_leg"], "torso": {"rot": 42}, "head": {"rot": 26},
+         "arm": {"rot": 80}, "skirt": {"flare": 2.0, "sy": 0.65}},
+        {"_root": {"dy": 10}, "_hide": ["front_leg", "back_leg"], "torso": {"rot": 62}, "head": {"rot": 34},
+         "arm": {"rot": 85}, "skirt": {"flare": 2.3, "sy": 0.6}},
     ]
     return A
+
+
+EDGE = {OL, (12, 8, 16), (55, 4, 15)}   # bordes de Alberto: contorno, hueco de la capucha y granate oscuro
+
+
+def post(a, rig):
+    """como cutout.post, pero respeta el contorno selectivo de Alberto: no pone contorno junto a un borde que ya
+    es hueco negro o granate oscuro (nuca de la capucha, esclavina)"""
+    a = C.to_palette(a, rig.palette)
+    a = C.clean(a, rig.outline)
+    op = a[..., 3] > 0
+    edge = op & np.isin(a[..., :3].astype(np.int32) @ np.array([65536, 256, 1]),
+                        [r * 65536 + g * 256 + b for r, g, b in EDGE])
+    body = op & ~edge
+    need = np.zeros_like(op)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        need |= C._shift(body, dx, dy)
+    need &= ~op
+    a[need] = list(OL) + [255]
+    return a
+
+
+def check_identity(rig):
+    """comprobacion automatica: el fotograma 0 de quieto (nativo y x4 del juego) es la referencia de Alberto"""
+    ref = np.asarray(reference())
+    ox, oy = rig.off
+    nat = np.asarray(Image.open(NAT / "novicio_c_idle.png").convert("RGBA"))[oy:oy + 64, ox:ox + 64]
+    big = Image.open(OUT / "novicio_c_idle.png").convert("RGBA")
+    big = np.asarray(big.resize((big.width // UP, big.height // UP), Image.NEAREST))[oy:oy + 64, ox:ox + 64]
+    for name, f in (("nativo", nat), ("x4", big)):
+        bad = int((f != ref).any(-1).sum())
+        assert bad == 0, f"quieto 0 ({name}) difiere de novicio_c_ref.png en {bad} px"
+    print("comprobado: quieto 0 identico a novicio_c_ref.png (nativo y x4)")
 
 
 def _tip(pose, rig):
@@ -112,19 +154,30 @@ def main():
     NAT.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     ref = reference()
-    ref.save(NAT / "novicio_c_ref.png")
+    ref.save(NAT / "novicio_c_ref_codigo.png")    # novicio_c_ref.png es el de Alberto: no se escribe nunca
+    ra = np.asarray(ref)
+    eyes = [(x, y) for y in range(TOP, TOP + 16) for x in range(64)
+            if ra[y, x, 3] and tuple(int(v) for v in ra[y, x, :3]) == EYE]
     rig = C.Rig(ref, RIG)
     rig.palette = sorted(set(rig.palette) | {OL})
     A = anims()
     out = {"name": "novicio_c", "faces": "right", "pixel": UP, "cell": [72 * UP, 64 * UP], "frames": {}, "anims": {}}
     sheets = []
     for an, poses in A.items():
-        frames = [C.post(rig.render(p), rig) for p in poses]
+        frames = [post(rig.render(p), rig) for p in poses]
+        if an == "idle":
+            # fotograma 0 de quieto = la referencia de Alberto, pixel a pixel (pose de reposo)
+            rest = np.zeros_like(frames[0])
+            ox, oy = rig.off
+            rest[oy:oy + 64, ox:ox + 64] = ra
+            print("quieto 0: el recorte en reposo difiere de la referencia en",
+                  int((frames[0] != rest).any(-1).sum()), "px; se usa la referencia exacta")
+            frames[0] = rest
         for f, p in zip(frames, poses):
             if "head" in p.get("_hide", []):
                 continue
             M = rig.world("head", p)
-            for ex, ey in EYES:
+            for ex, ey in eyes:
                 v = M @ np.array([ex + 0.5, ey + 0.5, 1.0])
                 x, y = int(v[0]), int(v[1])
                 if 0 <= x < 72 and 0 <= y < 64 and f[y, x, 3]:
@@ -154,6 +207,7 @@ def main():
     out["cast_tip"] = [(tip[0] - feet[0] - 0.5) * UP, (tip[1] - feet[1] - 1) * UP]
     out["height"] = (64 - TOP) * UP
     (OUT / "novicio_c_side.json").write_text(json.dumps(out, indent=1))
+    check_identity(rig)
     print("ok novicio_c", out["frames"], "punta", out["cast_tip"])
 
 
