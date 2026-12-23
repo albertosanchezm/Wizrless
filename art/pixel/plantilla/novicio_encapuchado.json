@@ -1,0 +1,18 @@
+{
+ "descripcion": "Patron del novicio encapuchado. Manda Halbert en alto total (51 px de juego), tamano de pixel (1:1, sin escalar) y contorno (1 px, 22,3,19); manda la referencia en volumen de capucha (chibi de ~2 cabezas) y en la masa compacta del cuerpo. La anchura de hombros y pecho es la de Halbert.",
+ "objetivos": {
+  "alto": [51, 0],
+  "cabeza_alto": [25, 3],
+  "cuello_hombros": [25, 2],
+  "pecho": [22, 3],
+  "cintura": [23, 3],
+  "bajo": [25, 4],
+  "pies": [22, 4]
+ },
+ "notas": {
+  "cabeza_alto": "capucha hasta su borde inferior (fondo del hueco + 3 px): 43-55 % del alto; Halbert 16 px (31 %), referencias 44-48 %",
+  "cuello_hombros": "Halbert 24 px; referencia 1 con mangas 52 % (27 px), referencia 2 con brazos 47 % (24 px)",
+  "bajo": "Halbert 31 px porque cuenta la capa rota que se abre detras; el novicio no la lleva: referencia 2, 43 % (22 px)",
+  "pies": "Halbert 34 px (capa); el novicio apoya el habito y las botas: 18-26 px"
+ }
+}

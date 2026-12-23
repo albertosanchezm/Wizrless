@@ -194,7 +194,7 @@ def _drop_fringe(a):
     return out
 
 
-def pixelize(path, h_target=H_TARGET, colors=N_COLORS, flip=False):
+def pixelize(path, h_target=H_TARGET, colors=N_COLORS, flip=False, sx=1.0):
     a = _drop_shadow(np.asarray(Image.open(path).convert("RGBA")))
     a = _cool_habit(_drop_fringe(a))
     if flip:
@@ -215,7 +215,7 @@ def pixelize(path, h_target=H_TARGET, colors=N_COLORS, flip=False):
     lum_full = a[..., :3].astype(int) @ np.array([30, 59, 11]) / 100
     # reduccion por celdas: el indice mas frecuente; el contorno gana si cubre un tercio de la celda
     body_h = h_target - 2
-    w = max(1, round(a.shape[1] * body_h / a.shape[0]))
+    w = max(1, round(a.shape[1] * body_h / a.shape[0] * sx))
     ey = np.linspace(0, a.shape[0], body_h + 1).astype(int)
     ex = np.linspace(0, a.shape[1], w + 1).astype(int)
     res = np.zeros((body_h, w, 4), np.uint8)
@@ -232,6 +232,12 @@ def pixelize(path, h_target=H_TARGET, colors=N_COLORS, flip=False):
             k = max(dark, key=lambda d: cnt[d]) if dark and dk >= need else int(cnt.argmax())
             res[j, i, :3] = pal[k]
             res[j, i, 3] = 255
+            # destellos (ojos claros en la capucha negra, cristal): un poco de luz fuerte en una celda oscura
+            cell_l = lum_full[ey[j]:ey[j + 1], ex[i]:ex[i + 1]]
+            cov = (full[ey[j]:ey[j + 1], ex[i]:ex[i + 1]] >= 0).mean()
+            if k in dark and cov > 0.97 and j < body_h * 0.6 and (cell_l > 185).mean() >= 0.12:
+                bright = a[ey[j]:ey[j + 1], ex[i]:ex[i + 1], :3][cell_l > 185]
+                res[j, i, :3] = np.median(bright, 0)
             # ojos: celda de piel en la cabeza con algo oscuro dentro -> pixel de contorno
             if j < body_h * 0.3:
                 r, g, b = (int(v) for v in pal[k])
