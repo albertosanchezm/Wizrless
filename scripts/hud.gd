@@ -3,6 +3,9 @@ extends CanvasLayer
 ## (icono, tecla, enfriamiento, color de rama), barra de Alma (depuracion), rotulos de reaccion y de oleada,
 ## pantalla de muerte y grimorio (Tab).
 
+## hechizos arriba a la derecha: fila de iconos (72 px) con su nombre debajo y el modo de armas
+const SLOTS_TOP := 14
+const SLOTS_RIGHT := 16
 const BRANCH_NAMES := {&"sal": "Sal", &"aurum": "Áurum", &"azufre": "Azufre"}
 
 var main: Node
@@ -31,22 +34,27 @@ func _ready() -> void:
 	hint.text = "A/D: correr   Espacio: saltar (S + Espacio: bajar de la repisa)   Ratón: apuntar   1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reiniciar   Tab: grimorio   RePag/AvPag: alma ±10 (F3: valor)"
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
-	hint.position = Vector2(12, 8)
-	add_child(hint)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.anchor_top = 1.0
+	hint.anchor_bottom = 1.0
+	hint.offset_left = 12
+	hint.offset_right = 512
+	hint.offset_top = -86
+	hint.offset_bottom = -6
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	add_child(hint)   # abajo a la izquierda: arriba quedan vida y magia (izq.) y los hechizos (der.)
 	mode_label = Label.new()
 	mode_label.add_theme_font_size_override("font_size", 15)
 	mode_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 	mode_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	mode_label.add_theme_constant_override("outline_size", 5)
-	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mode_label.anchor_left = 0.5
-	mode_label.anchor_right = 0.5
-	mode_label.anchor_top = 1.0
-	mode_label.anchor_bottom = 1.0
-	mode_label.offset_left = -300
-	mode_label.offset_right = 300
-	mode_label.offset_top = -124
-	mode_label.offset_bottom = -104
+	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	mode_label.anchor_left = 1.0
+	mode_label.anchor_right = 1.0
+	mode_label.offset_left = -416
+	mode_label.offset_right = -16
+	mode_label.offset_top = SLOTS_TOP + 94
+	mode_label.offset_bottom = SLOTS_TOP + 114
 	add_child(mode_label)
 	soul_bar = _Soul.new()
 	soul_bar.anchor_left = 0.5
@@ -72,21 +80,21 @@ func _ready() -> void:
 	banner.modulate.a = 0.0
 	add_child(banner)
 	health = _Health.new()
-	health.position = Vector2(16, 34)
+	health.position = Vector2(16, 16)
 	health.size = Vector2(300, 26)
 	add_child(health)
 	mana_bar = _Mana.new()
-	mana_bar.position = Vector2(16, 66)
+	mana_bar.position = Vector2(16, 48)
 	mana_bar.size = Vector2(240, 14)
 	add_child(mana_bar)
 	status_label = Label.new()
-	status_label.position = Vector2(16, 86)
+	status_label.position = Vector2(16, 68)
 	status_label.add_theme_font_size_override("font_size", 16)
 	status_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	status_label.add_theme_constant_override("outline_size", 5)
 	add_child(status_label)
 	wave_label = Label.new()
-	wave_label.position = Vector2(16, 110)
+	wave_label.position = Vector2(16, 92)
 	wave_label.add_theme_font_size_override("font_size", 15)
 	wave_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72, 0.85))
 	wave_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -172,7 +180,7 @@ func _ensure_boss_ui() -> void:
 	hint_label.anchor_right = 1.0
 	hint_label.offset_left = -260
 	hint_label.offset_right = -16
-	hint_label.offset_top = 34
+	hint_label.offset_top = SLOTS_TOP + 120   # bajo los hechizos
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(hint_label)
 	decision = HBoxContainer.new()
@@ -207,10 +215,6 @@ func show_boss(boss_name: String, mark: float) -> void:
 	boss_bar.boss_name = boss_name
 	boss_bar.mark = mark
 	boss_bar.visible = true
-	mode_label.visible = false
-	for c in bar_root.get_children():
-		if c is Label:
-			c.visible = false   # el nombre del arma deja sitio a la barra del jefe
 
 
 func set_boss(frac: float) -> void:
@@ -222,10 +226,6 @@ func set_boss(frac: float) -> void:
 func hide_boss() -> void:
 	if boss_bar:
 		boss_bar.visible = false
-	mode_label.visible = true
-	for c in bar_root.get_children():
-		if c is Label:
-			c.visible = true
 
 
 func show_hint(text: String) -> void:
@@ -384,7 +384,7 @@ func set_weapons(weapons: Array, keys: Array) -> void:
 	var n := weapons.size()
 	var group_w := 2 * 72 + 12
 	var total := n * group_w + (n - 1) * 36
-	var x0 := -total / 2.0
+	var x0 := -SLOTS_RIGHT - total
 	for i in n:
 		var w: WeaponData = weapons[i]
 		for j in 2:
@@ -394,15 +394,13 @@ func set_weapons(weapons: Array, keys: Array) -> void:
 			s.color = w.color
 			s.key = keys[i][j]
 			s.small = j == 1
-			s.anchor_left = 0.5
-			s.anchor_right = 0.5
-			s.anchor_top = 1.0
-			s.anchor_bottom = 1.0
+			s.anchor_left = 1.0
+			s.anchor_right = 1.0
 			var x := x0 + i * (group_w + 36) + j * (72 + 12)
 			s.offset_left = x
 			s.offset_right = x + 72
-			s.offset_top = -96
-			s.offset_bottom = -24
+			s.offset_top = SLOTS_TOP
+			s.offset_bottom = SLOTS_TOP + 72
 			bar_root.add_child(s)
 			slots.append({"attack": a, "slot": s})
 		var name := Label.new()
@@ -412,15 +410,13 @@ func set_weapons(weapons: Array, keys: Array) -> void:
 		name.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		name.add_theme_constant_override("outline_size", 4)
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name.anchor_left = 0.5
-		name.anchor_right = 0.5
-		name.anchor_top = 1.0
-		name.anchor_bottom = 1.0
+		name.anchor_left = 1.0
+		name.anchor_right = 1.0
 		var gx := x0 + i * (group_w + 36)
-		name.offset_left = gx - 20
-		name.offset_right = gx + group_w + 20
-		name.offset_top = -22
-		name.offset_bottom = -4
+		name.offset_left = gx - 16
+		name.offset_right = gx + group_w + 16
+		name.offset_top = SLOTS_TOP + 74
+		name.offset_bottom = SLOTS_TOP + 92
 		bar_root.add_child(name)
 	mode_label.text = "" if n == 0 else ("1 arma · potencia 100 %" if n == 1 else "2 armas · potencia 60 % cada una")
 
