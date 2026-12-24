@@ -318,7 +318,7 @@ func _build_frost_hint() -> void:
 	var vein := Line2D.new()
 	var pts := PackedVector2Array()
 	for i in 9:
-		pts.append(Vector2(x - (i % 2) * 14.0 - randf_range(0, 6), y0 + i * 44.0))
+		pts.append(Vector2(x - (i % 2) * 14.0 - float((i * 7) % 5), y0 + i * 44.0))
 	vein.points = pts
 	vein.width = 7.0
 	vein.default_color = Color(0.62, 0.88, 1.0, 0.55)

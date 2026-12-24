@@ -5,6 +5,6 @@ extends Resource
 
 @export var max_mana := 100.0
 ## recuperacion por segundo
-@export var regen := 14.0
+@export var regen := 18.0
 ## s sin lanzar antes de empezar a recuperarse
-@export var regen_delay := 0.5
+@export var regen_delay := 0.45
