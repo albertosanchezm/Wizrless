@@ -851,6 +851,8 @@ func _update_breath(delta: float) -> void:
 		_breath.restart()
 		_breath.emitting = true
 
+
+func _phase_shift() -> void:
 	phase = 2
 	state = SHIFT
 	_t = 0.0
