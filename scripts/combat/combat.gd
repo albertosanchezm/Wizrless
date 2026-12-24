@@ -80,6 +80,8 @@ func hit(target: Enemy, attack: AttackData, from_pos: Vector2, opts := {}) -> fl
 	# aplomo (guardia): solo le hacen retroceder los ataques potentes y las reacciones
 	var staggers: bool = not target.data.poise or r != null or arena.is_power_attack(attack)
 	target.take_damage(dmg, col, dir, r != null, staggers)
+	if not target.dead and attack.knockback > 0.0 and absf(dir.x) > 0.05 and not target is DeviumBoss:
+		target.push(Vector2(signf(dir.x) * attack.knockback, 0.0))
 	if not target.dead and attack.status:
 		target.status.apply(attack.status, attack.status_stacks, attack.id, false, -1.0, arena.is_power_attack(attack))
 	_record(attack, target, dmg, r, false)

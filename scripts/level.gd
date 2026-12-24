@@ -113,6 +113,7 @@ func _ready() -> void:
 		add_child(gate)
 		gates[int(g[0])] = gate
 	_build_heal()
+	_build_frost_hint()
 	fight = DeviumFight.new()
 	fight.setup(self)
 	add_child(fight)
@@ -308,6 +309,29 @@ func _build_sky() -> void:
 	add_child(moon)
 
 
+func _build_frost_hint() -> void:
+	## pista de la alcoba secreta (solo se alcanza con el Muro de escarcha): una veta de escarcha en la pared
+	## bajo su entrada, que se entiende al volver con la Sal de Devium
+	var s: Array = data["secreto"]
+	var x := float(s[0]) * T - 3.0
+	var y0 := float(s[3]) * T + 6.0
+	var vein := Line2D.new()
+	var pts := PackedVector2Array()
+	for i in 9:
+		pts.append(Vector2(x - (i % 2) * 14.0 - randf_range(0, 6), y0 + i * 44.0))
+	vein.points = pts
+	vein.width = 7.0
+	vein.default_color = Color(0.62, 0.88, 1.0, 0.55)
+	vein.material = Vfx.additive()
+	vein.z_index = 1
+	add_child(vein)
+	for i in 3:
+		var g := Vfx.glow_sprite(Color(0.55, 0.85, 1.0, 0.35), 90.0)
+		g.position = Vector2(x - 8.0, y0 + 40.0 + i * 130.0)
+		g.z_index = 1
+		add_child(g)
+
+
 func _build_heal() -> void:
 	_heal = Sprite2D.new()
 	_heal.texture = load(KIT + String(_kit["vial"]["file"]))
@@ -434,7 +458,7 @@ func on_level_finished(choice: String) -> void:
 	finished = true
 	main.frozen = true
 	var lines := ["Devium: %s" % ("perdonado" if choice == "spare" else "rematado"),
-			"Alma: %+d" % int(round(main.combat.soul)), "Habilidad conseguida: Paso (todavía no se puede usar)"]
+			"Alma: %+d" % int(round(main.combat.soul)), "Conseguido: Sal, el hielo de Devium"]
 	main.hud.show_level_end("%s · completado" % data["nombre"], lines)
 	level_finished.emit(choice)
 

@@ -23,6 +23,7 @@
  "disparo_refectorio": 143,
  "disparo_arena": 248,
  "inicio": [10, 20],
+ "armas_iniciales": ["novicio"],
  "altar": [214, 38],
  "puerta_sellada": [225, 38],
  "curacion": [142, 20],

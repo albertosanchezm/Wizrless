@@ -895,8 +895,33 @@ func _choose(k: String) -> void:
 			boss.dead = true
 			boss.ash.start(boss._mat, main.fx_parent(), boss.position))
 		get_tree().create_timer(3.6).timeout.connect(_open_crack)
-	main.abilities["paso"] = true          # habilidad Paso conseguida (aun sin implementar)
-	print("devium: decision ", k, ", alma ", main.combat.soul, ", habilidad Paso conseguida")
+	main.abilities["paso"] = true          # registro interno: Paso, aun sin implementar ni anunciar
+	_grant_sal()
+	level.gates[238].open()                # la puerta del patio queda abierta: se puede volver con el hielo
+	print("devium: decision ", k, ", alma ", main.combat.soul, ", Sal concedida")
+
+
+func _grant_sal() -> void:
+	## perdone o remate, la escarcha de Devium pasa al baculo de Halbert: Halbert gana la Sal
+	var h: Halbert = main.halbert
+	for i in 18:
+		var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.9), 34.0)
+		g.position = boss.position + Side.height(randf_range(0.8, 2.4)) + Vector2(randf_range(-50, 50), 0)
+		main.fx_parent().add_child(g)
+		var tw := g.create_tween()
+		tw.tween_interval(0.5 + i * 0.05)
+		tw.tween_method(func(f: float): g.position = g.position.lerp(h.staff_tip(), f), 0.0, 1.0, 0.6) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(g.queue_free)
+	var t := get_tree().create_timer(1.6)
+	t.timeout.connect(func():
+		var flash := Vfx.glow_sprite(Color(ICE_COLOR.lightened(0.4), 1.0), 150.0)
+		flash.position = h.staff_tip()
+		main.fx_parent().add_child(flash)
+		var tw := flash.create_tween()
+		tw.tween_property(flash, "modulate:a", 0.0, 0.8)
+		tw.tween_callback(flash.queue_free)
+		main.grant_weapon(&"sal", "Sal: el hielo de Devium"))
 
 
 func _remove_boss() -> void:
@@ -907,7 +932,7 @@ func _remove_boss() -> void:
 func _open_crack() -> void:
 	crack_open = true
 	main.input_locked = false
-	main.hud.show_banner("La grieta se abre · Paso conseguido", ICE_COLOR.lightened(0.3))
+	main.hud.show_banner("La grieta se abre", ICE_COLOR.lightened(0.3))
 	main.shake(6.0)
 
 

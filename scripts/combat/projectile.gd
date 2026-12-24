@@ -30,7 +30,7 @@ func _ready() -> void:
 		add_child(s)
 	else:
 		add_child(Vfx.glow_sprite(Color(attack.color.lightened(0.5), 1.0), 54.0))
-	var core := Vfx.glow_sprite(Color(0.85, 0.97, 1.0, 0.9), 46.0)
+	var core := Vfx.glow_sprite(Color(attack.color.lerp(Color.WHITE, 0.8), 0.9), 46.0 * maxf(attack.radius / 0.22, 1.0))
 	core.position = dir * attack.projectile_length * Side.PPU * 0.3
 	add_child(core)
 	trail = Line2D.new()

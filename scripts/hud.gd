@@ -6,7 +6,7 @@ extends CanvasLayer
 ## hechizos arriba a la derecha: fila de iconos (72 px) con su nombre debajo y el modo de armas
 const SLOTS_TOP := 14
 const SLOTS_RIGHT := 16
-const BRANCH_NAMES := {&"sal": "Sal", &"aurum": "Áurum", &"azufre": "Azufre"}
+const BRANCH_NAMES := {&"novicio": "sin rama", &"sal": "Sal", &"aurum": "Áurum", &"azufre": "Azufre"}
 
 var main: Node
 var bar_root: Control
@@ -31,7 +31,7 @@ func _ready() -> void:
 	bar_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar_root)
 	var hint := Label.new()
-	hint.text = "A/D: correr   Espacio: saltar (S + Espacio: bajar de la repisa)   Ratón: apuntar   1/2/3: equipar Sal / Áurum / Azufre (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reiniciar   Tab: grimorio   RePag/AvPag: alma ±10 (F3: valor)"
+	hint.text = "A/D: correr   Espacio: saltar (S + Espacio: bajar de la repisa)   Ratón: apuntar   1-4: equipar las armas conseguidas (máx. 2)   1 arma: clic izq./der.   2 armas: clic izq./der. básicos, Q/E potentes   R: reiniciar   Tab: grimorio   RePag/AvPag: alma ±10 (F3: valor)"
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -20,7 +20,11 @@ const WEAPONS := {
 	&"sal": preload("res://data/weapons/frost_staff.tres"),
 	&"aurum": preload("res://data/weapons/solar_lens.tres"),
 	&"azufre": preload("res://data/weapons/father_ember.tres"),
+	&"novicio": preload("res://data/weapons/novice_magic.tres"),
 }
+## sala de pruebas: todas las armas; el nivel empieza con las de su "armas_iniciales" y gana el resto jugando
+const TEST_WEAPONS := [&"sal", &"aurum", &"azufre", &"novicio"]
+const WEAPON_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
 ## ataques ya pasados a lateral; el resto avisa de que falta
 const SIDE_KINDS := [&"projectile", &"wall"]
 const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
@@ -52,6 +56,7 @@ var pilot  # DemoPilot o LevelPilot
 var enemies: Array = []
 var barriers: Array = []
 var equipped: Array = []
+var owned: Array = []            # armas conseguidas, en orden: la tecla 1 es la primera
 var cooldowns := {}
 var shell_tex: Texture2D
 var shell_pivot: Vector2
@@ -75,6 +80,9 @@ var _look := 0.0
 var _shake := 0.0
 var _keys_prev := {}
 var _jump_prev := false
+var _charging: AttackData = null   # ataque con carga (Descarga): sale al acabar
+var _charge_t := 0.0
+var _charge_fx: Node2D
 var _queued := ""               # hechizo pedido hacia atras: sale al acabar el giro de Halbert
 
 
@@ -132,7 +140,12 @@ func _ready() -> void:
 	hud.set_wave("Claustro · sala de prueba")
 	hud.set_health(player_hp, PLAYER_HP)
 	combat.reaction_triggered.connect(func(r, chain): hud.show_reaction(r, chain))
-	_set_equipped([&"sal"])
+	if level:
+		owned = level.data.get("armas_iniciales", ["novicio"]).map(func(b): return StringName(b))
+		_set_equipped([owned[0]])
+	else:
+		owned = TEST_WEAPONS.duplicate()
+		_set_equipped([&"sal"])
 	if level:
 		world.add_child(level)
 	else:
@@ -482,6 +495,46 @@ func _slot_attack(slot: String) -> AttackData:
 	return w.basic if slot.begins_with("b") else w.power
 
 
+func grant_weapon(b: StringName, title: String) -> void:
+	## arma conseguida (la Sal que concede Devium): queda equipada sola y con su tecla
+	if not b in owned:
+		owned.append(b)
+	_set_equipped([b])
+	hud.show_banner("%s  ·  tecla %d" % [title, owned.find(b) + 1], WEAPONS[b].color.lightened(0.3))
+
+
+func _start_charge(a: AttackData) -> void:
+	## carga (Descarga): gasta al empezar; el orbe crece en la punta del baculo y sale al acabar
+	_charging = a
+	_charge_t = a.charge
+	cooldowns[a.id] = a.cooldown
+	mana -= a.mana_cost
+	_mana_idle = 0.0
+	halbert.lock_facing()
+	_charge_fx = Vfx.glow_sprite(Color(a.color, 0.9), 70.0)
+	_charge_fx.scale = Vector2.ONE * 0.3
+	fx.add_child(_charge_fx)
+
+
+func _update_charge(delta: float) -> void:
+	_charge_t -= delta
+	halbert.lock_facing()
+	var k := 1.0 - clampf(_charge_t / _charging.charge, 0.0, 1.0)
+	_charge_fx.position = halbert.staff_tip()
+	_charge_fx.scale = Vector2.ONE * (0.3 + 1.1 * k) * (1.0 + 0.08 * sin(frame * 0.9))
+	if _charge_t <= 0.0:
+		var a := _charging
+		_cancel_charge()
+		_release_attack(a)
+
+
+func _cancel_charge() -> void:
+	_charging = null
+	if is_instance_valid(_charge_fx):
+		_charge_fx.queue_free()
+	_charge_fx = null
+
+
 func _release_attack(a: AttackData) -> bool:
 	## devuelve false si no se pudo lanzar (sin enfriamiento)
 	match a.kind:
@@ -526,12 +579,9 @@ func _physics_process(delta: float) -> void:
 	for k in cooldowns.keys():
 		cooldowns[k] = maxf(cooldowns[k] - delta, 0.0)
 	if not demo:
-		if _pressed(KEY_1):
-			_toggle_weapon(&"sal")
-		if _pressed(KEY_2):
-			_toggle_weapon(&"aurum")
-		if _pressed(KEY_3):
-			_toggle_weapon(&"azufre")
+		for i in WEAPON_KEYS.size():
+			if _pressed(WEAPON_KEYS[i]) and i < owned.size():
+				_toggle_weapon(owned[i])   # las teclas solo cubren las armas conseguidas
 		if _pressed(KEY_R):
 			get_tree().reload_current_scene()
 			return
@@ -547,6 +597,10 @@ func _physics_process(delta: float) -> void:
 	var slot := "" if input_locked or frozen else _wanted_slot()
 	if input_locked or frozen or player_dead:
 		_queued = ""
+		_cancel_charge()
+	if _charging:
+		_update_charge(delta)
+		slot = ""
 	elif _queued != "" and halbert.can_release():
 		slot = _queued   # el clic no se pierde: sale al acabar el giro
 		_queued = ""
@@ -560,6 +614,8 @@ func _physics_process(delta: float) -> void:
 				_queued = slot
 			elif mana < a.mana_cost:
 				hud.mana_short()   # sin magia suficiente: no sale y la barra parpadea
+			elif a.charge > 0.0:
+				_start_charge(a)
 			elif _release_attack(a):
 				cooldowns[a.id] = a.cooldown
 				halbert.lock_facing()

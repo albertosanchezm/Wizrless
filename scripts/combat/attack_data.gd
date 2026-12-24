@@ -5,7 +5,7 @@ extends Resource
 
 @export var id: StringName
 @export var display_name := ""
-## rama alquimica: sal, aurum, azufre (y en el futuro el resto)
+## rama alquimica: sal, aurum, azufre (y en el futuro el resto); novicio = magia neutra, sin reacciones
 @export var branch: StringName = &"sal"
 @export var kind: StringName = &"projectile"
 @export var damage := 10.0
@@ -24,6 +24,8 @@ extends Resource
 @export var cone_angle := 60.0
 ## carga antes de soltar (s)
 @export var charge := 0.0
+## empuje al impactar (unidades; 0 = el de siempre al aturdir)
+@export var knockback := 0.0
 ## vida del efecto colocado (muro, mina) en s
 @export var lifetime := 0.0
 ## largo del muro (unidades) y distancia delante de Halbert
