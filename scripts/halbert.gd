@@ -20,6 +20,11 @@ const COYOTE := 0.1
 const BUFFER := 0.1
 const HANG := 0.15                 # suspension al lanzar en el aire
 const DROP_TIME := 0.25            # bajar de una repisa: sin chocar con las atravesables
+## giro: el brazo y los hechizos solo cubren el semicirculo delantero; para lanzar hacia atras se da la vuelta
+const TURN_TIME := 0.1             # s de giro antes de que salga el hechizo
+const CAST_LOCK := 0.35            # s tras lanzar mirando a ese lado (si corre al otro, frena en vez de recular)
+const BACK_X := -0.12              # histeresis en la vertical: detras solo si aim.x * facing baja de aqui
+const IDLE_BACK_X := -0.35         # quieto en el suelo, se gira solo hacia el cursor pasado este margen
 
 var main: Node
 var body: AnimatedSprite2D
@@ -61,6 +66,8 @@ var _was_floor := true
 var _landing := 0.0
 var _kick := 0.0
 var _jump_held := false
+var turn_t := 0.0                  # giro en curso (el hechizo pendiente espera a que acabe)
+var _cast_lock := 0.0
 
 
 func _ready() -> void:
@@ -196,6 +203,35 @@ func _entity_material() -> ShaderMaterial:
 	return m
 
 
+func aim_behind() -> bool:
+	return aim.x * facing < BACK_X
+
+
+func turn_around() -> void:
+	## giro breve: cambia de lado y aplasta un instante el cuerpo (unos 0,1 s); el hechizo sale al acabar
+	facing = -facing
+	turn_t = TURN_TIME
+	_cast_lock = CAST_LOCK + TURN_TIME
+	body.scale.x = 0.55
+	var tw := body.create_tween()
+	tw.tween_property(body, "scale:x", 1.0, TURN_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func can_release() -> bool:
+	return turn_t <= 0.0
+
+
+func lock_facing() -> void:
+	## al lanzar: sigue mirando a ese lado un momento
+	_cast_lock = maxf(_cast_lock, CAST_LOCK)
+
+
+func fire_dir() -> Vector2:
+	## direccion de lanzamiento: la del brazo, siempre en el semicirculo delantero
+	var a := deg_to_rad(aim_angle)
+	return Vector2(cos(a) * facing, -sin(a))
+
+
 func shoulder_global() -> Vector2:
 	return global_position + Vector2(_shoulder.x * facing, _shoulder.y) + _shoulder_shift()
 
@@ -227,15 +263,30 @@ func _shoulder_shift() -> Vector2:
 func _physics_process(delta: float) -> void:
 	var inp: Dictionary = main.read_input()
 	var on_floor := is_on_floor()
-	# apuntar: el cuerpo se gira hacia el punto apuntado
+	var move: float = inp["move"]
+	# apuntar: solo el semicirculo delantero. Mira hacia donde corre; quieto, se gira hacia el cursor si queda
+	# claramente detras; tras lanzar sigue mirando a ese lado un momento (si corre al otro, frena)
 	var to: Vector2 = inp["aim"] - shoulder_global()
-	if absf(to.x) > 6.0:
-		facing = signf(to.x)
 	if to.length() > 1.0:
 		aim = to.normalized()
-	aim_angle = clampf(rad_to_deg(atan2(-aim.y, absf(aim.x))), -90.0, 90.0)
-	# horizontal
-	var move: float = inp["move"]
+	turn_t = maxf(turn_t - delta, 0.0)
+	_cast_lock = maxf(_cast_lock - delta, 0.0)
+	if _cast_lock <= 0.0 and turn_t <= 0.0:
+		if absf(move) > 0.01:
+			if signf(move) != facing:
+				turn_around()
+				_cast_lock = 0.0
+		elif on_floor and aim.x * facing < IDLE_BACK_X:
+			turn_around()
+			_cast_lock = 0.0
+	var fx := aim.x * facing
+	if fx >= BACK_X:
+		aim_angle = clampf(rad_to_deg(atan2(-aim.y, maxf(fx, 0.0))), -90.0, 90.0)
+	else:
+		aim_angle = 90.0 if aim.y < 0.0 else -90.0   # detras: el baculo queda en la vertical hasta girarse
+	# horizontal (no camina de espaldas: si corre contra donde mira, frena)
+	if _cast_lock > 0.0 and absf(move) > 0.01 and signf(move) != facing:
+		move = 0.0
 	var target: float = move * RUN * main.speed_multiplier()
 	var acc := (ACCEL if on_floor else AIR_ACCEL) if absf(move) > 0.01 else (FRICTION if on_floor else AIR_ACCEL * 0.5)
 	if on_floor:

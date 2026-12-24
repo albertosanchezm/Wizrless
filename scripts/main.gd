@@ -72,6 +72,7 @@ var _look := 0.0
 var _shake := 0.0
 var _keys_prev := {}
 var _jump_prev := false
+var _queued := ""               # hechizo pedido hacia atras: sale al acabar el giro de Halbert
 
 
 func _ready() -> void:
@@ -477,10 +478,10 @@ func _release_attack(a: AttackData) -> bool:
 	match a.kind:
 		&"projectile":
 			var p := Projectile.new()
-			p.setup(a, self, halbert.staff_tip(), halbert.aim)
+			p.setup(a, self, halbert.staff_tip(), halbert.fire_dir())
 			fx.add_child(p)
 		&"wall":
-			var at := halbert.shoulder_global() + halbert.aim * minf(
+			var at := halbert.shoulder_global() + halbert.fire_dir() * minf(
 					(pilot.aim_point() if pilot else world.get_global_mouse_position()).distance_to(halbert.shoulder_global()),
 					PILLAR_RANGE * Side.PPU)
 			var base: Variant = room.surface_below(at)
@@ -535,11 +536,22 @@ func _physics_process(delta: float) -> void:
 		if _pressed(KEY_F3):
 			hud.soul_bar.visible = not hud.soul_bar.visible
 	var slot := "" if input_locked or frozen else _wanted_slot()
+	if input_locked or frozen or player_dead:
+		_queued = ""
+	elif _queued != "" and halbert.can_release():
+		slot = _queued   # el clic no se pierde: sale al acabar el giro
+		_queued = ""
 	if slot != "":
 		var a := _slot_attack(slot)
 		if a and cooldowns.get(a.id, 0.0) <= 0.0:
-			if _release_attack(a):
+			if not halbert.can_release():
+				_queued = slot
+			elif halbert.aim_behind():
+				halbert.turn_around()   # hacia atras: primero se da la vuelta
+				_queued = slot
+			elif _release_attack(a):
 				cooldowns[a.id] = a.cooldown
+				halbert.lock_facing()
 	hud.update_cooldowns(cooldowns)
 	if _invuln > 0.0:
 		_invuln = maxf(_invuln - delta, 0.0)
