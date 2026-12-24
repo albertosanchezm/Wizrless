@@ -16,8 +16,8 @@ var grimoire: PanelContainer
 var grimoire_list: VBoxContainer
 var mode_label: Label
 var slots := []        # [{attack, slot}]
-var health: _Health
-var mana_bar: _Mana
+var health: _Bar
+var mana_bar: _Bar
 var status_label: Label
 var wave_label: Label
 var wave_banner: Label
@@ -79,22 +79,27 @@ func _ready() -> void:
 	banner.pivot_offset = Vector2(400, 40)
 	banner.modulate.a = 0.0
 	add_child(banner)
-	health = _Health.new()
+	health = _Bar.new()
+	health.text = "Halbert"
 	health.position = Vector2(16, 16)
 	health.size = Vector2(300, 26)
 	add_child(health)
-	mana_bar = _Mana.new()
-	mana_bar.position = Vector2(16, 48)
-	mana_bar.size = Vector2(240, 14)
+	mana_bar = _Bar.new()   # mismo componente que la vida, en azul
+	mana_bar.color = Color(0.13, 0.33, 0.85)
+	mana_bar.low_color = mana_bar.color
+	mana_bar.trail_color = Color(0.6, 0.76, 1.0, 0.8)
+	mana_bar.text = "Magia"
+	mana_bar.position = Vector2(16, 50)
+	mana_bar.size = Vector2(300, 26)
 	add_child(mana_bar)
 	status_label = Label.new()
-	status_label.position = Vector2(16, 68)
+	status_label.position = Vector2(16, 84)
 	status_label.add_theme_font_size_override("font_size", 16)
 	status_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	status_label.add_theme_constant_override("outline_size", 5)
 	add_child(status_label)
 	wave_label = Label.new()
-	wave_label.position = Vector2(16, 92)
+	wave_label.position = Vector2(16, 108)
 	wave_label.add_theme_font_size_override("font_size", 15)
 	wave_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72, 0.85))
 	wave_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -330,10 +335,8 @@ func set_health(hp: float, max_hp: float) -> void:
 
 
 func set_mana(v: float, max_v: float) -> void:
-	var f := v / max_v
-	if not is_equal_approx(f, mana_bar.value):
-		mana_bar.value = f
-		mana_bar.queue_redraw()
+	mana_bar.target = v / max_v
+	mana_bar.text = "Magia  %d / %d" % [int(floor(v)), int(max_v)]
 
 
 func mana_short() -> void:
@@ -550,48 +553,33 @@ class _Soul:
 				Color(1, 1, 1, 0.75))
 
 
-class _Mana:
+class _Bar:
 	extends Control
-	## reserva de magia de Halbert (violeta: el azul y el rojo son del alma); parpadea si no llega
-	const COL := Color(0.58, 0.38, 0.92)
-	var value := 1.0
-	var flash := 0.0
-
-	func _process(delta: float) -> void:
-		if flash > 0.0:
-			flash = maxf(flash - delta, 0.0)
-			queue_redraw()
-
-	func _draw() -> void:
-		var w := size.x
-		var on := flash > 0.0 and int(flash * 16.0) % 2 == 0
-		draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0.95, 0.85, 1.0, 0.9) if on else Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(0, 0, w, size.y), Color(0.12, 0.07, 0.2, 0.9))
-		draw_rect(Rect2(0, 0, w * clampf(value, 0.0, 1.0), size.y), COL.lightened(0.35) if on else COL)
-		draw_rect(Rect2(0, 0, w * clampf(value, 0.0, 1.0), 3), Color(0.85, 0.75, 1.0, 0.6))
-		# marcas cada 10 de magia (pixel: lineas de 2 px)
-		for i in range(1, 10):
-			draw_rect(Rect2(w * i / 10.0 - 1.0, 0, 2, size.y), Color(0, 0, 0, 0.35))
-
-
-class _Health:
-	extends Control
-	## barra de vida de Halbert: rojo que baja al instante y un rastro claro que le sigue despacio
+	## barra de Halbert (vida y magia, mismo componente): relleno que baja al instante y un rastro claro que le
+	## sigue despacio; color por parametro (low_color por debajo de low_at) y parpadeo del marco (flash)
 	var target := 1.0
 	var shown := 1.0
 	var trail := 1.0
-	var text := "Halbert"
+	var text := ""
+	var color := Color(0.72, 0.1, 0.1)
+	var low_color := Color(0.9, 0.15, 0.1)
+	var low_at := 0.3
+	var trail_color := Color(0.95, 0.75, 0.6, 0.8)
+	var flash := 0.0
 
 	func _process(delta: float) -> void:
 		shown = target
 		trail = move_toward(trail, target, delta * 0.5) if trail > target else target
+		flash = maxf(flash - delta, 0.0)
 		queue_redraw()
 
 	func _draw() -> void:
 		var w := size.x
-		draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(0, 0, w * trail, size.y), Color(0.95, 0.75, 0.6, 0.8))
-		draw_rect(Rect2(0, 0, w * shown, size.y), Color(0.72, 0.1, 0.1) if shown > 0.3 else Color(0.9, 0.15, 0.1))
+		var on := flash > 0.0 and int(flash * 16.0) % 2 == 0
+		draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0.85, 0.9, 1.0, 0.9) if on else Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(0, 0, w * trail, size.y), trail_color)
+		var c := color if shown > low_at else low_color
+		draw_rect(Rect2(0, 0, w * shown, size.y), c.lightened(0.3) if on else c)
 		var font := ThemeDB.fallback_font
 		draw_string_outline(font, Vector2(8, size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.9))
 		draw_string(font, Vector2(8, size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.9))
