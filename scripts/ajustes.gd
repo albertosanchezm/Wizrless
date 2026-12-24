@@ -4,3 +4,20 @@ class_name Ajustes
 ## rotulos de nombre de los personajes (sobre ellos, en la barra del jefe y el titulo al entrar en la arena).
 ## Los nombres siguen en los datos (display_name); esto solo decide si se pintan.
 const mostrar_nombres := false
+
+## textos del HUD, uno por uno (todos apagados: solo barras, iconos de hechizos con su enfriamiento e iconos de
+## estado). Siguen siempre: los dialogos de Devium, la decision (dos opciones con su tecla), los numeros de dano y,
+## en el cierre del nivel, como seguir.
+const texto_barras := false          # "Vida 80 / 100", "Magia 60 / 100"
+const texto_sala := false            # nombre del nivel y de la sala
+const texto_armas := false           # nombre del arma y modo ("1 arma · potencia 100 %")
+const texto_teclas_hechizos := false # tecla sobre cada icono de hechizo
+const texto_ayuda := false           # ayuda de teclas (abajo a la izquierda)
+const texto_estados := false         # estados de Halbert ("Cristalizado ×2")
+const texto_avisos_jefe := false     # "Intro: saltar"
+const texto_rotulos := false         # rotulos emergentes: oleadas, altar, frasco, fase de Devium, grieta, Sal...
+const texto_reacciones := false      # nombre de la reaccion alquimica al provocarla
+const texto_avisos_combate := false  # "bloqueado", "¡aturdido!"
+const texto_muerte := false          # "Halbert ha caído" (la reaparicion es automatica)
+const texto_resumen := false         # resumen del cierre del nivel (decision, alma, lo conseguido)
+const texto_depuracion := false      # avisos de depuracion ("aún no en lateral")

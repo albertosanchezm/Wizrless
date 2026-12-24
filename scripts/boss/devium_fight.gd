@@ -825,7 +825,8 @@ func _do_charge(delta: float) -> void:
 		threat_lock = false
 		main.shake(12.0)
 		Vfx.shard_burst(main.fx_parent(), boss.position, 0.8, _shards, 4, ICE_COLOR, 26, Vector2(-_charge_dir, -0.5), 1.4)
-		Vfx.float_text(main.fx_parent(), boss.position + Side.height(3.0), "¡aturdido!", Color(1.0, 0.9, 0.6), 34)
+		if Ajustes.texto_avisos_combate:
+			Vfx.float_text(main.fx_parent(), boss.position + Side.height(3.0), "¡aturdido!", Color(1.0, 0.9, 0.6), 34)
 
 
 func _set_frames(f: SpriteFrames) -> void:

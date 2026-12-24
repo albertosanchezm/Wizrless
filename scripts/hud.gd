@@ -42,6 +42,7 @@ func _ready() -> void:
 	hint.offset_top = -86
 	hint.offset_bottom = -6
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	hint.visible = Ajustes.texto_ayuda
 	add_child(hint)   # abajo a la izquierda: arriba quedan vida y magia (izq.) y los hechizos (der.)
 	mode_label = Label.new()
 	mode_label.add_theme_font_size_override("font_size", 15)
@@ -55,6 +56,7 @@ func _ready() -> void:
 	mode_label.offset_right = -16
 	mode_label.offset_top = SLOTS_TOP + 94
 	mode_label.offset_bottom = SLOTS_TOP + 114
+	mode_label.visible = Ajustes.texto_armas
 	add_child(mode_label)
 	soul_bar = _Soul.new()
 	soul_bar.anchor_left = 0.5
@@ -80,7 +82,7 @@ func _ready() -> void:
 	banner.modulate.a = 0.0
 	add_child(banner)
 	health = _Bar.new()
-	health.text = "Halbert" if Ajustes.mostrar_nombres else "Vida"
+	health.text = ""
 	health.position = Vector2(16, 16)
 	health.size = Vector2(300, 26)
 	add_child(health)
@@ -88,7 +90,7 @@ func _ready() -> void:
 	mana_bar.color = Color(0.13, 0.33, 0.85)
 	mana_bar.low_color = mana_bar.color
 	mana_bar.trail_color = Color(0.6, 0.76, 1.0, 0.8)
-	mana_bar.text = "Magia"
+	mana_bar.text = ""
 	mana_bar.position = Vector2(16, 50)
 	mana_bar.size = Vector2(300, 26)
 	add_child(mana_bar)
@@ -97,6 +99,7 @@ func _ready() -> void:
 	status_label.add_theme_font_size_override("font_size", 16)
 	status_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	status_label.add_theme_constant_override("outline_size", 5)
+	status_label.visible = Ajustes.texto_estados
 	add_child(status_label)
 	wave_label = Label.new()
 	wave_label.position = Vector2(16, 108)
@@ -104,6 +107,7 @@ func _ready() -> void:
 	wave_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72, 0.85))
 	wave_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	wave_label.add_theme_constant_override("outline_size", 5)
+	wave_label.visible = Ajustes.texto_sala
 	add_child(wave_label)
 	wave_banner = Label.new()
 	wave_banner.add_theme_font_size_override("font_size", 46)
@@ -127,6 +131,7 @@ func _ready() -> void:
 	add_child(death)
 	death_label = Label.new()
 	death_label.text = "Halbert ha caído"
+	death_label.visible = Ajustes.texto_muerte
 	death_label.add_theme_font_size_override("font_size", 72)
 	death_label.add_theme_color_override("font_color", Color(0.85, 0.2, 0.18))
 	death_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -187,6 +192,7 @@ func _ensure_boss_ui() -> void:
 	hint_label.offset_right = -16
 	hint_label.offset_top = SLOTS_TOP + 120   # bajo los hechizos
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_label.visible = Ajustes.texto_avisos_jefe
 	add_child(hint_label)
 	decision = HBoxContainer.new()
 	decision.anchor_left = 0.5
@@ -283,6 +289,9 @@ func show_level_end(title: String, lines: Array) -> void:
 	var t := _ui_label(48, Color(0.95, 0.88, 0.72))
 	t.text = title
 	box.add_child(t)
+	if not Ajustes.texto_resumen:
+		t.text = "R: volver a empezar"   # lo minimo para seguir
+		lines = []
 	for l in lines:
 		var ll := _ui_label(24, Color(0.85, 0.9, 1.0))
 		ll.text = l
@@ -330,13 +339,26 @@ class _HoldBox:
 
 func set_health(hp: float, max_hp: float) -> void:
 	health.target = hp / max_hp
-	health.text = "%s  %d / %d" % ["Halbert" if Ajustes.mostrar_nombres else "Vida", int(ceil(hp)), int(max_hp)]
+	health.text = "%s  %d / %d" % ["Halbert" if Ajustes.mostrar_nombres else "Vida", int(ceil(hp)), int(max_hp)] \
+			if Ajustes.texto_barras else ""
 	health.queue_redraw()
+
+
+func pulse_slots() -> void:
+	## arma nueva (la Sal de Devium): sus iconos aparecen con un destello, sin texto
+	for e in slots:
+		var s: Control = e["slot"]
+		s.pivot_offset = Vector2(36, 36)
+		s.scale = Vector2.ONE * 1.6
+		s.modulate = Color(2.0, 2.0, 2.0)
+		var tw := s.create_tween().set_parallel()
+		tw.tween_property(s, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s, "modulate", Color.WHITE, 0.9)
 
 
 func set_mana(v: float, max_v: float) -> void:
 	mana_bar.target = v / max_v
-	mana_bar.text = "Magia  %d / %d" % [int(floor(v)), int(max_v)]
+	mana_bar.text = "Magia  %d / %d" % [int(floor(v)), int(max_v)] if Ajustes.texto_barras else ""
 
 
 func mana_short() -> void:
@@ -360,6 +382,8 @@ func set_wave(text: String) -> void:
 
 
 func show_banner(text: String, color: Color) -> void:
+	if not Ajustes.texto_rotulos:
+		return
 	wave_banner.text = text
 	wave_banner.add_theme_color_override("font_color", color)
 	wave_banner.modulate.a = 0.0
@@ -395,7 +419,7 @@ func set_weapons(weapons: Array, keys: Array) -> void:
 			var s := _Slot.new()
 			s.icon = a.icon
 			s.color = w.color
-			s.key = keys[i][j]
+			s.key = keys[i][j] if Ajustes.texto_teclas_hechizos else ""
 			s.small = j == 1
 			s.anchor_left = 1.0
 			s.anchor_right = 1.0
@@ -420,6 +444,7 @@ func set_weapons(weapons: Array, keys: Array) -> void:
 		name.offset_right = gx + group_w + 16
 		name.offset_top = SLOTS_TOP + 74
 		name.offset_bottom = SLOTS_TOP + 92
+		name.visible = Ajustes.texto_armas
 		bar_root.add_child(name)
 	mode_label.text = "" if n == 0 else ("1 arma · potencia 100 %" if n == 1 else "2 armas · potencia 60 % cada una")
 
@@ -440,6 +465,8 @@ func set_soul(v: float) -> void:
 
 
 func show_reaction(r: ReactionData, chain: int) -> void:
+	if not Ajustes.texto_reacciones:
+		return
 	banner.text = r.display_name + ("  ×%d" % (chain + 1) if chain > 0 else "")
 	banner.add_theme_color_override("font_color", r.color_a.lerp(r.color_b, 0.5).lightened(0.25))
 	banner.scale = Vector2(1.25, 1.25)

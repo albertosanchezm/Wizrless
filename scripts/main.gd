@@ -500,6 +500,7 @@ func grant_weapon(b: StringName, title: String) -> void:
 		owned.append(b)
 	_set_equipped([b])
 	hud.show_banner("%s  ·  tecla %d" % [title, owned.find(b) + 1], WEAPONS[b].color.lightened(0.3))
+	hud.pulse_slots()
 
 
 func _start_charge(a: AttackData) -> void:
@@ -552,7 +553,8 @@ func _release_attack(a: AttackData) -> bool:
 			world.add_child(pl)
 			barriers.append(pl)
 		_:
-			Vfx.float_text(fx, halbert.position + Side.height(2.3), "%s: aún no en lateral" % a.display_name,
+			if Ajustes.texto_depuracion:
+				Vfx.float_text(fx, halbert.position + Side.height(2.3), "%s: aún no en lateral" % a.display_name,
 					Color(0.9, 0.85, 0.7), 24)
 			cooldowns[a.id] = 1.0
 			return false

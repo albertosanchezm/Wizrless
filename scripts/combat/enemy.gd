@@ -123,7 +123,8 @@ func blocks_from(hit_dir: Vector2) -> bool:
 
 
 func shield_block_fx(_hit_dir: Vector2) -> void:
-	Vfx.float_text(arena.fx_parent(), position + Side.height(body_h + 0.2), "bloqueado", Color(0.85, 0.8, 1.0), 26)
+	if Ajustes.texto_avisos_combate:
+		Vfx.float_text(arena.fx_parent(), position + Side.height(body_h + 0.2), "bloqueado", Color(0.85, 0.8, 1.0), 26)
 
 
 func break_shield() -> void:
