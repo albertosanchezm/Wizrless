@@ -18,6 +18,10 @@ const SHARDS := "res://assets/vfx/crystal/crystal_shards.png"
 const FPS := {"idle": 5.0, "sit": 4.0, "sit_talk": 5.0, "float": 7.0, "cast": 10.0, "summon": 7.0, "rise": 6.0,
 		"charge": 10.0, "stunned": 6.0, "kneel": 3.0, "hit": 10.0}
 const ICE_COLOR := Color(0.55, 0.85, 1.0)
+## Devium de hielo (tools/artgen/pixel/devium_hielo.py); en la fase 2 el hielo le crece (devium_hielo2)
+const ICE_CHAR := "res://assets/characters/devium_hielo/"
+const ICE_CHAR2 := "res://assets/characters/devium_hielo2/"
+const AURA_COLD := Color(0.42, 0.55, 1.0, 0.35)
 const T := 64.0
 ## nombre de cada ataque en el informe
 const NAMES := {"lances": "lanzas", "slide": "deslizar", "walls": "muros", "ice": "hielo", "statues": "estatuas",
@@ -63,6 +67,11 @@ var _stun := 0.0
 var _hold := {"spare": 0.0, "kill": 0.0}
 var _rise_len := 0.9
 var _aura: Sprite2D
+var _frames1: SpriteFrames
+var _frames2: SpriteFrames
+var _breath: CPUParticles2D
+var _breath_t := 0.0
+var _brng := RandomNumberGenerator.new()   # el aliento no toca el azar del combate (pilotos)
 var _mist: CPUParticles2D
 var _ice_layer: Node2D
 var _crack: Line2D
@@ -96,7 +105,11 @@ func _ready() -> void:
 
 
 func _spawn_boss() -> void:
-	var ch := SideFrames.load_char(Level.DEVIUM, "devium", FPS)
+	var ch := SideFrames.load_char(ICE_CHAR, "devium_hielo", FPS)
+	_frames1 = ch["frames"]
+	_frames2 = SideFrames.load_char(ICE_CHAR2, "devium_hielo2", FPS)["frames"]
+	for an in ["rise", "cast", "summon", "hit"]:
+		_frames2.set_animation_loop(an, false)
 	boss = DeviumBoss.new()
 	boss.setup(main, data, ch, seat, main.shell_tex, main.shell_pivot)
 	boss.facing = -1.0
@@ -104,7 +117,7 @@ func _spawn_boss() -> void:
 	main.world.add_child(boss)
 	main.enemies.append(boss)
 	boss.defeated.connect(_on_defeated)
-	_aura = Vfx.glow_sprite(Color(0.9, 0.18, 0.22, 0.4), 320.0)
+	_aura = Vfx.glow_sprite(AURA_COLD, 320.0)
 	_aura.position = Vector2(0, -110)
 	_aura.z_index = -1
 	boss.add_child(_aura)
@@ -126,6 +139,27 @@ func _spawn_boss() -> void:
 	_mist.color = Color(ICE_COLOR, 0.55)
 	_mist.emitting = false
 	boss.add_child(_mist)
+	# aliento frio: bocanadas cortas delante de la capucha
+	_breath = CPUParticles2D.new()
+	_breath.amount = 10
+	_breath.lifetime = 0.9
+	_breath.one_shot = true
+	_breath.explosiveness = 0.6
+	_breath.texture = Vfx.radial()
+	_breath.material = Vfx.additive()
+	_breath.direction = Vector2(1, -0.15)
+	_breath.spread = 18.0
+	_breath.gravity = Vector2(0, -10)
+	_breath.initial_velocity_min = 30.0
+	_breath.initial_velocity_max = 60.0
+	_breath.damping_min = 30.0
+	_breath.damping_max = 50.0
+	_breath.scale_amount_min = 0.06
+	_breath.scale_amount_max = 0.12
+	_breath.color = Color(0.8, 0.92, 1.0, 0.35)
+	_breath.emitting = false
+	_breath.z_index = 1
+	boss.add_child(_breath)
 
 
 # ---------------------------------------------------------------- consultas
@@ -208,8 +242,9 @@ func reset() -> void:
 	boss.facing = -1.0
 	boss.sprite.self_modulate = data.tint
 	boss.sprite.position = Vector2.ZERO
+	_set_frames(_frames1)
 	boss.sprite.play("sit")
-	_aura.modulate = Color(0.9, 0.18, 0.22, 0.4)
+	_aura.modulate = Color.WHITE
 	_mist.emitting = false
 	state = WAIT
 
@@ -293,6 +328,7 @@ func _physics_process(delta: float) -> void:
 	if paused:
 		return
 	_t += delta
+	_update_breath(delta)
 	_update_ice(delta)
 	_update_crack(delta)
 	if state == DECIDED:
@@ -792,7 +828,29 @@ func _do_charge(delta: float) -> void:
 		Vfx.float_text(main.fx_parent(), boss.position + Side.height(3.0), "¡aturdido!", Color(1.0, 0.9, 0.6), 34)
 
 
-func _phase_shift() -> void:
+func _set_frames(f: SpriteFrames) -> void:
+	if boss.sprite.sprite_frames == f:
+		return
+	var an := boss.sprite.animation
+	var fr := boss.sprite.frame
+	boss.sprite.sprite_frames = f
+	if f.has_animation(an):
+		boss.sprite.animation = an
+		boss.sprite.frame = mini(fr, f.get_frame_count(an) - 1)
+
+
+func _update_breath(delta: float) -> void:
+	## bocanada fria cada ~2 s (mas a menudo en la fase 2) delante de la capucha
+	if not is_instance_valid(boss) or boss.dead:
+		return
+	_breath.position = Vector2(26.0 * boss.facing, -168.0) + boss.sprite.position
+	_breath.direction = Vector2(boss.facing, -0.15)
+	_breath_t -= delta
+	if _breath_t <= 0.0:
+		_breath_t = _brng.randf_range(1.6, 2.4) if phase == 1 else _brng.randf_range(0.9, 1.4)
+		_breath.restart()
+		_breath.emitting = true
+
 	phase = 2
 	state = SHIFT
 	_t = 0.0
@@ -806,8 +864,9 @@ func _phase_shift() -> void:
 		if is_instance_valid(w):
 			w.shatter()
 	walls.clear()
+	_set_frames(_frames2)   # el hielo le crece
 	boss.sprite.play("summon")
-	boss.sprite.self_modulate = Color(0.86, 0.95, 1.0)
+	boss.sprite.self_modulate = Color(0.92, 0.97, 1.0)
 	var tw := _aura.create_tween()
 	tw.tween_property(_aura, "modulate", Color(0.45, 0.82, 1.0, 0.75), 0.8)
 	_mist.emitting = true

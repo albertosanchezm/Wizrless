@@ -16,6 +16,9 @@ radius = 0.5
 poise = true
 root_resist = 4.0
 root_immunity = 10.0
+status_caps = {
+&"cristalizado": 1
+}
 gap_phase1 = Vector2(1.5, 2.1)
 gap_phase2 = Vector2(1.3, 1.8)
 statue_fire_every = 4.2

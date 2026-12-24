@@ -44,6 +44,9 @@ extends Resource
 @export var root_resist := 1.0
 ## segundos tras una inmovilizacion en los que no puede quedar inmovil otra vez (sigue acumulando cargas)
 @export var root_immunity := 0.0
+## tope de cargas por estado (id -> cargas): p. ej. Devium, de hielo, no pasa de 1 de Cristalizado (casi inmune:
+## una ralentizacion leve, nunca inmovil)
+@export var status_caps := {}
 ## estado que lleva siempre (se renueva poco despues de perderlo)
 @export var permanent_status: StatusData
 @export_group("Conducta")

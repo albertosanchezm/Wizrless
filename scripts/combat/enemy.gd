@@ -71,6 +71,7 @@ func _ready() -> void:
 	status = StatusEffects.new()
 	status.root_resist = data.root_resist
 	status.root_immunity = data.root_immunity
+	status.stack_caps = data.status_caps
 	add_child(status)
 	status.applied.connect(_on_status_applied)
 	status.expired.connect(_on_status_expired)

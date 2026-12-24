@@ -16,6 +16,8 @@ var _active := {}  # id -> {"data", "stacks", "time", "root", "tick", "permanent
 var root_resist := 1.0
 ## tras una inmovilizacion, segundos sin poder quedar inmovil otra vez (EnemyData.root_immunity)
 var root_immunity := 0.0
+## tope de cargas por estado (EnemyData.status_caps): por debajo de max_stacks no llega a inmovilizar
+var stack_caps := {}
 var _immune := 0.0
 
 
@@ -32,7 +34,7 @@ func apply(data: StatusData, stacks := 1, source: StringName = &"", permanent :=
 	e["source"] = source
 	if e["root"] > 0.0:
 		return  # inmovilizado: no se encadena otra inmovilizacion
-	e["stacks"] = mini(e["stacks"] + stacks, data.max_stacks)
+	e["stacks"] = mini(e["stacks"] + stacks, mini(int(stack_caps.get(data.id, data.max_stacks)), data.max_stacks))
 	e["charge"] += stacks * (ceili(root_resist) if power else 1)
 	e["time"] = data.duration
 	applied.emit(data, e["stacks"])
