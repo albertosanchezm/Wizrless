@@ -10,6 +10,8 @@ extends Resource
 @export var kind: StringName = &"projectile"
 @export var damage := 10.0
 @export var cooldown := 0.6
+## magia que gasta al lanzarse (reserva en data/player/magia.tres)
+@export var mana_cost := 6.0
 ## unidades por segundo (proyectiles)
 @export var speed := 9.5
 ## alcance en unidades (proyectil, haz, cono; distancia maxima de colocacion de la mina)

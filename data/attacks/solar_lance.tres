@@ -12,6 +12,7 @@ branch = &"aurum"
 kind = &"pierce_beam"
 damage = 25.0
 cooldown = 6.0
+mana_cost = 30.0
 reach = 10.0
 radius = 0.45
 charge = 0.5

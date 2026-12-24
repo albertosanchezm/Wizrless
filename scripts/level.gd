@@ -372,12 +372,12 @@ func _process(delta: float) -> void:
 		if h.position.distance_to(_heal.position) < 90.0:
 			_heal_used = true
 			main.heal_player()
-			main.hud.show_banner("Frasco de Sal: vida al máximo", Color(0.6, 0.9, 1.0))
+			main.hud.show_banner("Frasco de Sal: vida y magia al máximo", Color(0.6, 0.9, 1.0))
 			_heal.queue_free()
 	# altar: cura y fija la reaparicion
 	var alt := feet(data["altar"])
 	if absf(h.position.x - alt.x) < 110.0 and absf(h.position.y - alt.y) < 40.0:
-		if not _altar_on or main.player_hp < main.PLAYER_HP:
+		if not _altar_on or main.player_hp < main.PLAYER_HP or main.mana < main.MAGIC.max_mana:
 			main.heal_player()
 			if not _altar_on:
 				main.hud.show_banner("Altar: punto de reaparición", Color(1.0, 0.85, 0.6))

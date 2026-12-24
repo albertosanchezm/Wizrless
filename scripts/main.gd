@@ -27,6 +27,7 @@ const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
 const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
 const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
 const PLAYER_HP := 100.0
+const MAGIC: MagicData = preload("res://data/player/magia.tres")
 ## novicio encapuchado C (tools/artgen/pixel/novice_c_anims.py; el anterior, assets/characters/novicio/, queda sin
 ## usar); el aviso (fotogramas 0-3 de "attack") dura lo que el
 ## telegraph + 0,3 s de la Chispa de Sal, asi que la chispa sale en el fotograma 4, el de la varita adelantada
@@ -59,6 +60,8 @@ var demo := false
 @export_file("*.json") var level_path := ""
 var level: Level                # nivel jugable (null en la sala de pruebas)
 var player_hp := PLAYER_HP
+var mana := MAGIC.max_mana       # reserva de magia (barra violeta)
+var _mana_idle := 0.0            # s desde el ultimo lanzamiento
 var player_dead := false
 var _invuln := 0.0
 var _dead_t := 0.0
@@ -310,6 +313,12 @@ func hurt_player(amount: float, dir: Vector2) -> void:
 func heal_player() -> void:
 	player_hp = PLAYER_HP
 	hud.set_health(player_hp, PLAYER_HP)
+	refill_mana()
+
+
+func refill_mana() -> void:
+	mana = MAGIC.max_mana
+	hud.set_mana(mana, MAGIC.max_mana)
 
 
 func _respawn() -> void:
@@ -549,10 +558,18 @@ func _physics_process(delta: float) -> void:
 			elif halbert.aim_behind():
 				halbert.turn_around()   # hacia atras: primero se da la vuelta
 				_queued = slot
+			elif mana < a.mana_cost:
+				hud.mana_short()   # sin magia suficiente: no sale y la barra parpadea
 			elif _release_attack(a):
 				cooldowns[a.id] = a.cooldown
 				halbert.lock_facing()
+				mana -= a.mana_cost
+				_mana_idle = 0.0
 	hud.update_cooldowns(cooldowns)
+	_mana_idle += delta
+	if _mana_idle >= MAGIC.regen_delay:
+		mana = minf(mana + MAGIC.regen * delta, MAGIC.max_mana)
+	hud.set_mana(mana, MAGIC.max_mana)
 	if _invuln > 0.0:
 		_invuln = maxf(_invuln - delta, 0.0)
 		halbert.modulate.a = 0.45 if int(_invuln * 14.0) % 2 == 0 and _invuln > 0.0 else 1.0

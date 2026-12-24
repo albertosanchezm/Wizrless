@@ -14,6 +14,7 @@ var grimoire_list: VBoxContainer
 var mode_label: Label
 var slots := []        # [{attack, slot}]
 var health: _Health
+var mana_bar: _Mana
 var status_label: Label
 var wave_label: Label
 var wave_banner: Label
@@ -74,14 +75,18 @@ func _ready() -> void:
 	health.position = Vector2(16, 34)
 	health.size = Vector2(300, 26)
 	add_child(health)
+	mana_bar = _Mana.new()
+	mana_bar.position = Vector2(16, 66)
+	mana_bar.size = Vector2(240, 14)
+	add_child(mana_bar)
 	status_label = Label.new()
-	status_label.position = Vector2(16, 64)
+	status_label.position = Vector2(16, 86)
 	status_label.add_theme_font_size_override("font_size", 16)
 	status_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	status_label.add_theme_constant_override("outline_size", 5)
 	add_child(status_label)
 	wave_label = Label.new()
-	wave_label.position = Vector2(16, 88)
+	wave_label.position = Vector2(16, 110)
 	wave_label.add_theme_font_size_override("font_size", 15)
 	wave_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.72, 0.85))
 	wave_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -324,6 +329,18 @@ func set_health(hp: float, max_hp: float) -> void:
 	health.queue_redraw()
 
 
+func set_mana(v: float, max_v: float) -> void:
+	var f := v / max_v
+	if not is_equal_approx(f, mana_bar.value):
+		mana_bar.value = f
+		mana_bar.queue_redraw()
+
+
+func mana_short() -> void:
+	## sin magia suficiente para el hechizo: la barra parpadea
+	mana_bar.flash = 0.45
+
+
 func set_player_status(active: Array) -> void:
 	var parts := []
 	var col := Color.WHITE
@@ -535,6 +552,30 @@ class _Soul:
 				Color(0, 0, 0, 0.9))
 		draw_string(font, Vector2(0, 0), "Alma %+.1f" % value, HORIZONTAL_ALIGNMENT_CENTER, w, 13,
 				Color(1, 1, 1, 0.75))
+
+
+class _Mana:
+	extends Control
+	## reserva de magia de Halbert (violeta: el azul y el rojo son del alma); parpadea si no llega
+	const COL := Color(0.58, 0.38, 0.92)
+	var value := 1.0
+	var flash := 0.0
+
+	func _process(delta: float) -> void:
+		if flash > 0.0:
+			flash = maxf(flash - delta, 0.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var on := flash > 0.0 and int(flash * 16.0) % 2 == 0
+		draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0.95, 0.85, 1.0, 0.9) if on else Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(0, 0, w, size.y), Color(0.12, 0.07, 0.2, 0.9))
+		draw_rect(Rect2(0, 0, w * clampf(value, 0.0, 1.0), size.y), COL.lightened(0.35) if on else COL)
+		draw_rect(Rect2(0, 0, w * clampf(value, 0.0, 1.0), 3), Color(0.85, 0.75, 1.0, 0.6))
+		# marcas cada 10 de magia (pixel: lineas de 2 px)
+		for i in range(1, 10):
+			draw_rect(Rect2(w * i / 10.0 - 1.0, 0, 2, size.y), Color(0, 0, 0, 0.35))
 
 
 class _Health:

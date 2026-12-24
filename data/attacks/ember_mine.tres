@@ -12,6 +12,7 @@ branch = &"azufre"
 kind = &"mine"
 damage = 20.0
 cooldown = 3.5
+mana_cost = 30.0
 reach = 6.0
 radius = 2.0
 lifetime = 8.0
