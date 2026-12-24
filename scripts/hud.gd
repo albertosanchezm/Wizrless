@@ -80,7 +80,7 @@ func _ready() -> void:
 	banner.modulate.a = 0.0
 	add_child(banner)
 	health = _Bar.new()
-	health.text = "Halbert"
+	health.text = "Halbert" if Ajustes.mostrar_nombres else "Vida"
 	health.position = Vector2(16, 16)
 	health.size = Vector2(300, 26)
 	add_child(health)
@@ -217,7 +217,7 @@ func _ensure_boss_ui() -> void:
 
 func show_boss(boss_name: String, mark: float) -> void:
 	_ensure_boss_ui()
-	boss_bar.boss_name = boss_name
+	boss_bar.boss_name = boss_name if Ajustes.mostrar_nombres else ""
 	boss_bar.mark = mark
 	boss_bar.visible = true
 
@@ -330,7 +330,7 @@ class _HoldBox:
 
 func set_health(hp: float, max_hp: float) -> void:
 	health.target = hp / max_hp
-	health.text = "Halbert  %d / %d" % [int(ceil(hp)), int(max_hp)]
+	health.text = "%s  %d / %d" % ["Halbert" if Ajustes.mostrar_nombres else "Vida", int(ceil(hp)), int(max_hp)]
 	health.queue_redraw()
 
 

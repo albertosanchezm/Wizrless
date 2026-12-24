@@ -430,7 +430,7 @@ func _process(delta: float) -> void:
 	if not arena_closed and in_arena(h.position) and not fight.state in [DeviumFight.DECIDED, DeviumFight.ENDED]:
 		arena_closed = true
 		gates[238].close()
-		if not fight.intro_seen:
+		if not fight.intro_seen and Ajustes.mostrar_nombres:
 			main.hud.show_banner("Devium", Color(0.95, 0.35, 0.3))
 		arena_entered.emit()
 		start_boss_fight()

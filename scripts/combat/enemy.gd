@@ -270,7 +270,7 @@ class _HealthBar:
 				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(5, 0), c + Vector2(0, 6),
 						c + Vector2(-5, 0)]), d.tint)
 			row += 1
-		if enemy.data.show_label:
+		if enemy.data.show_label and Ajustes.mostrar_nombres:
 			var font := ThemeDB.fallback_font
 			draw_string_outline(font, Vector2(-150, 4), enemy.data.display_name, HORIZONTAL_ALIGNMENT_CENTER, 300, 40, 8,
 					Color(0, 0, 0, 0.8))
