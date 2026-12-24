@@ -83,7 +83,6 @@ var _jump_prev := false
 var _charging: AttackData = null   # ataque con carga (Descarga): sale al acabar
 var _charge_t := 0.0
 var _charge_fx: Node2D
-var _queued := ""               # hechizo pedido hacia atras: sale al acabar el giro de Halbert
 
 
 func _ready() -> void:
@@ -510,15 +509,13 @@ func _start_charge(a: AttackData) -> void:
 	cooldowns[a.id] = a.cooldown
 	mana -= a.mana_cost
 	_mana_idle = 0.0
-	halbert.lock_facing()
 	_charge_fx = Vfx.glow_sprite(Color(a.color, 0.9), 70.0)
 	_charge_fx.scale = Vector2.ONE * 0.3
 	fx.add_child(_charge_fx)
 
 
 func _update_charge(delta: float) -> void:
-	_charge_t -= delta
-	halbert.lock_facing()
+	_charge_t -= delta   # si se gira a mitad, la carga sigue y sale dentro del nuevo rango
 	var k := 1.0 - clampf(_charge_t / _charging.charge, 0.0, 1.0)
 	_charge_fx.position = halbert.staff_tip()
 	_charge_fx.scale = Vector2.ONE * (0.3 + 1.1 * k) * (1.0 + 0.08 * sin(frame * 0.9))
@@ -596,29 +593,21 @@ func _physics_process(delta: float) -> void:
 			hud.soul_bar.visible = not hud.soul_bar.visible
 	var slot := "" if input_locked or frozen else _wanted_slot()
 	if input_locked or frozen or player_dead:
-		_queued = ""
 		_cancel_charge()
 	if _charging:
 		_update_charge(delta)
 		slot = ""
-	elif _queued != "" and halbert.can_release():
-		slot = _queued   # el clic no se pierde: sale al acabar el giro
-		_queued = ""
 	if slot != "":
 		var a := _slot_attack(slot)
 		if a and cooldowns.get(a.id, 0.0) <= 0.0:
-			if not halbert.can_release():
-				_queued = slot
-			elif halbert.aim_behind():
-				halbert.turn_around()   # hacia atras: primero se da la vuelta
-				_queued = slot
+			if not halbert.aim_in_range():
+				pass   # cursor demasiado atras: no lanza ni gasta (girarse es cosa del jugador)
 			elif mana < a.mana_cost:
 				hud.mana_short()   # sin magia suficiente: no sale y la barra parpadea
 			elif a.charge > 0.0:
 				_start_charge(a)
 			elif _release_attack(a):
 				cooldowns[a.id] = a.cooldown
-				halbert.lock_facing()
 				mana -= a.mana_cost
 				_mana_idle = 0.0
 	hud.update_cooldowns(cooldowns)
