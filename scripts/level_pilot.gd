@@ -389,7 +389,7 @@ func _boss_step(s: Dictionary, delta: float) -> bool:
 		_boss_snap("devium_fase2")
 	if f.state == DeviumFight.FIGHT and f.phase == 2 and f.ice_t > 2.0 and f.statues.size() > 0:
 		_boss_snap("devium_fase2_campo")
-	if _clip >= 0 and _clip < 240:
+	if _clip >= 0 and _clip < (int(OS.get_environment("DEV_CLIP_LEN")) if OS.get_environment("DEV_CLIP_LEN") != "" else 240):
 		if _clip % 3 == 0 and _shot_dir != "":
 			var img: Image = main.get_viewport().get_texture().get_image()
 			img.resize(640, 360, Image.INTERPOLATE_NEAREST)
@@ -424,6 +424,7 @@ func _boss_step(s: Dictionary, delta: float) -> bool:
 						"dano": int(v["dano"]), "esquivadas": esq}
 			report["duelo_" + mode] = {"duracion_s": snappedf(f.fight_time, 0.1), "dano_recibido": int(f.damage_taken),
 					"muertes": _deaths, "vida_halbert_al_final": int(main.player_hp), "ataques": st, "rastro_sobre_hielo": "%d %%" % roundi(100.0 * f.trail_on_ice / maxf(f.trail_total, 0.001)),
+					"magia_media": "%d %%" % roundi(100.0 * _mana_sum / maxf(_mana_t, 0.001)),
 					"decision": f.choice, "alma": "%+.0f (de %.0f a %.0f)" % [main.combat.soul - _soul0, _soul0, main.combat.soul],
 					"reintento": _retry, "en_la_arena": h.position.x > 246.0 * T, "paso": main.abilities.get("paso", false)}
 			_log("duelo %s: %s" % [mode, str(report["duelo_" + mode])])
@@ -474,8 +475,14 @@ func _trace(f: DeviumFight, h: Halbert) -> void:
 			st.size(), f.fight_time - _tr_hit_t])
 
 
+var _mana_sum := 0.0
+var _mana_t := 0.0
+
+
 func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> void:
 	var b: DeviumBoss = f.boss
+	_mana_sum += main.mana / main.MAGIC.max_mana * _delta
+	_mana_t += _delta
 	if OS.get_environment("DEV_TRAZA") != "":
 		_trace(f, h)
 	var body := h.position + Side.height(0.9)
@@ -527,11 +534,32 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 		var inside := h.position.x > lo and h.position.x < hi
 		if inside and wl < f.data.stalag_warn - float(sk["react"]) and _roll(pend[0].get_instance_id(), float(sk["dodge"])):
 			var go := -1.0 if h.position.x - lo < hi - h.position.x else 1.0
-			if (go < 0.0 and lo < f.x_min) or (go > 0.0 and hi > f.x_max):
+			if (go < 0.0 and lo < f.x_min - 8.0 * T) or (go > 0.0 and hi > f.x_max + 0.5 * T):
 				go = -go
 			if wl < 0.22:
 				jump = true
 			dodge = go
+	# estalagmitas en pie: la explosion (salir del radio, o saltar si ya no da tiempo)
+	var stand := f.stalags.filter(func(o): return is_instance_valid(o) and o._up and not o._done)
+	var avoid_x := []
+	for o in stand:
+		avoid_x.append(o.position.x)
+	if not stand.is_empty():
+		var bw: float = f.data.stalag_blast_warn
+		var rad: float = f.data.stalag_blast_radius * T + 40.0
+		var lo2: float = avoid_x.min()
+		var hi2: float = avoid_x.max()
+		for o in stand:
+			var ll: float = o.life_left()
+			if ll < bw + 0.15 - float(sk["react"]) * 0.5 and absf(h.position.x - o.position.x) < rad \
+					and _roll(o.get_instance_id() * 3, float(sk["dodge"])):
+				if ll < 0.25:
+					jump = true
+				var go2 := -1.0 if h.position.x - lo2 < hi2 - h.position.x else 1.0
+				if (go2 < 0.0 and lo2 < f.x_min - 7.5 * T) or (go2 > 0.0 and hi2 > f.x_max):
+					go2 = -go2
+				dodge = go2
+				break
 	# carga: saltar cuando se acerca
 	if f._act == "charge" and f._act_t >= f.data.charge_telegraph and f._stun <= 0.0:
 		var ahead: float = (h.position.x - b.position.x) * f._charge_dir
@@ -554,6 +582,20 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 			move = signf(dx)
 	elif dist > 8.0:
 		move = signf(dx)
+	# dentro de un grupo que brota (le perdona mientras sale): salir por el lado mas corto
+	if not stand.is_empty() and dodge == 0.0:
+		var lo3: float = avoid_x.min() - 30.0
+		var hi3: float = avoid_x.max() + 30.0
+		if h.position.x > lo3 and h.position.x < hi3:
+			move = -1.0 if h.position.x - lo3 < hi3 - h.position.x else 1.0
+			dodge = move
+	# no andar contra una estalagmita en pie (dana al tocarla): parar delante
+	if move != 0.0 and dodge == 0.0:
+		for o in stand:
+			var ddx: float = o.position.x - h.position.x
+			if signf(ddx) == move and absf(ddx) < o.contact_half() + 40.0 and h.position.y > o.position.y - 40.0:
+				move = 0.0
+				break
 	# disparo: estatuas primero (bueno y normal), luego Devium; Muro de escarcha bajo Devium aturdido (bueno).
 	# Solo lo que esta al alcance del Dardo; si el blanco queda a la espalda, se gira (un paso hacia el):
 	# con el brazo limitado al semicirculo delantero, apuntar atras no lanza nada
@@ -570,6 +612,13 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 	var tdx: float = tgt.position.x - h.position.x
 	if not charging and dodge == 0.0 and absf(tdx) > 8.0 and signf(tdx) != h.facing:
 		move = signf(tdx)
+		# girarse sin dar el paso contra una estalagmita en pie
+		for o in stand:
+			var ddx2: float = o.position.x - h.position.x
+			if signf(ddx2) == move and absf(ddx2) < o.contact_half() + 40.0:
+				move = 0.0
+				h.facing = signf(tdx)
+				break
 	if jump and h.is_on_floor():
 		_press = true
 		jump_held = true

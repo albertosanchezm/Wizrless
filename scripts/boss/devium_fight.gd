@@ -285,10 +285,55 @@ func _stat(kind: String, key: String, v := 1.0) -> void:
 	stats[kind][key] = stats[kind].get(key, 0) + v
 
 
+var _blast_hit := {}               # grupos de estalagmitas cuya explosion ya ha danado a Halbert
+var _grace := {}                   # grupo -> Vector2(lo, hi): brotaron con Halbert dentro; no le danan al tocarlas
+                                   # hasta que sale de su tramo (el golpe al brotar ya conto)
+
+
+func stalag_grace(st: Node2D, feet: Vector2) -> bool:
+	if not _grace.has(st.group):
+		return false
+	var span: Vector2 = _grace[st.group]
+	if feet.x > span.x and feet.x < span.y:
+		return true
+	_grace.erase(st.group)
+	return false
+
+
+func _grace_start(group: int, feet: Vector2) -> void:
+	## al brotar un grupo: si Halbert queda dentro de su tramo, no le danan al tocarlas mientras sale
+	if _grace.has(group):
+		return
+	var xs := stalags.filter(func(o): return is_instance_valid(o) and o.group == group).map(func(o): return o.position.x)
+	if xs.is_empty():
+		return
+	var lo: float = xs.min() - 64.0   # mas que el alcance del contacto: perdona hasta que esta del todo fuera
+	var hi: float = xs.max() + 64.0
+	if feet.x > lo and feet.x < hi and floor_y - feet.y < 130.0:
+		_grace[group] = Vector2(lo, hi)
+
+
+func stalag_push(st: Node2D, feet: Vector2) -> Vector2:
+	## empujon al tocar una estalagmita: hacia fuera, nunca hacia otra en pie (entonces solo hacia arriba)
+	var sx := signf(feet.x - st.position.x)
+	if sx == 0.0:
+		sx = -signf(boss.position.x - feet.x) if boss.position.x != feet.x else 1.0
+	for o in stalags:
+		if o != st and is_instance_valid(o) and o._up and signf(o.position.x - feet.x) == sx \
+				and absf(o.position.x - feet.x) < 1.6 * T:
+			return Vector2(0.0, -1.0)
+	return Vector2(sx, -0.6)
+
+
 func hurt(kind: String, dmg: float, dir: Vector2) -> void:
 	var before: float = main.player_hp
 	main.hurt_player(dmg, dir)
 	if main.player_hp < before:
+		if OS.get_environment("DEV_TRAZA") != "":
+			var h: Node2D = main.halbert
+			print("golpe %.2f: %s %d | halbert x %.0f y %.0f v (%.0f, %.0f) | act '%s' t %.2f | picas %s" % [fight_time, kind,
+					int(dmg), h.position.x, floor_y - h.position.y, h.velocity.x, h.velocity.y, _act, _act_t,
+					str(stalags.map(func(o): return "%.0f%s%.1f" % [o.position.x, "^" if o._up else "~", o.life_left()]))])
 		_stat(kind, "aciertos")
 		_stat(kind, "dano", before - main.player_hp)
 		damage_taken += before - main.player_hp
@@ -618,14 +663,20 @@ func _start(kind: String) -> void:
 			_face_halbert()
 			boss.sprite.play("summon")
 			_stalag_end = data.stalag_warn
-			for x in _stalag_spots():
+			_stalag_group += 1
+			var spots := _stalag_spots()
+			for i in spots.size():
+				var x: float = spots[i]
 				var st := Stalagmite.new()
 				st.fight = self
+				st.group = _stalag_group
 				st.delay = 0.0           # todas a la vez, stalag_warn s despues de marcarse
-				st.form = 1 + randi() % 4
+				# las de los extremos, la forma mas baja (3): el grupo en pie se salta mejor
+				st.form = 3 if (i == 0 or i == spots.size() - 1) and spots.size() > 2 else [1, 2, 4][randi() % 3]
 				st.position = Vector2(x, ground_y(x))
 				main.world.add_child(st)
 				stalags.append(st)
+			_chain_plan(spots)
 		"statues":
 			boss.sprite.play("summon")
 			for x in _statue_spots():
@@ -913,15 +964,23 @@ var _stalag_end := 0.0
 
 
 func _stalag_spots() -> Array:
-	## grupo centrado donde esta Halbert ahora (fijo: no le persigue). Lo que cae fuera del patio, bajo un muro o
-	## encima de una estalagmita que sigue en pie, no sale
+	## grupo centrado donde esta Halbert ahora (fijo: no le persigue). Lo que cae fuera del patio o encima de una
+	## estalagmita que sigue en pie no sale. Junto a la pared del fondo no deja un hueco estrecho (le encerraria
+	## contra la pared y la explosion): si el hueco no deja salir del radio, el grupo se arrima a la pared
 	var hx: float = main.halbert.position.x
 	var n := data.stalag_count_phase1 if phase == 1 else data.stalag_count_phase2
-	var sp := data.stalag_spacing * T
+	var sp := (data.stalag_spacing if phase == 1 else data.stalag_spacing_phase2) * T
+	var wall_r := x_max + 0.9 * T
+	var lim_r := x_max - 0.3 * T
+	var right_end := hx + (n - 1) * 0.5 * sp
+	var pocket := wall_r - right_end
+	var shift := 0.0
+	if pocket > 0.0 and pocket < data.stalag_blast_radius * T + 64.0:
+		shift = lim_r - right_end         # sin hueco: la del extremo, pegada a la pared
 	var out := []
 	for i in n:
-		var x: float = hx + (float(i) - (n - 1) * 0.5) * sp
-		if x < x_min + 0.3 * T or x > x_max - 0.3 * T:
+		var x: float = hx + shift + (float(i) - (n - 1) * 0.5) * sp
+		if x < x_min - 6.0 * T or x > lim_r + 1.0:
 			continue
 		if walls.any(func(w): return is_instance_valid(w) and absf(w.position.x - x) < 1.2 * T):
 			continue
@@ -932,7 +991,68 @@ func _stalag_spots() -> Array:
 	return out
 
 
+# dardos encadenados (fase 2): tras marcar las estalagmitas, Devium lanza hacia los dos bordes del grupo, para que
+# lleguen cuando Halbert sale (saltarlos al salir es la respuesta); no siempre, para que no sea mecanico
+var _stalag_group := 0
+var _chain_t := -1.0
+var _chain_dirs: Array = []
+
+
+func _chain_plan(spots: Array) -> void:
+	_chain_t = -1.0
+	_chain_dirs.clear()
+	if phase != 2 or spots.size() < 2 or randf() > data.stalag_chain_chance:
+		return
+	_face_halbert()
+	var tip := _tip()
+	var speed := data.lance_speed * Side.PPU
+	var far := 0.0
+	# solo el borde del lado de Devium (y un poco mas alla): un dardo hacia el otro borde cruzaria el grupo a la
+	# altura del cuerpo antes de que Halbert pueda salir. Salir por el lado lejano queda siempre libre
+	var toward := signf(boss.position.x - main.halbert.position.x)
+	var near := float(spots.max()) + 0.9 * T if toward > 0.0 else float(spots.min()) - 0.9 * T
+	for x in [near, near + toward * 1.5 * T]:
+		if x < x_min - 7.0 * T or x > x_max + 0.5 * T:
+			continue
+		var target := Vector2(x, floor_y) + Side.height(1.0)
+		var d := target - tip
+		if signf(d.x) != boss.facing and absf(d.x) > 0.5 * T:
+			continue                      # detras de Devium: no lanza hacia atras
+		if d.length() > 12.0 * T:
+			continue                      # muy lejos: llegaria tarde y sin sentido
+		# cada dardo sale a su momento: que llegue a su borde hacia stalag_chain_arrive; nunca antes de 0,45 s
+		# (gesto legible) ni tan tarde que venga cuando Halbert ya esta lejos
+		_chain_dirs.append([clampf(data.stalag_chain_arrive - d.length() / speed, 0.45, 0.95), d.normalized()])
+		far = maxf(far, d.length())
+	if _chain_dirs.is_empty():
+		return
+	_chain_dirs.sort_custom(func(p, q): return p[0] < q[0])
+	_chain_t = _chain_dirs[0][0]
+	if OS.get_environment("DEV_TRAZA") != "":
+		print("encadenado %.2f: disparos a %s s, lejos %.0f" % [fight_time, str(_chain_dirs.map(func(c): return snappedf(c[0], 0.01))), far])
+	boss.sprite.play("cast")
+	var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.9), 120.0)
+	g.position = tip
+	g.set_meta("crece", g.scale)
+	g.scale *= 0.35
+	add_child(g)
+	_tele.append(g)
+
+
 func _do_stalag() -> void:
+	if _chain_t > 0.0:
+		if _act_t < _chain_t:
+			_pulse_tele(_act_t / _chain_t)
+		else:
+			var tip := _tip()
+			_fire(tip, _chain_dirs[0][1], data.lance_speed, data.lance_damage, "encadenado")
+			_chain_dirs.pop_front()
+			main.shake(1.5)
+			if _chain_dirs.is_empty():
+				_chain_t = -1.0
+				_clear_tele()
+			else:
+				_chain_t = _chain_dirs[0][0]
 	if _act_t > _stalag_end + 0.35:
 		_end_act()
 
@@ -1360,12 +1480,13 @@ class CrystalWall:
 
 
 class Stalagmite:
-	extends StaticBody2D
-	## estalagmita de hielo: grieta y escarcha en el suelo (aviso), brota de golpe (dana solo al salir), queda en pie
-	## como obstaculo bajo (para dardos de los dos, se salta: 2 casillas como mucho), se rompe con uno o dos
-	## impactos de Halbert o con la carga de Devium y se deshace sola
+	extends Node2D
+	## estalagmita de hielo: grieta y escarcha en el suelo (aviso), brota de golpe (dana al salir), en pie dana al
+	## tocarla (lados y arriba: no sirve de escalon), para dardos de los dos, se rompe con uno o dos impactos de
+	## Halbert o con la carga sin explotar, y al acabar su tiempo explota en esquirlas (aviso con el radio marcado)
 	var fight: DeviumFight
 	var form := 1
+	var group := 0
 	var delay := 0.0
 	var hp := 15.0
 	var height := 120.0
@@ -1374,14 +1495,13 @@ class Stalagmite:
 	var _mark: Sprite2D
 	var _glow: Sprite2D
 	var _shade: Sprite2D
-	var _col: CollisionShape2D
+	var _ring: Line2D
+	var _crack: Sprite2D
 	var _t := 0.0
 	var _up := false
 	var _done := false
 
 	func _ready() -> void:
-		collision_layer = 0          # solida solo cuando Halbert no esta dentro (ver _physics_process)
-		collision_mask = 0
 		z_index = 1
 		hp = fight.data.stalag_hp
 		var tex: Texture2D = load(DeviumFight.STALAG_TEX % form)
@@ -1395,12 +1515,6 @@ class Stalagmite:
 		sprite.offset = -Vector2(tex.get_width() * 0.5, tex.get_height())
 		sprite.visible = false
 		add_child(sprite)
-		var sh := RectangleShape2D.new()
-		sh.size = Vector2(half * 1.4, height * 0.8)
-		_col = CollisionShape2D.new()
-		_col.shape = sh
-		_col.position = Vector2(0, -height * 0.4)
-		add_child(_col)
 		# aviso: grieta con escarcha y un brillo frio en el suelo, que late mas deprisa al acercarse
 		_mark = Sprite2D.new()
 		_mark.texture = load(DeviumFight.CRACK_TEX)
@@ -1422,10 +1536,50 @@ class Stalagmite:
 		_glow.scale = Vector2(1.4, 0.55)
 		_glow.z_index = 3
 		add_child(_glow)
+		# aviso de la explosion: cupula con el radio real y grieta sobre la pica
+		_ring = Line2D.new()
+		var r := blast_radius()
+		var pts := PackedVector2Array()
+		for i in 25:
+			var a := PI + PI * i / 24.0
+			pts.append(Vector2(cos(a) * r, sin(a) * r))
+		_ring.points = pts
+		_ring.width = 3.0
+		_ring.default_color = Color(0.85, 0.97, 1.0, 0.0)
+		_ring.material = Vfx.additive()
+		_ring.z_index = 3
+		add_child(_ring)
+		_crack = Sprite2D.new()
+		_crack.texture = load(DeviumFight.CRACK_TEX)
+		_crack.rotation = PI * 0.5
+		_crack.position = Vector2(0, -height * 0.45)
+		_crack.scale = Vector2(height / 140.0, 0.8)
+		_crack.modulate.a = 0.0
+		_crack.z_index = 2
+		add_child(_crack)
+
+	func blast_radius() -> float:
+		return fight.data.stalag_blast_radius * DeviumFight.T
 
 	func warn_left() -> float:
 		## s hasta que brota (negativo: ya ha brotado)
 		return delay + fight.data.stalag_warn - _t
+
+	func life_left() -> float:
+		## s hasta que explota (solo en pie)
+		return fight.data.stalag_life + warn_left()
+
+	func contact_half() -> float:
+		return half * fight.data.stalag_contact_scale
+
+	func touches(feet: Vector2, body_half := 14.0) -> bool:
+		## Halbert (pies en feet, cuerpo hacia arriba) toca la pica: perfil triangular algo menor que el dibujo
+		if not _up or _done:
+			return false
+		var fh := position.y - feet.y        # altura de los pies sobre la base
+		if fh >= height * 0.92 or fh < -20.0:
+			return false
+		return absf(feet.x - position.x) <= contact_half() * (1.0 - maxf(fh, 0.0) / height) + body_half
 
 	func blocks(p: Vector2) -> bool:
 		if not _up or _done:
@@ -1443,7 +1597,7 @@ class Stalagmite:
 		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.12)
 		if hp <= 0.0:
 			fight._stat("estalagmitas", "rotas")
-			shatter()
+			shatter()                    # rota a disparos: se deshace sin explotar
 
 	func _physics_process(delta: float) -> void:
 		if _done:
@@ -1473,16 +1627,23 @@ class Stalagmite:
 		# brota de golpe
 		var r := clampf((-w) / 0.08, 0.0, 1.0)
 		sprite.scale = Vector2(1.0 + 0.15 * (1.0 - r), 0.1 + 0.9 * r)
-		# solida en cuanto Halbert no esta dentro (si brota bajo el, no le encierra ni le empuja)
-		if collision_layer == 0 and r >= 1.0:
-			var rel: Vector2 = h.position - position
-			if absf(rel.x) > half + 36.0 or rel.y < -height:
-				collision_layer = 1
-		var life: float = fight.data.stalag_life
-		if -w > life - 0.6:
-			sprite.modulate.a = 0.5 + 0.5 * absf(sin(_t * 24.0))
-		if -w > life:
-			shatter()
+		# en pie: dana al tocarla (el golpe al brotar ya cuenta: la invulnerabilidad de Halbert evita el doble)
+		if r >= 1.0 and touches(h.position) and not fight.stalag_grace(self, h.position):
+			fight.hurt("estalagmitas", fight.data.stalag_contact_damage, fight.stalag_push(self, h.position))
+		var left := life_left()
+		var bw: float = fight.data.stalag_blast_warn
+		if left < bw:
+			# aviso de la explosion: vibra, se agrieta, brilla y marca el radio
+			var k := 1.0 - left / bw
+			sprite.position.x = sin(_t * 70.0) * (1.0 + 2.0 * k)
+			sprite.modulate = Color(1.0 + 0.8 * k, 1.0 + 0.8 * k, 1.0 + 0.6 * k)
+			_crack.modulate.a = 0.4 + 0.6 * k
+			_ring.default_color.a = (0.3 + 0.5 * k) * (0.7 + 0.3 * absf(sin(_t * 26.0)))
+			_glow.position = Vector2(0, -height * 0.4)
+			_glow.scale = Vector2(0.9, 1.1) * (0.6 + 0.4 * k)
+			_glow.modulate.a = 0.12 + 0.28 * k
+		if left <= 0.0:
+			explode(h)
 
 	func _rise(h: Node2D) -> void:
 		_up = true
@@ -1492,13 +1653,40 @@ class Stalagmite:
 		_shade.visible = false
 		_glow.modulate.a = 0.0
 		fight.main.barriers.append(self)
+		fight._grace_start(group, h.position)
 		fight._stat("estalagmitas", "usos")
 		fight.main.shake(2.5)
 		Vfx.shard_burst(fight.main.fx_parent(), position, 0.0, fight._shards, 4, DeviumFight.ICE_COLOR, 8, Vector2(0, -1), 0.8)
-		# dana solo al salir: Halbert encima de la grieta y por debajo de lo alto de la pica
+		# dana al salir: Halbert encima de la grieta y por debajo de lo alto de la pica
 		var rel: Vector2 = h.position - position
 		if absf(rel.x) < half + 22.0 and rel.y > -height * 0.6 and rel.y < 14.0:
-			fight.hurt("estalagmitas", fight.data.stalag_damage, Vector2(signf(rel.x) if rel.x != 0.0 else 1.0, -0.6))
+			fight.hurt("estalagmitas", fight.data.stalag_damage, fight.stalag_push(self, h.position))
+
+	func explode(h: Node2D) -> void:
+		## estallido corto en esquirlas: dana a Halbert si esta en el radio (un grupo, una vez por explosion)
+		var m: Node = fight.main
+		var c := position + Vector2(0, -height * 0.35)
+		for i in 2:
+			Vfx.shard_burst(m.fx_parent(), position + Vector2(0, -height * (0.2 + 0.4 * i)), 0.0, fight._shards, 4,
+					DeviumFight.ICE_COLOR, 6, Vector2.ZERO, 1.0)
+		var flash := Vfx.glow_sprite(Color(DeviumFight.ICE_COLOR, 0.18), blast_radius() * 1.2)
+		flash.position = c
+		m.fx_parent().add_child(flash)
+		var tw := flash.create_tween()
+		tw.tween_property(flash, "modulate:a", 0.0, 0.15)
+		tw.tween_callback(flash.queue_free)
+		m.shake(1.5)
+		var rel: Vector2 = h.position - position
+		var feet_h := -rel.y
+		if absf(rel.x) < blast_radius() + 14.0 and feet_h < blast_radius() and feet_h > -30.0 \
+				and not fight._blast_hit.has(group):
+			fight._blast_hit[group] = true
+			fight.hurt("estallido", fight.data.stalag_blast_damage, fight.stalag_push(self, h.position))
+		fight._stat("estallido", "usos")
+		_done = true
+		m.barriers.erase(self)
+		fight.stalags.erase(self)
+		queue_free()
 
 	func shatter() -> void:
 		if _done:

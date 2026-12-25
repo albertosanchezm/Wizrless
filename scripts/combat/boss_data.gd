@@ -71,6 +71,19 @@ extends EnemyData
 @export var stalag_life := 3.2
 ## como mucho a la vez en el patio
 @export var stalag_max := 10
+## separacion en fase 2 (grupo de 5): mas juntas, para que el grupo en pie se pueda saltar entero
+@export var stalag_spacing_phase2 := 1.0
+## en pie dana al tocarla (lados y arriba; zona algo menor que el dibujo: contact_scale de su media anchura)
+@export var stalag_contact_damage := 6.0
+@export var stalag_contact_scale := 0.75
+## al acabar su tiempo explota: aviso (vibra, se agrieta, brilla y marca el radio) y estallido corto
+@export var stalag_blast_warn := 0.6
+@export var stalag_blast_radius := 1.5
+@export var stalag_blast_damage := 8.0
+## fase 2: tras marcar las estalagmitas, dardos hacia donde Halbert sale del grupo (probabilidad por lanzamiento)
+@export var stalag_chain_chance := 0.67
+## momento en que deben llegar los dardos encadenados al borde del grupo (s desde que se marca)
+@export var stalag_chain_arrive := 1.1
 ## (sin usar desde que se marcan bajo Halbert: hilera desde Devium)
 @export var stalag_both_sides_phase2 := true
 @export var stalag_first := 1.8

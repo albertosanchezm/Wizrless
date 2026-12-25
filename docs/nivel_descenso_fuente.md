@@ -62,7 +62,13 @@ Usan la IA de `scripts/combat/novice_ai.gd`:
 - **Combate con Devium.** Implementado en `scripts/boss/devium_fight.gd` (valores en `data/bosses/devium.tres`).
   Ataques: lanzas en abanico, deslizamiento y estalagmitas (fase 1); suelo helado, estalagmitas y carga (fase 2).
   - Estalagmitas: la grieta se marca bajo Halbert, fija, y el grupo entero (3 en fase 1, 5 en fase 2, pegadas a
-    1,125 tiles) brota 1 s después. Nunca sobre otras en pie.
+    1,125 tiles; en fase 2, a 1 tile y las de los extremos, las más bajas) brota 1 s después. Nunca sobre otras
+    en pie. En pie dañan al tocarlas (6, lados y arriba); si brotan con Halbert dentro, le perdonan el contacto
+    hasta que sale. Al acabar su tiempo explotan (aviso 0,6 s con la cúpula del radio, 1,5 tiles, 8 de daño, una
+    vez por grupo); rotas a disparos o por la carga, no explotan. Junto a la pared del fondo no dejan un hueco
+    estrecho.
+  - Fase 2, dardos encadenados (2 de cada 3): tras marcar las estalagmitas, Devium lanza dos dardos al borde del
+    grupo de su lado (y un poco más allá), para que lleguen cuando Halbert sale por ahí; el lado lejano queda libre.
   - Carga: el suelo que recorre queda helado detrás de Devium 10 s (`charge_trail_time`); resbala como el suelo
     helado, sin daño, y se agrieta el último segundo (textura de `tools/artgen/pixel/hielo_suelo.py`, la misma
     del suelo helado). Aturde solo al chocar con el borde del patio.
