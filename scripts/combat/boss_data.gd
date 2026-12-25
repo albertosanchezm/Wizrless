@@ -27,6 +27,8 @@ extends EnemyData
 @export var lance_spread_deg := 14.0
 @export var lance_telegraph := 0.7
 @export var lance_damage := 10.0
+## los dardos de hielo (abanico y encadenados) se rompen con el ataque de Halbert
+@export var lance_destructible := true
 @export var lance_speed := 7.0
 @export_group("Deslizamiento")
 @export var slide_speed := 9.0

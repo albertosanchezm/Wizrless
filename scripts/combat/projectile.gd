@@ -76,6 +76,16 @@ func _process(delta: float) -> void:
 			arena.combat.hit(e, attack, position - dir * Side.PPU, {"dir": dir})
 			_explode(1.0)
 			return
+		# proyectiles enemigos destructibles (dardos de Devium): el dardo de Halbert y el suyo se rompen los dos; la
+		# Descarga (pierces_projectiles) rompe todos los que toca y sigue
+		var lv = arena.get("level")
+		if lv != null and lv.get("fight") != null and lv.fight.has_method("shard_at"):
+			var l: Node = lv.fight.shard_at(position, attack.radius * Side.PPU)
+			if l != null:
+				l.destroy_by_player()
+				if not attack.pierces_projectiles:
+					_explode(0.5)
+					return
 		if arena.room.solid_at(position) or arena.barrier_at(position):
 			if arena.has_method("barrier_hit"):
 				arena.barrier_hit(position, attack.damage * arena.power_factor())

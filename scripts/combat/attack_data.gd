@@ -26,6 +26,8 @@ extends Resource
 @export var charge := 0.0
 ## empuje al impactar (unidades; 0 = el de siempre al aturdir)
 @export var knockback := 0.0
+## proyectil: atraviesa los proyectiles enemigos destructibles rompiendolos todos (si no, se rompe con el primero)
+@export var pierces_projectiles := false
 ## vida del efecto colocado (muro, mina) en s
 @export var lifetime := 0.0
 ## largo del muro (unidades) y distancia delante de Halbert

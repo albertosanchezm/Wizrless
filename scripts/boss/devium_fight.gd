@@ -325,6 +325,20 @@ func stalag_push(st: Node2D, feet: Vector2) -> Vector2:
 	return Vector2(sx, -0.6)
 
 
+func shard_at(p: Vector2, r := 0.0) -> Node:
+	## dardo destructible de Devium que choca con un proyectil de Halbert (radio r) en p: toda la esquirla, de la
+	## punta a la cola, con algo de margen para que apuntar a uno que viene de frente sea fiable
+	for l in lances:
+		if not is_instance_valid(l) or not l.destructible:
+			continue
+		var tail: Vector2 = l.position - l.dir * 60.0 * l.size
+		var seg: Vector2 = l.position - tail
+		var k := clampf((p - tail).dot(seg) / maxf(seg.length_squared(), 1.0), 0.0, 1.0)
+		if p.distance_to(tail + seg * k) < 20.0 * l.size + r * 0.6:
+			return l
+	return null
+
+
 func hurt(kind: String, dmg: float, dir: Vector2) -> void:
 	var before: float = main.player_hp
 	main.hurt_player(dmg, dir)
@@ -762,6 +776,7 @@ func _fire(from: Vector2, d: Vector2, speed_u: float, dmg: float, kind: String, 
 	l.damage = dmg
 	l.kind = kind
 	l.size = scale
+	l.destructible = data.lance_destructible and kind in ["lanzas", "encadenado"]
 	main.fx_parent().add_child(l)
 	lances.append(l)
 	_stat(kind, "usos")
@@ -1361,6 +1376,7 @@ class Lance:
 	var damage := 10.0
 	var kind := "lanzas"
 	var size := 1.0
+	var destructible := false
 	var life := 3.2
 
 	func _ready() -> void:
@@ -1390,6 +1406,21 @@ class Lance:
 		if absf(rel.x) < 34.0 and rel.y < 8.0 and rel.y > -170.0:
 			fight.hurt(kind, damage, dir)
 			_fizzle()
+
+	func destroy_by_player() -> void:
+		## roto por Halbert: estallido corto de esquirlas cian, sin dano (mas pequeno que la explosion de los pinchos)
+		fight._stat(kind, "destruidas")
+		var m: Node = fight.main
+		Vfx.shard_burst(m.fx_parent(), position, 0.0, fight._shards, 4, Color(0.55, 1.0, 1.0), 7, Vector2.ZERO, 0.6)
+		var pop := Vfx.glow_sprite(Color(0.55, 1.0, 1.0, 0.6), 70.0)
+		pop.position = position
+		m.fx_parent().add_child(pop)
+		var tw := pop.create_tween()
+		tw.tween_property(pop, "scale", pop.scale * 1.8, 0.12)
+		tw.parallel().tween_property(pop, "modulate:a", 0.0, 0.12)
+		tw.tween_callback(pop.queue_free)
+		fight.lances.erase(self)
+		queue_free()
 
 	func _fizzle() -> void:
 		Vfx.shard_burst(fight.main.fx_parent(), position, 0.0, fight._shards, 4, DeviumFight.ICE_COLOR, 6, -dir, 0.5)

@@ -134,6 +134,9 @@ func _init(m: Node) -> void:
 				{"boss_restart": true}, {"boss": "normal", "decide": "kill", "die_at": 14.0, "soul_at_decide": -100.0,
 				"time": 520.0},
 				{"go": 298.6, "jump_at": 264.6, "hold": 0.5}, {"wait": 2.5}, {"snap": "devium_cierre"}]
+		if OS.get_environment("DEV_ROMPER") != "":   # romper dardos de Devium con Dardo (b1) y Descarga (p1)
+			steps = steps.slice(0, 8) + [{"romper": "b1", "n": 3}, {"romper": "b1", "n": 4}, {"romper": "p1", "n": 3},
+					{"romper": "p1", "n": 4}]
 		if OS.get_environment("DEV_SOLO") != "":   # un solo duelo (ajustes): DEV_SOLO=normal
 			steps = steps.slice(0, 8) + [{"boss": OS.get_environment("DEV_SOLO"), "decide": "spare", "time": 400.0}]
 	if OS.get_cmdline_user_args().has("--novicio-check"):
@@ -421,7 +424,7 @@ func _boss_step(s: Dictionary, delta: float) -> bool:
 				var v: Dictionary = f.stats[k]
 				var esq := "-" if v.get("usos", 0) == 0 else "%d %%" % int(round(100.0 * (1.0 - float(v["aciertos"]) / float(v["usos"]))))
 				st[k] = {"veces": int(v.get("veces", 0)), "usos": int(v["usos"]), "aciertos": int(v["aciertos"]),
-						"dano": int(v["dano"]), "esquivadas": esq}
+						"dano": int(v["dano"]), "esquivadas": esq, "rotas": int(v.get("destruidas", 0))}
 			report["duelo_" + mode] = {"duracion_s": snappedf(f.fight_time, 0.1), "dano_recibido": int(f.damage_taken),
 					"muertes": _deaths, "vida_halbert_al_final": int(main.player_hp), "ataques": st, "rastro_sobre_hielo": "%d %%" % roundi(100.0 * f.trail_on_ice / maxf(f.trail_total, 0.001)),
 					"magia_media": "%d %%" % roundi(100.0 * _mana_sum / maxf(_mana_t, 0.001)),
@@ -630,6 +633,65 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 	if sk["dodge"] >= 1.0 and f._stun > 0.0 and main.cooldowns.get(&"frost_wall", 0.0) <= 0.0:
 		_fire = "p1"
 		aim = Vector2(b.position.x, b.position.y - 20.0)
+
+
+var _rt := {}
+
+
+func _romper_test(s: Dictionary, delta: float) -> bool:
+	## abanico de n dardos de Devium hacia Halbert, quieto; dispara el ataque del hueco s["romper"] al dardo mas
+	## cercano mientras quede alguno. Mide cuantos rompe, la magia que gasta y los golpes que recibe
+	var f: DeviumFight = main.level.fight
+	var h: Halbert = main.halbert
+	var slot: String = s["romper"]
+	var n: int = s["n"]
+	var tag := "romper_%s_%d" % ["dardo" if slot == "b1" else "descarga", n]
+	if t <= delta * 1.5:
+		f.paused = true
+		for l in f.lances.duplicate():
+			l.queue_free()
+		f.lances.clear()
+		main.heal_player()
+		main.cooldowns.clear()
+		h.position = Vector2(256.0 * T, 42.0 * T)
+		h.velocity = Vector2.ZERO
+		h.facing = 1.0
+		_rt = {"hp0": main.player_hp, "mana": main.mana, "spent": 0.0, "rotas0": int(f.stats.get("lanzas", {}).get("destruidas", 0)),
+				"shots": 0}
+		return false
+	move = 0.0
+	_fire = ""
+	_rt["spent"] += maxf(float(_rt["mana"]) - main.mana, 0.0)
+	_rt["mana"] = main.mana
+	if t > 0.4 and not _rt.has("fired"):
+		var tip := Vector2(264.0 * T, 42.0 * T) + Side.height(2.0)
+		var aim0: Vector2 = (h.position + Side.height(1.0) - tip).normalized()
+		for k in n:
+			f._fire(tip, aim0.rotated(deg_to_rad(f.data.lance_spread_deg) * (k - (n - 1) * 0.5)), f.data.lance_speed,
+					f.data.lance_damage, "lanzas")
+		_rt["fired"] = t
+	if _rt.has("fired"):
+		var live := f.lances.filter(func(o): return is_instance_valid(o))
+		if not live.is_empty():
+			var best: Node2D = live[0]
+			for o in live:
+				if o.position.distance_to(h.position) < best.position.distance_to(h.position):
+					best = o
+			aim = best.position + best.dir * best.speed * 0.08
+			_fire = slot
+		if _shot_dir != "" and int(t / delta) % 3 == 0:
+			var img: Image = main.get_viewport().get_texture().get_image()
+			img.resize(640, 360, Image.INTERPOLATE_NEAREST)
+			DirAccess.make_dir_recursive_absolute(_shot_dir.path_join(tag))
+			img.save_png(_shot_dir.path_join(tag).path_join("%03d.png" % int(t / delta)))
+		if t > float(_rt["fired"]) + 2.2:
+			var rotas := int(f.stats.get("lanzas", {}).get("destruidas", 0)) - int(_rt["rotas0"])
+			report[tag] = {"rotos": "%d de %d" % [rotas, n], "magia_gastada": int(_rt["spent"]),
+					"dano_recibido": int(float(_rt["hp0"]) - main.player_hp)}
+			_log("%s: %s" % [tag, str(report[tag])])
+			f.paused = false
+			return true
+	return false
 
 
 func _walls_test(delta: float) -> bool:
@@ -882,6 +944,11 @@ func step(delta: float) -> void:
 		main.cooldowns.clear()
 		i += 1
 		t = 0.0
+		return
+	if s.has("romper"):
+		if _romper_test(s, delta):
+			i += 1
+			t = 0.0
 		return
 	if s.has("walls_test"):
 		if _walls_test(delta):

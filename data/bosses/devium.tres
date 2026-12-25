@@ -53,6 +53,7 @@ stalag_chain_arrive = 1.1
 lance_spread_deg = 24.0
 lance_speed = 5.5
 lance_damage = 7.0
+lance_destructible = true
 intro_lines = PackedStringArray("Me dijeron que no te mirara a los ojos.", "Llevo diez años durmiendo a tres pasos de ti, Halbert.", "Si fueras un monstruo, lo sabría... ¿verdad?")
 rise_line = "Lo siento. Tengo que comprobarlo."
 phase2_line = "Ya no dudo."
