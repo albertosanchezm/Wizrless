@@ -1,0 +1,31 @@
+{
+ "name": "evil_cat",
+ "source": "evil_cat_sprites.png",
+ "faces": "left",
+ "cell": [
+  80,
+  64
+ ],
+ "feet_y": 58,
+ "frames": {
+  "idle": 8,
+  "run": 8,
+  "pounce": 3,
+  "hit": 4,
+  "death": 2,
+  "attack": 6,
+  "walk": 12,
+  "extra_lie": 2,
+  "extra_flash": 3,
+  "extra_stand": 1
+ },
+ "fps": {
+  "idle": 8,
+  "run": 12,
+  "pounce": 10,
+  "hit": 12,
+  "death": 6,
+  "attack": 12,
+  "walk": 10
+ }
+}
