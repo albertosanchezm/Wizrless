@@ -148,6 +148,11 @@ func configure_room(room: Room) -> void:
 		var c: Array = data["cielo_abierto"]
 		sky = sky.merge(Rect2i(c[0], c[1], c[2] - c[0], c[3] - c[1]))
 	room.no_props = [sky.grow(1)]
+	if data.has("fondos"):
+		room.fondos_dir = "res://assets/environment/%s/" % data["fondos"]
+		room.salas = rooms
+		room.exterior = sky
+		room.materiales = Room.Fondos.materiales(room.fondos_dir, rooms)
 	if data.has("secreto"):
 		room.no_props.append(_rect_i(data["secreto"]))
 

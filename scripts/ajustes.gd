@@ -56,6 +56,10 @@ const fuente_variante := "R1"
 ## (tools/artgen/pixel/patio_plataformas.py); "" = las repisas de madera de antes
 const patio_plataformas := "P2"
 
+## columnas de primer plano que pasan por delante de los personajes en las salas grandes de la escuela
+## (scripts/escuela_fondos.gd); false = sin ellas
+const primer_plano := true
+
 ## altares (scripts/level_altars.gd). Los normales pueden romperse al encenderlos con el alma en altar_alma_riesgo
 ## o menos: probabilidad altar_rotura_min ahi y altar_rotura_max con el alma a -100, en linea recta entre medias
 const altar_alma_riesgo := -10.0

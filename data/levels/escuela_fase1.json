@@ -206,7 +206,9 @@
  "disparo_arena": 406,
  "inicio": [74, 28],
  "altares": [[108, 49], [130, 106], [290, 127], [386, 106]],
- "altares_padre": [{"id": "devium", "pos": [437, 106], "accion": "rematar_devium"}],
+ "altares_padre": [
+  {"id": "devium", "pos": [437, 106], "accion": "rematar_devium"}
+ ],
  "curaciones": [[205, 43], [56, 64], [190, 91]],
  "devium": [428, 106],
  "grieta": [458, 101, 462, 106],
@@ -296,6 +298,7 @@
   ["1B", 230, 91],
   ["4C", 324, 142]
  ],
+ "fondos": "escuela_fondos",
  "cierres": [
   ["barrera", 66, 23, 28],
   ["puerta", 24, 44, 49],
@@ -306,11 +309,6 @@
   ["atajo", 305, 101, 106]
  ],
  "decorado": [
-  ["cell_door", 96, 28],
-  ["cell_door", 104, 28],
-  ["cell_door", 120, 28],
-  ["cell_door", 128, 28],
-  ["cell_door", 139, 28],
   ["altar", 108, 49],
   ["altar", 130, 106],
   ["altar", 290, 127],
@@ -335,21 +333,12 @@
   ["seto", 361, 106],
   ["bancal", 368, 106],
   ["farol", 374, 106],
-  ["ventanal", 152, 28],
-  ["ventanal", 163, 28],
-  ["ventanal", 174, 28],
-  ["ventanal", 216, 26],
   ["pila", 191, 49],
   ["pila", 200, 49],
   ["pizarra", 116, 47],
   ["pizarra", 88, 49],
   ["pizarra", 58, 49],
   ["tapiz", 141, 88],
-  ["tapiz", 112, 70],
-  ["tapiz", 136, 70],
-  ["tapiz", 64, 94],
-  ["tapiz", 42, 94],
-  ["tapiz", 86, 94],
   ["horno", 232, 106],
   ["horno_apagado", 238, 106],
   ["horno", 244, 106],

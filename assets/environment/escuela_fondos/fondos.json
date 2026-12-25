@@ -1,0 +1,99 @@
+{
+ "lejos": 0.25,
+ "cerca": 0.1,
+ "salas": {
+  "N1 Celda": {
+   "archivo": "n1",
+   "material": "mamposteria"
+  },
+  "N2 Corredor de celdas": {
+   "archivo": "n2",
+   "material": "sillar"
+  },
+  "N3 Galería de los ventanales": {
+   "archivo": "n3",
+   "material": "sillar"
+  },
+  "N4 Dormitorio común": {
+   "archivo": "n4",
+   "material": "sillar"
+  },
+  "N5 Lavatorio": {
+   "archivo": "n5",
+   "material": "sillar"
+  },
+  "N6 Sala de estudio": {
+   "archivo": "n6",
+   "material": "sillar"
+  },
+  "A1 Primeras letras": {
+   "archivo": "a1",
+   "material": "sillar"
+  },
+  "A2-A3 Aula magna": {
+   "archivo": "a2_a3",
+   "material": "sillar",
+   "frente": "frente_a2_a3"
+  },
+  "A4 Aula de runas": {
+   "archivo": "a4",
+   "material": "mamposteria"
+  },
+  "A5 Sala de prácticas": {
+   "archivo": "a5",
+   "material": "sillar"
+  },
+  "A6 Galería de maestros": {
+   "archivo": "a6",
+   "material": "sillar"
+  },
+  "G1 Galería alta": {
+   "archivo": "g1",
+   "material": "sillar"
+  },
+  "G2 Antesala": {
+   "archivo": "g2",
+   "material": "sillar"
+  },
+  "G3-G4 Gran salón": {
+   "archivo": "g3_g4",
+   "material": "sillar",
+   "frente": "frente_g3_g4"
+  },
+  "K1 Comedor de servicio": {
+   "archivo": "k1",
+   "material": "sillar"
+  },
+  "K2 Cocina grande": {
+   "archivo": "k2",
+   "material": "ladrillo",
+   "frente": "frente_k2"
+  },
+  "K3 Hornos": {
+   "archivo": "k3",
+   "material": "ladrillo"
+  },
+  "K4 Despensa": {
+   "archivo": "k4",
+   "material": "ladrillo"
+  },
+  "S1 Bodega": {
+   "archivo": "s1",
+   "material": "mamposteria",
+   "frente": "frente_s1"
+  },
+  "S2 Túnel de carros": {
+   "archivo": "s2",
+   "material": "mamposteria"
+  },
+  "T1 Huerto": {
+   "archivo": "t1",
+   "material": "sillar"
+  },
+  "T2 Claustro": {
+   "archivo": "t2",
+   "material": "sillar"
+  }
+ },
+ "frente": {}
+}

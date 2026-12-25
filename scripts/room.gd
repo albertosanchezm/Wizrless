@@ -5,15 +5,24 @@ extends Node2D
 ## y arqueria) que se mueven con la camara.
 
 const KIT := "res://assets/environment/claustro_px/"
+const MUROS := "res://assets/environment/castillo_px/"   # tools/artgen/pixel/muros.py
+const PANO := 8              # casillas de lado del paño de piedra (casa consigo mismo)
+const Fondos := preload("res://scripts/escuela_fondos.gd")
 const TILE := 64
 
 var map: PackedStringArray
 var cols := 0
 var rows := 0
 var tiles: TileMapLayer
-var deep: TileMapLayer       # roca maciza, mas oscura (solo en niveles)
-var _rng := RandomNumberGenerator.new()
-var _moss: Array = []
+var cantos: TileMapLayer     # coronaciones, dinteles y esquinas: sin colision, encima de la piedra
+var _hondo: Sprite2D         # sombra que crece hacia dentro de la roca (solo en niveles)
+var _hondo_img: Image
+var materiales: Array = []   # [[Rect2i, material]]: 0 sillar, 1 mamposteria, 2 ladrillo
+var _mat := PackedByteArray()
+var fondos_dir := ""         # carpeta de fondos por estancia; "" = los dos planos antiguos
+var fondos: Node2D
+var salas: Dictionary = {}   # nombre -> Rect2i (niveles)
+var exterior := Rect2i()
 var _layers: Array = []   # [Sprite2D, factor]
 var _meta: Dictionary
 var _torches: Array = []  # Sprite2D con 3 fotogramas de llama
@@ -55,11 +64,10 @@ func _build_tiles() -> void:
 	src.texture_region_size = Vector2i(TILE, TILE)
 	ts.add_source(src, 0)  # antes de crear los tiles: si no, no conocen las capas de fisica
 	var h := TILE / 2.0
-	var moss: Array = _meta["tiles"].get("moss", [])
-	for i in 8 + moss.size():
+	for i in 8:
 		src.create_tile(Vector2i(i, 0))
 		var td := src.get_tile_data(Vector2i(i, 0), 0)
-		if i < 6 or i >= 8:
+		if i < 6:
 			td.add_collision_polygon(0)
 			td.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
 		else:
@@ -67,39 +75,88 @@ func _build_tiles() -> void:
 			td.add_collision_polygon(1)
 			td.set_collision_polygon_points(1, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 16), Vector2(-h, -h + 16)]))
 			td.set_collision_polygon_one_way(1, 0, true)
-	_moss = moss
+	# la piedra: tres paños (sillar, mamposteria, ladrillo) de 8x8 casillas; cada casilla coge su trozo
+	var muro := TileSetAtlasSource.new()
+	muro.texture = load(MUROS + "muros.png")
+	muro.texture_region_size = Vector2i(TILE, TILE)
+	ts.add_source(muro, 1)
+	for y in PANO:
+		for x in PANO * 3:
+			muro.create_tile(Vector2i(x, y))
+			var td := muro.get_tile_data(Vector2i(x, y), 0)
+			td.add_collision_polygon(0)
+			td.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
 	tiles = TileMapLayer.new()
 	tiles.tile_set = ts
 	add_child(tiles)
-	# niveles: la roca maciza (a 2 tiles o mas del aire) va en una capa mas oscura, para que las salas se lean
+	var tc := TileSet.new()
+	tc.tile_size = Vector2i(TILE, TILE)
+	var canto := TileSetAtlasSource.new()
+	canto.texture = load(MUROS + "cantos.png")
+	canto.texture_region_size = Vector2i(TILE, TILE)
+	tc.add_source(canto, 0)
+	for y in 12:
+		for x in range(1, 16):
+			canto.create_tile(Vector2i(x, y))
+	cantos = TileMapLayer.new()
+	cantos.tile_set = tc
+	add_child(cantos)
+	_mat.resize(cols * rows)
+	for m in materiales:
+		var r: Rect2i = m[0].grow(3).intersection(Rect2i(0, 0, cols, rows))
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				_mat[y * cols + x] = m[1]
+	# niveles: la roca se oscurece hacia dentro, para que las salas se lean
 	if repeat_bg:
-		deep = TileMapLayer.new()
-		deep.tile_set = ts
-		deep.modulate = Color(0.36, 0.31, 0.33)
-		add_child(deep)
-	_rng.seed = 7
+		_hondo_img = Image.create_empty(cols, rows, false, Image.FORMAT_RGBA8)
+		_hondo = Sprite2D.new()
+		_hondo.centered = false
+		_hondo.scale = Vector2(TILE, TILE)
+		_hondo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		add_child(_hondo)
 	_paint(Rect2i(0, 0, cols, rows))
 
 
 func _paint(area: Rect2i) -> void:
 	## pone los tiles de esa parte del mapa (toda al empezar; el entorno de un muro falso al caer)
-	var rng := _rng
-	var moss := _moss
 	for y in range(area.position.y, area.end.y):
 		for x in range(area.position.x, area.end.x):
 			var c := map[y][x]
 			if c == "#":
-				var top := y > 0 and map[y - 1][x] != "#"
-				var t := 4 + rng.randi() % 2 if top else rng.randi() % 4
-				if not top and moss.size() > 0 and _low_joint(x, y) and rng.randf() < 0.7:
-					t = int(moss[rng.randi() % moss.size()])
-				if deep and _far_from_air(x, y, 2):
-					deep.set_cell(Vector2i(x, y), 0, Vector2i(rng.randi() % 4, 0))
-				else:
-					tiles.set_cell(Vector2i(x, y), 0, Vector2i(t, 0))
+				var m := int(_mat[y * cols + x])
+				tiles.set_cell(Vector2i(x, y), 1, Vector2i(x % PANO + m * PANO, y % PANO))
+				var mask := (1 if _open(x, y - 1) else 0) | (2 if _open(x, y + 1) else 0) \
+						| (4 if _open(x - 1, y) else 0) | (8 if _open(x + 1, y) else 0)
+				if mask:
+					# los suelos alternan losas sin orden visible; las esquinas, sillar largo y corto
+					var v := (x * 7 + y * 3 + (x / 3) * 5) % 4 if mask < 4 else (y % 2) + 2 * ((x + y / 2) % 2)
+					cantos.set_cell(Vector2i(x, y), 0, Vector2i(mask, m * 4 + v))
 			elif c == "=":
 				var bracket := (x % 3 == 1) and (x > 0 and map[y][x - 1] == "=") and (x < cols - 1 and map[y][x + 1] == "=")
 				tiles.set_cell(Vector2i(x, y), 0, Vector2i(7 if bracket else 6, 0))
+	if _hondo:
+		_shade(area)
+
+
+func _open(x: int, y: int) -> bool:
+	return x >= 0 and x < cols and y >= 0 and y < rows and map[y][x] != "#"
+
+
+func _shade(area: Rect2i) -> void:
+	## un pixel por casilla, suavizado: nada en la primera hilera junto al aire y casi negro a cuatro de distancia
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var d := 5
+			if map[y][x] != "#":
+				d = 0
+			else:
+				for dy in range(-4, 5):
+					for dx in range(-4, 5):
+						if maxi(absi(dx), absi(dy)) < d and _open(x + dx, y + dy):
+							d = maxi(absi(dx), absi(dy))
+			_hondo_img.set_pixel(x, y, Color(0.055, 0.035, 0.05, [0.0, 0.0, 0.42, 0.7, 0.86, 0.93][d]))
+	_hondo.texture = ImageTexture.create_from_image(_hondo_img)
 
 
 func carve(rects: Array, ledges: Array) -> void:
@@ -115,32 +172,12 @@ func carve(rects: Array, ledges: Array) -> void:
 		for x in range(int(r[0]), int(r[2])):
 			var row := map[int(r[1])]
 			map[int(r[1])] = row.substr(0, x) + "=" + row.substr(x + 1)
-	area = area.grow(3).intersection(Rect2i(0, 0, cols, rows))
+	area = area.grow(5).intersection(Rect2i(0, 0, cols, rows))
 	for y in range(area.position.y, area.end.y):
 		for x in range(area.position.x, area.end.x):
 			tiles.erase_cell(Vector2i(x, y))
-			if deep:
-				deep.erase_cell(Vector2i(x, y))
+			cantos.erase_cell(Vector2i(x, y))
 	_paint(area)
-
-
-func _far_from_air(x: int, y: int, r: int) -> bool:
-	for dy in range(-r, r + 1):
-		for dx in range(-r, r + 1):
-			if _air(x + dx, y + dy) or (y + dy >= 0 and y + dy < rows and x + dx >= 0 and x + dx < cols and map[y + dy][x + dx] == "="):
-				return false
-	return true
-
-
-## Pie de muro: piedra con aire a un lado y suelo de piedra bajo ese aire.
-func _low_joint(x: int, y: int) -> bool:
-	if y >= rows - 1:
-		return false
-	for dx in [-1, 1]:
-		var nx: int = x + dx
-		if nx >= 0 and nx < cols and map[y][nx] != "#" and map[y + 1][nx] == "#":
-			return true
-	return false
 
 
 func _air(x: int, y: int) -> bool:
@@ -241,6 +278,12 @@ func _build_background() -> void:
 	back.position = Vector2(-2000, -2000)
 	back.z_index = -30
 	add_child(back)
+	if fondos_dir != "":
+		fondos = Fondos.new()
+		fondos.exterior = exterior
+		add_child(fondos)
+		fondos.build(fondos_dir, salas, size_px())
+		return
 	for spec in [["far", 0.35, Color(0.5, 0.46, 0.44), -25], ["mid", 0.62, Color(0.74, 0.7, 0.66), -20]]:
 		var s := Sprite2D.new()
 		s.texture = load(KIT + String(_meta[spec[0]]["file"]))
@@ -275,6 +318,9 @@ func _build_background() -> void:
 func update_parallax(cam_center: Vector2, view: Vector2, region := Rect2(), delta := 0.0) -> void:
 	## capa con factor f: se desplaza f veces lo que la camara (f < 1: mas lejos). Anclada para que cubra la
 	## vista en todo el recorrido de la camara dentro de la sala.
+	if fondos:
+		fondos.update(cam_center, region, delta)
+		return
 	var lo := view * 0.5
 	if repeat_bg and region.size != Vector2.ZERO:
 		# nivel: cada sala (region) ancla el fondo; en x empieza en su borde izquierdo (una imagen antes, para

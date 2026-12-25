@@ -13,3 +13,14 @@ Se abre con `jugar_escuela.bat` (escena `scenes/escuela.tscn`). El nivel anterio
 
 Pendiente: Paso, Apertura y Mano no existen, así que sus zonas quedan cerradas; las cartas y la página se recogen pero no
 hacen nada; lo recogido no se guarda entre partidas; los altares esperan su dibujo definitivo.
+
+## Muros, fondos y primer plano
+
+- **Muros** (todos los niveles): `tools/artgen/pixel/muros.py` dibuja paños de 8x8 casillas en
+  `assets/environment/castillo_px/`: sillar, mampostería y ladrillo. `scripts/room.gd` elige el trozo por posición y pone
+  encima el canto (losas del suelo, dintel y esquinas). El material de cada sala sale de `fondos.json`.
+- **Fondos** (`"fondos": "escuela_fondos"` en el JSON del nivel): `tools/artgen/pixel/escuela_fondos.py` dibuja cada sala a
+  su medida en dos planos, `*_lejos.png` y `*_cerca.png`. Si cambia el tamaño de una sala hay que volver a ejecutarlo. Se
+  puede pasar el código de una sala (`escuela_fondos.py N3`) para rehacer solo esa. Lo pinta `scripts/escuela_fondos.gd`;
+  ahí están el tono de cada plano y la velocidad y separación de las columnas.
+- **Primer plano**: columnas delante de los personajes en A2-A3, G3-G4, K2 y S1. Se apagan con `Ajustes.primer_plano`.
