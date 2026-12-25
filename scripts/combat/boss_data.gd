@@ -90,9 +90,16 @@ extends EnemyData
 @export var stalag_both_sides_phase2 := true
 @export var stalag_first := 1.8
 @export var stalag_step := 0.2
-@export_group("Rastro helado de la carga")
-## el suelo que recorre la carga queda helado por detras de Devium (resbala como el suelo helado, sin dano)
+@export_group("Rastro de esquirlas de la carga")
+## el suelo que recorre la carga queda sembrado de esquirlas de hielo durante este tiempo
 @export var charge_trail_time := 10.0
+## dano al pisarlas (repite segun la invulnerabilidad de Halbert)
+@export var charge_trail_damage := 6.0
+## aviso minimo antes de que danen (asoman y crujen); donde la repisa queda lejos, mas (lo que se tarda en subir)
+@export var charge_trail_warn := 0.8
+## casillas que limpia un disparo: Dardo y Descarga (pierces_projectiles)
+@export var charge_trail_clear := 2
+@export var charge_trail_clear_pierce := 5
 @export_group("Carga")
 @export var charge_telegraph := 0.9
 @export var charge_speed := 15.0

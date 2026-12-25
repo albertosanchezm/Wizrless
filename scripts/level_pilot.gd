@@ -135,8 +135,8 @@ func _init(m: Node) -> void:
 				"time": 520.0},
 				{"go": 298.6, "jump_at": 264.6, "hold": 0.5}, {"wait": 2.5}, {"snap": "devium_cierre"}]
 		if OS.get_environment("DEV_ROMPER") != "":   # romper dardos de Devium con Dardo (b1) y Descarga (p1)
-			steps = steps.slice(0, 8) + [{"romper": "b1", "n": 3}, {"romper": "b1", "n": 4}, {"romper": "p1", "n": 3},
-					{"romper": "p1", "n": 4}]
+			steps = steps.slice(0, 8) + [{"esquirlas": "b1"}, {"esquirlas": "p1"}, {"romper": "b1", "n": 3},
+					{"romper": "b1", "n": 4}, {"romper": "p1", "n": 3}, {"romper": "p1", "n": 4}]
 		if OS.get_environment("DEV_SOLO") != "":   # un solo duelo (ajustes): DEV_SOLO=normal
 			steps = steps.slice(0, 8) + [{"boss": OS.get_environment("DEV_SOLO"), "decide": "spare", "time": 400.0}]
 	if OS.get_cmdline_user_args().has("--novicio-check"):
@@ -633,6 +633,66 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 	if sk["dodge"] >= 1.0 and f._stun > 0.0 and main.cooldowns.get(&"frost_wall", 0.0) <= 0.0:
 		_fire = "p1"
 		aim = Vector2(b.position.x, b.position.y - 20.0)
+	_trail_escape(f, h, sk)
+
+
+func _trail_escape(f: DeviumFight, h: Halbert, sk: Dictionary) -> void:
+	## esquirlas de la carga bajo los pies: subir a la repisa si queda cerca (o sin magia), si no abrir hueco a
+	## disparos hacia el suelo; no andar hacia esquirlas; en la repisa, quedarse mientras quede rastro
+	if f._trail.is_empty() or f.state != DeviumFight.FIGHT:
+		_plat_goal = Vector2.ZERO
+		return
+	var hc := int(floor(h.position.x / DeviumFight.TRAIL_CELL))
+	var on_floor: bool = h.is_on_floor() and absf(h.position.y - f.floor_y) < 8.0
+	var up: bool = f.floor_y - h.position.y > 1.5 * T
+	if up and h.is_on_floor():
+		# a salvo en la repisa: se queda mientras haya esquirlas armadas debajo o cerca, mirando a Devium
+		var below := false
+		for c in f._trail:
+			var cx: float = (c + 0.5) * DeviumFight.TRAIL_CELL
+			if absf(cx - h.position.x) < 4.0 * T:
+				below = true
+				break
+		if below:
+			move = 0.0
+			var tdx: float = f.boss.position.x - h.position.x
+			if absf(tdx) > 8.0:
+				h.facing = signf(tdx)
+			return
+		_plat_goal = Vector2.ZERO
+		return
+	var under: bool = f._trail.has(hc)
+	var near_plat := Vector2.ZERO
+	var pd := INF
+	for r in f._plats:
+		var dd := maxf(maxf(r.x - h.position.x, h.position.x - r.y), 0.0)
+		if dd < pd:
+			pd = dd
+			near_plat = r
+	if not under and on_floor:
+		# no meterse en las esquirlas
+		var nc := int(floor((h.position.x + move * 40.0) / DeviumFight.TRAIL_CELL))
+		if move != 0.0 and f._trail.has(nc):
+			move = 0.0
+		return
+	if _plat_goal != Vector2.ZERO or pd < 2.5 * T or main.mana < 32.0 or main.exhausted or _resting:
+		if _plat_goal == Vector2.ZERO:
+			_plat_goal = near_plat
+		var cx := (_plat_goal.x + _plat_goal.y) * 0.5
+		var inside := h.position.x > _plat_goal.x + 10.0 and h.position.x < _plat_goal.y - 10.0
+		move = 0.0 if inside and not on_floor and h.velocity.y > 0.0 else signf(cx - h.position.x)
+		if on_floor and (inside or absf(h.position.x - clampf(h.position.x, _plat_goal.x, _plat_goal.y)) < 1.2 * T):
+			_press = true
+		jump_held = not on_floor or _press     # salto entero (soltarlo lo corta y no llega a la repisa)
+		return
+	# abrir hueco: Dardo al suelo delante de los pies
+	if on_floor:
+		move = 0.0
+		aim = Vector2(h.position.x + h.facing * 24.0, f.floor_y + 2.0)
+		_fire = "b1"
+
+
+var _plat_goal := Vector2.ZERO
 
 
 var _rt := {}
@@ -691,6 +751,48 @@ func _romper_test(s: Dictionary, delta: float) -> bool:
 			_log("%s: %s" % [tag, str(report[tag])])
 			f.paused = false
 			return true
+	return false
+
+
+func _esquirlas_test(s: Dictionary, delta: float) -> bool:
+	## Halbert quieto sobre un rastro de esquirlas ya armado: un disparo al suelo delante; cuenta casillas limpias
+	var f: DeviumFight = main.level.fight
+	var h: Halbert = main.halbert
+	var slot: String = s["esquirlas"]
+	var tag := "esquirlas_%s" % ("dardo" if slot == "b1" else "descarga")
+	if t <= delta * 1.5:
+		f.paused = true
+		main.heal_player()
+		main.cooldowns.clear()
+		if slot == "b1":
+			main.cooldowns[&"descarga"] = 9.0     # si no, _magic_gate cambia el Dardo por la Descarga
+		h.position = Vector2(266.0 * T, f.floor_y)
+		h.velocity = Vector2.ZERO
+		h.facing = 1.0
+		f._clear_trail()
+		f._freeze_trail(h.position.x - 6.0 * T, h.position.x + 6.0 * T)
+		for c in f._armed:
+			f._armed[c] = 99.0          # sin dano durante la prueba
+		_rt = {"n0": f._trail.size(), "shot": false}
+		return false
+	move = 0.0
+	_fire = ""
+	if t > 0.3 and not _rt["shot"]:
+		aim = Vector2(h.position.x + 1.5 * T, f.floor_y + 2.0)
+		_fire = slot
+		if main.cooldowns.get(main._slot_attack(slot).id, 0.0) > 0.0:
+			_rt["shot"] = true
+	if _shot_dir != "" and int(t / delta) % 3 == 0:
+		var img: Image = main.get_viewport().get_texture().get_image()
+		img.resize(640, 360, Image.INTERPOLATE_NEAREST)
+		DirAccess.make_dir_recursive_absolute(_shot_dir.path_join(tag))
+		img.save_png(_shot_dir.path_join(tag).path_join("%03d.png" % int(t / delta)))
+	if t > 2.0:
+		report[tag] = "%d casillas limpias de %d" % [int(_rt["n0"]) - f._trail.size(), int(_rt["n0"])]
+		_log("%s: %s" % [tag, report[tag]])
+		f._clear_trail()
+		f.paused = false
+		return true
 	return false
 
 
@@ -897,7 +999,8 @@ func step(delta: float) -> void:
 			t = 0.0
 		return
 	if s.has("tp"):
-		h.position = Vector2(s["tp"].x * T + T * 0.5, s["tp"].y * T)
+		var tp: Vector2 = s["tp"] if s["tp"] is Vector2 else Vector2(s["tp"][0], s["tp"][1])   # rutas en json: [x, y]
+		h.position = Vector2(tp.x * T + T * 0.5, tp.y * T)
 		h.velocity = Vector2.ZERO
 		i += 1
 		t = 0.0
@@ -944,6 +1047,11 @@ func step(delta: float) -> void:
 		main.cooldowns.clear()
 		i += 1
 		t = 0.0
+		return
+	if s.has("esquirlas"):
+		if _esquirlas_test(s, delta):
+			i += 1
+			t = 0.0
 		return
 	if s.has("romper"):
 		if _romper_test(s, delta):

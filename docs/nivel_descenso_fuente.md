@@ -69,9 +69,16 @@ Usan la IA de `scripts/combat/novice_ai.gd`:
     estrecho.
   - Fase 2, dardos encadenados (2 de cada 3): tras marcar las estalagmitas, Devium lanza dos dardos al borde del
     grupo de su lado (y un poco más allá), para que lleguen cuando Halbert sale por ahí; el lado lejano queda libre.
-  - Carga: el suelo que recorre queda helado detrás de Devium 10 s (`charge_trail_time`); resbala como el suelo
-    helado, sin daño, y se agrieta el último segundo (textura de `tools/artgen/pixel/hielo_suelo.py`, la misma
-    del suelo helado). Aturde solo al chocar con el borde del patio.
+  - Carga: el suelo que recorre queda sembrado de esquirlas de hielo 10 s (`charge_trail_time`; textura
+    `tools/artgen/pixel/esquirlas_suelo.py`). Asoman con aviso (escarcha que cruje) y no dañan hasta pasado
+    `charge_trail_warn` (0,8 s) o lo que se tarda en subir a la repisa más cercana desde esa casilla, +0,15 s
+    (hasta ~2,5 s en el centro del patio). Luego dañan 6 al pisarlas (`charge_trail_damage`, repite con la
+    invulnerabilidad) con un empujón pequeño hacia arriba; no resbalan. Se escapa subiendo a una repisa o
+    rompiéndolas a disparos hacia el suelo: Dardo limpia 2 casillas, Descarga 5 (`charge_trail_clear*`); el
+    hueco queda seguro hasta otra carga. Son bajas: no frenan disparos horizontales. Si Devium vuelve a cargar
+    por encima, renueva el tiempo. El último segundo se agrietan y se deshacen, sin explotar. Con Halbert en
+    una repisa Devium no elige estalagmitas, carga ni deslizamiento, y dobla el peso de las lanzas.
+    Aturde solo al chocar con el borde del patio.
   - Suelo helado (fase 2): provisional, hiela medio patio (`ice_fraction` 0,5; 1,0 = todo), el lado de Halbert, o
     el otro si ese ya lo cubre un rastro reciente de la carga.
   - Los muros de cristal y las estatuas de cristal siguen en el código pero fuera de los pesos.

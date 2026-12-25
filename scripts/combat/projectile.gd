@@ -80,6 +80,11 @@ func _process(delta: float) -> void:
 		# Descarga (pierces_projectiles) rompe todos los que toca y sigue
 		var lv = arena.get("level")
 		if lv != null and lv.get("fight") != null and lv.fight.has_method("shard_at"):
+			# esquirlas de la carga en el suelo: el disparo limpia unas casillas y acaba ahi
+			if lv.fight.trail_hit(position, lv.fight.data.charge_trail_clear_pierce if attack.pierces_projectiles
+					else lv.fight.data.charge_trail_clear):
+				_explode(0.5)
+				return
 			var l: Node = lv.fight.shard_at(position, attack.radius * Side.PPU)
 			if l != null:
 				l.destroy_by_player()

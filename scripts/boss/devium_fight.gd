@@ -4,7 +4,7 @@ extends Node2D
 ## Antes: sentado en la fuente, unas frases (se saltan con Intro y no se repiten al reintentar) y se levanta.
 ## Fase 1, Duda (100-60 %): lanzas en abanico, deslizamiento lateral y estalagmitas bajo Halbert.
 ## Fase 2, Conviccion (60-0 %): suelo helado, estalagmitas y carga (aturdido al chocar con la pared; deja un
-## rastro helado detras). Los muros de cristal y las estatuas de cristal siguen en el codigo, fuera de los pesos.
+## rastro de esquirlas detras). Los muros de cristal y las estatuas de cristal siguen en el codigo, fuera de los pesos.
 ## Reglas: un ataque cada vez, cada uno con su aviso; las estatuas no disparan durante las lanzas ni la carga;
 ## nunca el mismo ataque mas de max_repeat veces seguidas. Al final cae de rodillas y Halbert decide manteniendo
 ## pulsado: Perdonar (Q) o Rematar (E); se abre la grieta y al cruzarla acaba el nivel.
@@ -101,6 +101,9 @@ func _ready() -> void:
 	floor_y = arena.end.y
 	x_min = arena.position.x + 8.5 * T        # tras los escalones de la entrada
 	x_max = arena.end.x - 0.9 * T
+	_plats.clear()
+	for r in level.data.get("repisas_patio", []):
+		_plats.append(Vector2(float(r[0]) * T, float(r[2]) * T))
 	seat = level.feet(level.data["devium"])
 	if Level.fountain_ornamental():
 		# fuente rococo sin colision: sentado en el borde de la pila (posicion de guion); al levantarse baja al suelo
@@ -186,8 +189,6 @@ func grip_at(p: Vector2) -> float:
 	if absf(p.y - floor_y) < 6.0:
 		if ice_t > 0.0 and p.x > x_min - 2.0 * T and p.x >= _ice_lo and p.x <= _ice_hi:
 			return data.ice_grip
-		if _trail.get(int(floor(p.x / TRAIL_CELL)), 0.0) > 0.0:
-			return data.ice_grip
 	return 1.0
 
 
@@ -220,21 +221,79 @@ static func ice_frame(v: int, left_end: bool, right_end: bool, cracked: bool) ->
 	return v + (4 if cracked else 0)
 
 
+# rastro de la carga: alfombra de esquirlas de hielo clavadas en el suelo recorrido (antes, suelo helado: la textura
+# sigue en ICE_TEX). Asoman con aviso (escarcha que cruje) y no danan hasta que da tiempo a subir a una repisa o
+# abrir hueco a disparos; luego danan al pisarlas. Se rompen con los disparos de Halbert, sin explotar
+const ESQ_TEX := "res://assets/vfx/crystal/esquirlas_suelo.png"
+var _armed := {}                   # casilla -> s que le quedan de aviso (0 = ya dana)
+
+
+func trail_warn_for(c: int) -> float:
+	## aviso de una casilla: data.charge_trail_warn como minimo, o lo que se tarda en subir a la repisa del patio mas
+	## cercana desde ahi (medido con el salto y la carrera reales, tambien sobre hielo: tools/.../alcance), +0,15 s
+	var x := (c + 0.5) * TRAIL_CELL
+	var d := INF
+	for r in _plats:
+		d = minf(d, maxf(maxf(r.x - x, x - r.y), 0.0))
+	if d == INF:
+		return data.charge_trail_warn
+	d /= T
+	var t := 0.52 + maxf(d - 3.0, 0.0) * 0.17 + (0.2 if d > 3.25 else 0.0)
+	return maxf(data.charge_trail_warn, t + 0.15)
+
+
+var _plats: Array[Vector2] = []    # repisas del patio (x0, x1), en px de mundo
+
+
 func _freeze_trail(from_x: float, to_x: float) -> void:
-	## el suelo que recorre la carga queda helado por detras, apareciendo a su paso; un tramo ya helado se renueva
+	## esquirlas en el suelo que recorre la carga, apareciendo a su paso; un tramo que ya tiene renueva su tiempo
 	var a := int(floor(minf(from_x, to_x) / TRAIL_CELL))
 	var b := int(floor(maxf(from_x, to_x) / TRAIL_CELL))
 	for c in range(a, b + 1):
 		var fresh := not _trail.has(c)
 		_trail[c] = data.charge_trail_time
 		if fresh:
-			var spr := _ice_tile(c, self)
+			_armed[c] = trail_warn_for(c)
+			var spr := Sprite2D.new()
+			spr.texture = load(ESQ_TEX)
+			spr.hframes = 12
+			spr.centered = false
+			spr.offset = Vector2(0, -32.0)      # el suelo en la fila de abajo
+			spr.position = Vector2(c * TRAIL_CELL, floor_y + 4.0)
+			spr.set_meta("v", posmod(c * 5 + 1, 4))
+			spr.frame = spr.get_meta("v")
 			spr.z_index = 1
-			spr.modulate.a = 0.0
-			spr.create_tween().tween_property(spr, "modulate:a", 1.0, 0.12)
+			spr.scale = Vector2(1.0, 0.25)
+			spr.modulate = Color(1.0, 1.0, 1.0, 0.6)
+			add_child(spr)
 			_trail_spr[c] = spr
-			Vfx.shard_burst(main.fx_parent(), Vector2((c + 0.5) * TRAIL_CELL, floor_y), 0.0, _shards, 4, ICE_COLOR, 2,
-					Vector2(0, -1), 0.4)
+			Vfx.shard_burst(main.fx_parent(), Vector2((c + 0.5) * TRAIL_CELL, floor_y), 0.0, _shards, 4, ICE_COLOR, 3,
+					Vector2(0, -1), 0.35)
+
+
+func trail_hit(p: Vector2, cells: int) -> bool:
+	## un disparo de Halbert que da en las esquirlas (son bajas: solo al apuntar al suelo) limpia cells casillas
+	## alrededor; el hueco es seguro hasta que vuelva a cargar por ahi. Sin explosion ni dano
+	if p.y < floor_y - 26.0 or p.y > floor_y + 40.0:      # al apuntar a los pies el disparo nace ya dentro del suelo
+		return false
+	var c := int(floor(p.x / TRAIL_CELL))
+	if not _trail.has(c):
+		return false
+
+	var lo := c - (cells - 1) / 2
+	if cells % 2 == 0 and fmod(p.x, TRAIL_CELL) < TRAIL_CELL * 0.5:
+		lo -= 1
+	for k in range(lo, lo + cells):
+		if _trail.has(k):
+			var spr: Sprite2D = _trail_spr[k]
+			Vfx.shard_burst(main.fx_parent(), Vector2((k + 0.5) * TRAIL_CELL, floor_y), 0.0, _shards, 4,
+					Color(0.55, 1.0, 1.0), 4, Vector2(0, -1), 0.45)
+			spr.queue_free()
+			_trail.erase(k)
+			_trail_spr.erase(k)
+			_armed.erase(k)
+			_stat("esquirlas", "rotas")
+	return true
 
 
 func _update_trail(delta: float) -> void:
@@ -242,21 +301,41 @@ func _update_trail(delta: float) -> void:
 		var left: float = _trail[c] - delta
 		if left <= 0.0:
 			_trail.erase(c)
+			_armed.erase(c)
 			_trail_spr[c].queue_free()
 			_trail_spr.erase(c)
 		else:
 			_trail[c] = left
+	var h: Node2D = main.halbert
+	var hc := int(floor(h.position.x / TRAIL_CELL))
+	var on_floor: bool = h.is_on_floor() and absf(h.position.y - floor_y) < 8.0
 	for c in _trail.keys():
-		trail_total += delta
-		var cx: float = (c + 0.5) * TRAIL_CELL
-		if ice_t > 0.0 and cx >= _ice_lo and cx <= _ice_hi:
-			trail_on_ice += delta
 		var spr: Sprite2D = _trail_spr[c]
 		var left: float = _trail[c]
-		# el ultimo segundo se agrieta y se va deshaciendo
+		var w: float = _armed.get(c, 0.0)
+		if w > 0.0:
+			# asoman: escarcha que cruje y crece, todavia sin dano
+			w -= delta
+			_armed[c] = maxf(w, 0.0)
+			var k := 1.0 - clampf(w / 0.8, 0.0, 1.0)
+			spr.scale.y = 0.25 + 0.45 * k
+			spr.modulate = Color(1.3, 1.3, 1.4, 0.55 + 0.25 * absf(sin(_t * 22.0 + c)))
+			if randf() < delta * 6.0:
+				Vfx.shard_burst(main.fx_parent(), Vector2((c + randf()) * TRAIL_CELL, floor_y), 0.0, _shards, 4,
+						ICE_COLOR, 1, Vector2(0, -1), 0.25)
+			if w <= 0.0:
+				spr.scale.y = 1.0
+				spr.modulate = Color.WHITE
+		# el ultimo segundo se agrietan y se deshacen
 		spr.frame = ice_frame(spr.get_meta("v"), not _trail.has(c - 1), not _trail.has(c + 1), left < 1.0)
 		if left < 1.0:
 			spr.modulate.a = clampf(left * 1.6, 0.0, 1.0)
+	# dano al pisarlas (casilla armada bajo los pies, +-12 de ancho del cuerpo); empujon pequeno hacia arriba
+	if on_floor and state == FIGHT:
+		for c in [hc, int(floor((h.position.x - 12.0) / TRAIL_CELL)), int(floor((h.position.x + 12.0) / TRAIL_CELL))]:
+			if _trail.has(c) and _armed.get(c, 0.0) <= 0.0 and _trail[c] > 0.15:
+				hurt("esquirlas", data.charge_trail_damage, Vector2(0.0, -1.0))
+				break
 
 
 func _clear_trail() -> void:
@@ -264,6 +343,7 @@ func _clear_trail() -> void:
 		r.queue_free()
 	_trail.clear()
 	_trail_spr.clear()
+	_armed.clear()
 
 
 func focus_x(hx: float) -> float:
@@ -408,6 +488,7 @@ func restore(k: String) -> void:
 	state = DECIDED
 	intro_seen = true
 	crack_open = true
+	_clear_trail()
 	_remove_boss()
 
 
@@ -601,6 +682,10 @@ func _fight(delta: float) -> void:
 			_do_charge(delta)
 
 
+func halbert_up() -> bool:
+	return floor_y - main.halbert.position.y > 1.5 * T and main.halbert.is_on_floor()
+
+
 func _pick() -> String:
 	var w: Dictionary = data.weights_phase1 if phase == 1 else data.weights_phase2
 	var opts := {}
@@ -618,10 +703,13 @@ func _pick() -> String:
 			continue
 		if k == "slide" and _history.size() > 0 and _history[-1] == "slide":
 			continue
+		# Halbert en una repisa: estalagmitas y carga no le llegan; que no sea un refugio perfecto (mas dardos)
+		if halbert_up() and k in ["stalag", "charge", "slide"]:
+			continue
 		# la carga solo de lejos: si Halbert esta encima no hay tiempo de leer el aviso
 		if k == "charge" and absf(main.halbert.position.x - boss.position.x) < 5.0 * T:
 			continue
-		opts[k] = float(w[k])
+		opts[k] = float(w[k]) * (2.0 if halbert_up() and k == "lances" else 1.0)
 	var total := 0.0
 	for k in opts:
 		total += opts[k]
