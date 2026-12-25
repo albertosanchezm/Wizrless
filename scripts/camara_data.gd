@@ -6,13 +6,11 @@ extends Resource
 @export_group("Seguimiento")
 ## suavizado del seguimiento (tiempo en alcanzar a Halbert); la camara antigua: velocidad 5 = 0,2 s
 @export var suavizado := 0.2
-## adelanto hacia donde mira Halbert y lo rapido que cambia (igual que la camara antigua)
+## adelanto hacia donde mira Halbert y lo rapido que cambia al girarse (bajo: girarse no mueve la camara de golpe)
 @export var adelanto := 170.0
-@export var adelanto_velocidad := 420.0
+@export var adelanto_velocidad := 220.0
 ## altura del encuadre sobre los pies de Halbert
 @export var altura := 170.0
-## zona muerta (ancho y alto, en unidades): Halbert se mueve dentro sin que la camara le siga; 0 = sin zona
-@export var zona_muerta := Vector2.ZERO
 
 @export_group("Salas")
 ## transicion al pasar de una sala a otra
@@ -20,20 +18,17 @@ extends Resource
 
 @export_group("Arena de Devium")
 @export var transicion_arena := 0.6
-## cuanto acompana a Halbert fuera del combate (0 = fija en la fuente, 1 = le sigue); la antigua: 0,3
+## cuanto acompana a Halbert fuera del combate (0 = fija en la fuente, 1 = le sigue)
 @export var arena_acompanar := 0.3
-## acercamiento al levantarse Devium: duracion, transicion y zoom (1 = sin zoom; solo 2 mantiene el pixel limpio)
-@export var levantarse_tiempo := 1.4
-@export var levantarse_transicion := 0.4
-@export var levantarse_zoom := 1.0
-## altura del encuadre sobre los pies de Devium al levantarse
-@export var levantarse_altura := 200.0
+## zona muerta horizontal (unidades) y suavizado lento; en vertical la arena no se mueve
+@export var arena_zona_muerta := 700.0
+@export var arena_suavizado := 0.6
 
 @export_group("Dialogos")
-@export var transicion_dialogo := 0.5
-@export var dialogo_suavizado := 0.35
-## la camara baja esto para que quienes hablan queden por encima del pergamino
-@export var dialogo_bajar := 120.0
+## si hace falta moverla para que se vea a todos por encima del cuadro: un movimiento al abrir y otro al cerrar
+@export var transicion_dialogo := 0.6
+## pixeles de juego libres entre los pies de quienes hablan y el borde superior del cuadro
+@export var dialogo_margen := 6.0
 
 @export_group("Sacudidas")
 ## fuerza de las sacudidas (1 = como la camara antigua) y lo rapido que se apagan (unidades por segundo)
