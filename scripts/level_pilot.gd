@@ -451,8 +451,30 @@ func _unstick(h: Halbert) -> void:
 		jump_held = false
 
 
+var _tr_hp := -1.0
+var _tr_hit_t := 0.0
+
+
+func _trace(f: DeviumFight, h: Halbert) -> void:
+	## DEV_TRAZA=1: cada 0,5 s el estado de Devium, la magia, posiciones y el ultimo dano al jefe
+	var b: DeviumBoss = f.boss
+	if b.hp != _tr_hp:
+		_tr_hp = b.hp
+		_tr_hit_t = f.fight_time
+	if int(_boss_t * 60.0) % 30 != 0:
+		return
+	var st := f.statues.filter(func(e): return is_instance_valid(e) and not e.dead)
+	_log("traza %.1f: jefe %d inv %s act '%s' t %.1f stun %.1f x %.1f y %.1f | halbert x %.1f y %.1f vida %d mira %+d jefe %s | magia %d agotado %s descansa %s fuego '%s' | estatuas %d | ultimo dano al jefe hace %.1f s" % [
+			f.fight_time, int(b.hp), b.invulnerable, f._act, f._act_t, f._stun, b.position.x / T, b.position.y / T,
+			h.position.x / T, h.position.y / T, int(main.player_hp), int(h.facing),
+			"delante" if signf(b.position.x - h.position.x) == h.facing else "DETRAS", int(main.mana), main.exhausted, _resting, _fire,
+			st.size(), f.fight_time - _tr_hit_t])
+
+
 func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> void:
 	var b: DeviumBoss = f.boss
+	if OS.get_environment("DEV_TRAZA") != "":
+		_trace(f, h)
 	var body := h.position + Side.height(0.9)
 	var jump := false
 	var dodge := 0.0
@@ -515,20 +537,30 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 			move = signf(dx)
 	elif dist > 8.0:
 		move = signf(dx)
+	# disparo: estatuas primero (bueno y normal), luego Devium; Muro de escarcha bajo Devium aturdido (bueno).
+	# Solo lo que esta al alcance del Dardo; si el blanco queda a la espalda, se gira (un paso hacia el):
+	# con el brazo limitado al semicirculo delantero, apuntar atras no lanza nada
+	var reach: float = 9.5 * Side.PPU
+	var dart: AttackData = main._slot_attack("b1")
+	if dart:
+		reach = dart.reach * Side.PPU * 0.95
+	var tgt: Node2D = b
+	if sk["pre"]:
+		for e in f.statues:
+			if is_instance_valid(e) and not e.dead and absf(e.position.x - h.position.x) < reach \
+					and (tgt == b or absf(e.position.x - h.position.x) < absf(tgt.position.x - h.position.x)):
+				tgt = e
+	var tdx: float = tgt.position.x - h.position.x
+	if not charging and dodge == 0.0 and absf(tdx) > 8.0 and signf(tdx) != h.facing:
+		move = signf(tdx)
 	if jump and h.is_on_floor():
 		_press = true
 		jump_held = true
 		_jump_t = t
 	_unstick(h)
-	# disparo: estatuas primero (bueno y normal), luego Devium; Muro de escarcha bajo Devium aturdido (bueno)
-	var tgt: Node2D = b
-	if sk["pre"]:
-		for e in f.statues:
-			if is_instance_valid(e) and not e.dead and (tgt == b or absf(e.position.x - h.position.x) < absf(tgt.position.x - h.position.x)):
-				tgt = e
 	aim = tgt.center() if tgt.has_method("center") else tgt.position
-	if fmod(_boss_t, 1.0) < float(sk["fire"]):     # rafagas: dispara esa fraccion de cada segundo
-		_fire = "b1"
+	if fmod(_boss_t, 1.0) < float(sk["fire"]) and absf(tdx) < reach and signf(tdx) == h.facing:
+		_fire = "b1"     # rafagas: dispara esa fraccion de cada segundo
 	if sk["dodge"] >= 1.0 and f._stun > 0.0 and main.cooldowns.get(&"frost_wall", 0.0) <= 0.0:
 		_fire = "p1"
 		aim = Vector2(b.position.x, b.position.y - 20.0)
