@@ -39,6 +39,8 @@ extends EnemyData
 @export var wall_lifetime := 14.0
 @export_group("Suelo helado")
 @export var ice_telegraph := 1.0
+## parte del patio que hiela (1 = todo): pegada al lado de Halbert, o al otro si ese ya lo cubre un rastro de la carga
+@export var ice_fraction := 1.0
 @export var ice_time := 6.0
 ## agarre sobre el hielo (multiplica aceleracion y frenada de Halbert en el suelo)
 @export var ice_grip := 0.12

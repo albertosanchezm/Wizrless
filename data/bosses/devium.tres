@@ -41,6 +41,7 @@ charge_height = 0.7
 charge_telegraph = 1.1
 lance_count_phase2 = 4
 charge_trail_time = 10.0
+ice_fraction = 0.5
 lance_spread_deg = 24.0
 lance_speed = 5.5
 lance_damage = 7.0

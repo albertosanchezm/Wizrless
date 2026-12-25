@@ -423,7 +423,7 @@ func _boss_step(s: Dictionary, delta: float) -> bool:
 				st[k] = {"veces": int(v.get("veces", 0)), "usos": int(v["usos"]), "aciertos": int(v["aciertos"]),
 						"dano": int(v["dano"]), "esquivadas": esq}
 			report["duelo_" + mode] = {"duracion_s": snappedf(f.fight_time, 0.1), "dano_recibido": int(f.damage_taken),
-					"muertes": _deaths, "vida_halbert_al_final": int(main.player_hp), "ataques": st,
+					"muertes": _deaths, "vida_halbert_al_final": int(main.player_hp), "ataques": st, "rastro_sobre_hielo": "%d %%" % roundi(100.0 * f.trail_on_ice / maxf(f.trail_total, 0.001)),
 					"decision": f.choice, "alma": "%+.0f (de %.0f a %.0f)" % [main.combat.soul - _soul0, _soul0, main.combat.soul],
 					"reintento": _retry, "en_la_arena": h.position.x > 246.0 * T, "paso": main.abilities.get("paso", false)}
 			_log("duelo %s: %s" % [mode, str(report["duelo_" + mode])])

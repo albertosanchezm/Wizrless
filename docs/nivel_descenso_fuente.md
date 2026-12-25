@@ -64,7 +64,10 @@ Usan la IA de `scripts/combat/novice_ai.gd`:
   - Estalagmitas: la grieta se marca bajo Halbert, fija, y el grupo entero (3 en fase 1, 5 en fase 2, pegadas a
     1,125 tiles) brota 1 s después. Nunca sobre otras en pie.
   - Carga: el suelo que recorre queda helado detrás de Devium 10 s (`charge_trail_time`); resbala como el suelo
-    helado, sin daño, y parpadea el último segundo. Aturde solo al chocar con el borde del patio.
+    helado, sin daño, y se agrieta el último segundo (textura de `tools/artgen/pixel/hielo_suelo.py`, la misma
+    del suelo helado). Aturde solo al chocar con el borde del patio.
+  - Suelo helado (fase 2): provisional, hiela medio patio (`ice_fraction` 0,5; 1,0 = todo), el lado de Halbert, o
+    el otro si ese ya lo cubre un rastro reciente de la carga.
   - Los muros de cristal y las estatuas de cristal siguen en el código pero fuera de los pesos.
 - **Pisables del patio.** Piedra en lugar de las repisas de madera (`Ajustes.patio_plataformas`, P2 arquería por
   defecto; `tools/artgen/pixel/patio_plataformas.py`), en las mismas posiciones (`repisas_patio` del json:

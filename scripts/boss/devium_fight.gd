@@ -184,7 +184,7 @@ func grip_at(p: Vector2) -> float:
 	## agarre del suelo para Halbert: el hielo solo cubre el suelo del patio (las repisas, a salvo); el rastro de la
 	## carga, solo sus tramos
 	if absf(p.y - floor_y) < 6.0:
-		if ice_t > 0.0 and p.x > x_min - 2.0 * T:
+		if ice_t > 0.0 and p.x > x_min - 2.0 * T and p.x >= _ice_lo and p.x <= _ice_hi:
 			return data.ice_grip
 		if _trail.get(int(floor(p.x / TRAIL_CELL)), 0.0) > 0.0:
 			return data.ice_grip
@@ -247,6 +247,10 @@ func _update_trail(delta: float) -> void:
 		else:
 			_trail[c] = left
 	for c in _trail.keys():
+		trail_total += delta
+		var cx: float = (c + 0.5) * TRAIL_CELL
+		if ice_t > 0.0 and cx >= _ice_lo and cx <= _ice_hi:
+			trail_on_ice += delta
 		var spr: Sprite2D = _trail_spr[c]
 		var left: float = _trail[c]
 		# el ultimo segundo se agrieta y se va deshaciendo
@@ -607,6 +611,7 @@ func _start(kind: String) -> void:
 		"ice":
 			boss.sprite.play("summon")
 			_ice_warn = data.ice_telegraph
+			_pick_ice_span()
 			_mist.emitting = true
 		"stalag":
 			# clava el baculo (el golpe al suelo de "summon") y la hilera brota desde el hacia Halbert
@@ -857,6 +862,41 @@ func _build_ice(lo := -INF, hi := INF) -> void:
 		spr.set_meta("r", not cells.has(c + 1))
 		spr.frame = ice_frame(spr.get_meta("v"), spr.get_meta("l"), spr.get_meta("r"), false)
 		_ice_tiles.append(spr)
+
+
+var _ice_lo := -INF
+var _ice_hi := INF
+var trail_on_ice := 0.0            # casilla-segundos de rastro sobre suelo ya helado / en total (medida)
+var trail_total := 0.0
+
+
+func _pick_ice_span() -> void:
+	## suelo helado: solo una parte del patio (ice_fraction; 1 = todo), pegada al lado donde esta Halbert. Si ese
+	## lado ya esta muy helado por un rastro reciente de la carga, el otro, para que el rastro siga contando
+	var a := x_min - 1.5 * T
+	var b := x_max + T
+	var w := (b - a) * clampf(data.ice_fraction, 0.0, 1.0)
+	if w >= b - a - 1.0:
+		_ice_lo = -INF
+		_ice_hi = INF
+	else:
+		var left: bool = main.halbert.position.x < (a + b) * 0.5
+		if _trail_cover(a, a + w) > 0.5 and left or _trail_cover(b - w, b) > 0.5 and not left:
+			left = not left
+		_ice_lo = a if left else b - w
+		_ice_hi = _ice_lo + w
+	_build_ice(_ice_lo, _ice_hi)
+
+
+func _trail_cover(lo: float, hi: float) -> float:
+	## parte de [lo, hi] cubierta por rastro al que le quedan mas de 3 s
+	var n := 0
+	var tot := 0
+	for c in range(int(floor(lo / TRAIL_CELL)), int(floor(hi / TRAIL_CELL)) + 1):
+		tot += 1
+		if _trail.get(c, 0.0) > 3.0:
+			n += 1
+	return float(n) / maxf(tot, 1.0)
 
 
 func _ice_crack(on: bool) -> void:
