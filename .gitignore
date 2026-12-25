@@ -18,3 +18,6 @@ art/prototypes/iso_test_dotgodot/
 __pycache__/
 *.TMP
 *~RF*.TMP
+
+# Pruebas de los fondos realistas (se regeneran con tools/artgen/fondos_hd.py)
+art/fondos_escuela/

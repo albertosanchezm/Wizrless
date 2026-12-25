@@ -485,28 +485,14 @@ func _build_sky() -> void:
 	var top := r.position.y
 	if data.has("cielo_abierto"):
 		top = int(data["cielo_abierto"][1])
-	var sky := Sprite2D.new()
-	sky.texture = load(KIT + String(_kit["night_sky"]["file"]))
-	sky.centered = false
-	sky.position = Vector2(r.position.x * T, top * T)
-	sky.z_index = -19
-	add_child(sky)
-	if data.has("cielo_suelo"):
-		# patio mas ancho que la imagen: a la izquierda se repite su mitad sin luna, con el mismo horizonte
-		sky.position.y = (float(data["cielo_suelo"]) - 42.0) * T
-		var x0 := float(data["cielo_abierto"][0]) * T
-		var x := sky.position.x
-		while x > x0:
-			var part := Sprite2D.new()
-			part.texture = sky.texture
-			part.centered = false
-			part.region_enabled = true
-			var w := minf(2200.0, x - x0)
-			part.region_rect = Rect2(2200.0 - w, 0, w, sky.texture.get_height())
-			x -= w
-			part.position = Vector2(x, sky.position.y)
-			part.z_index = -19
-			add_child(part)
+	if not data.has("fondos"):      # con fondos por estancia, el cielo es el panorama de escuela_fondos.gd
+		var sky := Sprite2D.new()
+		sky.texture = load(KIT + String(_kit["night_sky"]["file"]))
+		sky.centered = false
+		sky.position = Vector2(r.position.x * T, top * T)
+		sky.z_index = -19
+		add_child(sky)
+	if data.has("cielo_abierto"):
 		r = r.merge(Rect2i(int(data["cielo_abierto"][0]), r.position.y, 1, r.size.y))
 	var area := Rect2(Vector2(r.position.x, top) * T, Vector2(r.size.x, r.end.y - top) * T)
 	var cold := ColorRect.new()
