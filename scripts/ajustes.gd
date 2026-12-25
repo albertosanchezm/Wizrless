@@ -40,3 +40,8 @@ const retratos_hd := true
 
 ## dialogos: nombre de quien habla sobre el cuadro (Alberto no quiere nombres en pantalla)
 const dialogo_nombres := false
+
+## magia: valores antiguos para comparar (data/player/magia_antigua.tres: Dardo 4 de coste y 0,4 s, Descarga 22 y
+## 3 s, recarga 18/s tras 0,45 s, sin agotado). false = los de ahora (data/player/magia.tres y data/attacks/)
+const magia_antigua := false
+

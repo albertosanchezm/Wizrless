@@ -5,5 +5,9 @@
 [resource]
 script = ExtResource("1")
 max_mana = 100.0
-regen = 18.0
-regen_delay = 0.45
+regen = 25.0
+regen_delay = 0.9
+exhaust = true
+recover_to = 35.0
+exhausted_delay = 1.3
+input_buffer = 0.12

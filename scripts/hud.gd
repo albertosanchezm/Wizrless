@@ -356,14 +356,35 @@ func pulse_slots() -> void:
 		tw.tween_property(s, "modulate", Color.WHITE, 0.9)
 
 
-func set_mana(v: float, max_v: float) -> void:
+func set_mana(v: float, max_v: float, exhausted := false, recover_at := 0.0, regen := false) -> void:
 	mana_bar.target = v / max_v
+	mana_bar.dim = exhausted
+	mana_bar.mark = recover_at if exhausted else -1.0
+	mana_bar.regen = regen
 	mana_bar.text = "Magia  %d / %d" % [int(floor(v)), int(max_v)] if Ajustes.texto_barras else ""
 
 
 func mana_short() -> void:
-	## sin magia suficiente para el hechizo: la barra parpadea
+	## sin magia suficiente para el hechizo: la barra parpadea y se sacude
 	mana_bar.flash = 0.45
+	mana_bar.shake = 0.25
+
+
+func mana_exhausted() -> void:
+	mana_bar.shake = 0.3
+
+
+func mana_recovered() -> void:
+	## vuelve a poder lanzar: destello de la barra
+	mana_bar.glint = 0.35
+
+
+func cast_denied(id: StringName, no_mana: bool) -> void:
+	for e in slots:
+		if e["attack"].id == id:
+			e["slot"].shake = 0.22
+	if no_mana:
+		mana_short()
 
 
 func set_player_status(active: Array) -> void:
@@ -449,14 +470,12 @@ func set_weapons(weapons: Array, keys: Array) -> void:
 	mode_label.text = "" if n == 0 else ("1 arma · potencia 100 %" if n == 1 else "2 armas · potencia 60 % cada una")
 
 
-func update_cooldowns(cd: Dictionary) -> void:
+func update_cooldowns(cd: Dictionary, afford := {}) -> void:
 	for e in slots:
 		var a: AttackData = e["attack"]
 		var f: float = cd.get(a.id, 0.0) / a.cooldown
 		var s: _Slot = e["slot"]
-		if not is_equal_approx(f, s.frac):
-			s.frac = f
-			s.queue_redraw()
+		s.set_state(f, afford.get(a.id, true))
 
 
 func set_soul(v: float) -> void:
@@ -538,22 +557,53 @@ class _Slot:
 	var key := ""
 	var small := false
 	var frac := 0.0  # enfriamiento restante (1 = recien lanzado)
+	var afford := true   # hay magia para lanzarlo (si no, apagado)
+	var shake := 0.0     # sacudida al pulsar sin poder
+	var ready_flash := 0.0
+
+	func set_state(f: float, can: bool) -> void:
+		if frac > 0.0 and f <= 0.0 and can:
+			ready_flash = 0.3   # destello al quedar listo
+		if not can and afford:
+			ready_flash = 0.0
+		elif can and not afford and f <= 0.0:
+			ready_flash = 0.3
+		frac = f
+		afford = can
+
+	func _process(delta: float) -> void:
+		shake = maxf(shake - delta, 0.0)
+		ready_flash = maxf(ready_flash - delta, 0.0)
+		queue_redraw()
 
 	func _draw() -> void:
 		var c := size / 2
+		if shake > 0.0:
+			c.x += sin(shake * 90.0) * 4.0 * shake / 0.22
 		var r := size.x / 2 * (0.86 if small else 1.0)
+		var on := afford
 		draw_circle(c, r, Color(0.05, 0.06, 0.08, 0.88))
-		draw_circle(c, r, Color(color, 0.12))
+		draw_circle(c, r, Color(color, 0.12 if on else 0.03))
 		if icon:
-			draw_texture_rect(icon, Rect2(c - Vector2(r, r) * 0.8, Vector2(r, r) * 1.6), false)
+			var tint := Color.WHITE if on else Color(0.38, 0.38, 0.45, 0.85)
+			draw_texture_rect(icon, Rect2(c - Vector2(r, r) * 0.8, Vector2(r, r) * 1.6), false, tint)
 		if frac > 0.0:
+			# barrido de enfriamiento: la parte que falta, oscura, con el borde que avanza marcado en claro
 			var pts := PackedVector2Array([c])
-			var n := 32
+			var n := 40
 			for i in n + 1:
 				var a := -PI / 2 + TAU * frac * float(i) / n
 				pts.append(c + Vector2(cos(a), sin(a)) * r)
-			draw_colored_polygon(pts, Color(0, 0, 0, 0.64))
-		draw_arc(c, r - 1.5, 0, TAU, 48, color if frac <= 0.0 else Color(color.darkened(0.5), 0.8), 3.0, true)
+			draw_colored_polygon(pts, Color(0, 0, 0, 0.72))
+			var edge := -PI / 2 + TAU * frac
+			draw_line(c, c + Vector2(cos(edge), sin(edge)) * r, Color(color.lightened(0.4), 0.9), 2.0, true)
+			# anillo de progreso: se completa al quedar listo
+			draw_arc(c, r - 1.5, -PI / 2 + TAU * frac, PI * 1.5, 48, Color(color, 0.9), 3.0, true)
+		else:
+			draw_arc(c, r - 1.5, 0, TAU, 48, color if on else Color(0.3, 0.3, 0.36, 0.8), 3.0, true)
+		if ready_flash > 0.0:
+			var k := ready_flash / 0.3
+			draw_circle(c, r * (1.0 + 0.25 * (1.0 - k)), Color(color.lightened(0.5), 0.45 * k))
 		var font := ThemeDB.fallback_font
 		draw_string_outline(font, Vector2(c.x + r * 0.35, c.y + r), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5,
 				Color(0, 0, 0, 0.9))
@@ -593,20 +643,49 @@ class _Bar:
 	var low_at := 0.3
 	var trail_color := Color(0.95, 0.75, 0.6, 0.8)
 	var flash := 0.0
+	var dim := false        # agotada: apagada y grisacea
+	var mark := -1.0        # marca (fraccion) donde vuelve a poder lanzar; < 0 = sin marca
+	var regen := false      # recargando: brillo que avanza
+	var shake := 0.0
+	var glint := 0.0        # destello al salir de agotada
+	var _hold := 0.0        # el trozo perdido se queda claro un instante antes de bajar
+	var _t := 0.0
 
 	func _process(delta: float) -> void:
+		_t += delta
+		if target < shown - 0.0001:
+			_hold = 0.28
 		shown = target
-		trail = move_toward(trail, target, delta * 0.5) if trail > target else target
+		_hold = maxf(_hold - delta, 0.0)
+		if trail > target:
+			trail = trail if _hold > 0.0 else move_toward(trail, target, delta * 0.9)
+		else:
+			trail = target
 		flash = maxf(flash - delta, 0.0)
+		shake = maxf(shake - delta, 0.0)
+		glint = maxf(glint - delta, 0.0)
 		queue_redraw()
 
 	func _draw() -> void:
 		var w := size.x
+		var ox := sin(shake * 80.0) * 5.0 * minf(shake / 0.25, 1.0) if shake > 0.0 else 0.0
+		draw_set_transform(Vector2(ox, 0))
 		var on := flash > 0.0 and int(flash * 16.0) % 2 == 0
 		draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0.85, 0.9, 1.0, 0.9) if on else Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(0, 0, w * trail, size.y), trail_color)
+		draw_rect(Rect2(0, 0, w * trail, size.y), trail_color if not dim else Color(0.7, 0.7, 0.75, 0.5))
 		var c := color if shown > low_at else low_color
+		if dim:
+			c = Color(0.32, 0.34, 0.42)
 		draw_rect(Rect2(0, 0, w * shown, size.y), c.lightened(0.3) if on else c)
+		if regen and not dim and shown > 0.02:
+			# brillo que recorre lo recargado
+			var x := fmod(_t * 1.4, 1.0) * w * shown
+			draw_rect(Rect2(maxf(x - 18.0, 0.0), 0, minf(18.0, x), size.y), Color(0.75, 0.88, 1.0, 0.35))
+			draw_rect(Rect2(w * shown - 3.0, 0, 3.0, size.y), Color(0.85, 0.94, 1.0, 0.7))
+		if mark >= 0.0:
+			draw_rect(Rect2(w * mark - 1.5, -5, 3, size.y + 10), Color(0.85, 0.9, 1.0, 0.95))
+		if glint > 0.0:
+			draw_rect(Rect2(-3, -3, w + 6, size.y + 6), Color(0.8, 0.9, 1.0, 0.6 * glint / 0.35))
 		var font := ThemeDB.fallback_font
 		draw_string_outline(font, Vector2(8, size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.9))
 		draw_string(font, Vector2(8, size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.95, 0.9))

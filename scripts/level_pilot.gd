@@ -576,7 +576,35 @@ func aim_point() -> Vector2:
 
 
 func fire_slot() -> String:
-	return _fire
+	return _magic_gate(_fire)
+
+
+var _resting := false
+
+
+func _magic_gate(want: String) -> String:
+	## como jugaria alguien que mira la barra: rafagas, y al bajar de 30 deja de disparar hasta tener 90 (salvo
+	## con Devium aturdido, que es cuando compensa vaciarla); la Descarga cuando esta lista y sobra magia.
+	## Con los valores antiguos (sin agotado) dispara sin mirar, como antes
+	if want == "" or not main.MAGIC.exhaust:
+		return want
+	if main.exhausted:
+		return ""
+	var stunned := false
+	if main.level and main.level.fight and main.level.fight.state == DeviumFight.FIGHT:
+		stunned = main.level.fight._stun > 0.0
+	if _resting and not stunned:
+		if main.mana < 90.0:
+			return ""
+		_resting = false
+	if main.mana < 30.0 and not stunned:
+		_resting = true
+		return ""
+	var p1: AttackData = main._slot_attack("p1")
+	if want == "b1" and p1 and p1.id == &"descarga" and main.cooldowns.get(p1.id, 0.0) <= 0.0 \
+			and main.mana >= p1.mana_cost + 10.0:
+		return "p1"
+	return want
 
 
 func read() -> Dictionary:

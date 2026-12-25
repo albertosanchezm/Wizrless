@@ -31,7 +31,10 @@ const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
 const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
 const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
 const PLAYER_HP := 100.0
-const MAGIC: MagicData = preload("res://data/player/magia.tres")
+## reglas de la magia (data/player/magia.tres); Ajustes.magia_antigua = los valores de antes, para comparar
+## (pilotos: MAGIA_ANTIGUA=1 en el entorno hace lo mismo sin tocar Ajustes)
+var MAGIC: MagicData = load("res://data/player/magia_antigua.tres" if Ajustes.magia_antigua \
+		or OS.get_environment("MAGIA_ANTIGUA") != "" else "res://data/player/magia.tres")
 ## novicio encapuchado C (tools/artgen/pixel/novice_c_anims.py; el anterior, assets/characters/novicio/, queda sin
 ## usar); el aviso (fotogramas 0-3 de "attack") dura lo que el
 ## telegraph + 0,3 s de la Chispa de Sal, asi que la chispa sale en el fotograma 4, el de la varita adelantada
@@ -70,8 +73,15 @@ var demo := false
 @export_file("*.json") var level_path := ""
 var level: Level                # nivel jugable (null en la sala de pruebas)
 var player_hp := PLAYER_HP
-var mana := MAGIC.max_mana       # reserva de magia (barra violeta)
+var mana := 100.0                # reserva de magia (barra azul); se llena en _ready con MAGIC.max_mana
 var _mana_idle := 0.0            # s desde el ultimo lanzamiento
+var exhausted := false           # agotado: no lanza nada hasta recuperar MAGIC.recover_to
+var _queued := ""                # pulsacion en los ultimos MAGIC.input_buffer s del enfriamiento
+var _queued_t := 0.0
+var _slot_prev := ""             # para notar la pulsacion (no el mantener)
+var _tip_glow: Sprite2D          # luz de la punta del baculo: apagada tras lanzar, encendida al estar listo
+var _tip_ready := true
+var _smoke_t := 0.0
 var player_dead := false
 var _invuln := 0.0
 var _dead_t := 0.0
@@ -94,6 +104,8 @@ var _charge_fx: Node2D
 
 
 func _ready() -> void:
+	MAGIC.apply_overrides()
+	mana = MAGIC.max_mana
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
 	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
@@ -353,6 +365,7 @@ func heal_player() -> void:
 
 func refill_mana() -> void:
 	mana = MAGIC.max_mana
+	exhausted = false
 	hud.set_mana(mana, MAGIC.max_mana)
 
 
@@ -533,8 +546,7 @@ func _start_charge(a: AttackData) -> void:
 	_charging = a
 	_charge_t = a.charge
 	cooldowns[a.id] = a.cooldown
-	mana -= a.mana_cost
-	_mana_idle = 0.0
+	_spend(a.mana_cost)
 	_charge_fx = Vfx.glow_sprite(Color(a.color, 0.9), 70.0)
 	_charge_fx.scale = Vector2.ONE * 0.3
 	fx.add_child(_charge_fx)
@@ -556,6 +568,97 @@ func _cancel_charge() -> void:
 	if is_instance_valid(_charge_fx):
 		_charge_fx.queue_free()
 	_charge_fx = null
+
+
+func _spend(cost: float) -> void:
+	## gastar corta la recarga; si no queda para el hechizo basico, Halbert se agota
+	mana = maxf(mana - cost, 0.0)
+	_mana_idle = 0.0
+	var basic := _slot_attack("b1")
+	if MAGIC.exhaust and not exhausted and (mana <= 0.0 or (basic != null and mana < basic.mana_cost)):
+		exhausted = true
+		_mana_idle = MAGIC.regen_delay - MAGIC.exhausted_delay   # espera algo mayor antes de recargar
+		hud.mana_exhausted()
+
+
+func _update_mana(delta: float) -> void:
+	_mana_idle += delta
+	var regen := _mana_idle >= MAGIC.regen_delay and mana < MAGIC.max_mana
+	if regen:
+		mana = minf(mana + MAGIC.regen * delta, MAGIC.max_mana)
+	if exhausted and mana >= MAGIC.recover_to:
+		exhausted = false
+		hud.mana_recovered()
+	var afford := {}
+	for e in hud.slots:
+		var at: AttackData = e["attack"]
+		afford[at.id] = not exhausted and mana >= at.mana_cost
+	hud.update_cooldowns(cooldowns, afford)
+	hud.set_mana(mana, MAGIC.max_mana, exhausted, MAGIC.recover_to / MAGIC.max_mana, regen)
+	_update_tip(delta)
+
+
+func _update_tip(delta: float) -> void:
+	## punta del baculo: se apaga al lanzar y se enciende cuando el basico vuelve a estar listo; agotado, humea
+	if not is_instance_valid(_tip_glow):
+		_tip_glow = Vfx.glow_sprite(Color(0.8, 0.72, 1.0, 0.0), 50.0)
+		fx.add_child(_tip_glow)
+	var basic := _slot_attack("b1")
+	if basic == null or player_dead:
+		_tip_glow.visible = false
+		return
+	_tip_glow.visible = true
+	_tip_glow.position = halbert.staff_tip()
+	var ready: bool = not exhausted and cooldowns.get(basic.id, 0.0) <= 0.0 and mana >= basic.mana_cost
+	var k := 0.0
+	if not exhausted:
+		k = 1.0 - clampf(cooldowns.get(basic.id, 0.0) / basic.cooldown, 0.0, 1.0)
+	var want := (0.1 + 0.5 * k * k) if not ready else 0.85
+	_tip_glow.modulate = Color(basic.color, lerpf(_tip_glow.modulate.a, want, minf(1.0, delta * 20.0)))
+	if ready and not _tip_ready:
+		var f := Vfx.glow_sprite(Color(basic.color, 0.9), 60.0)   # destello al estar listo
+		f.position = _tip_glow.position
+		fx.add_child(f)
+		var tw := f.create_tween()
+		tw.tween_property(f, "modulate:a", 0.0, 0.18)
+		tw.tween_callback(f.queue_free)
+	_tip_ready = ready
+	if exhausted:
+		_smoke_t -= delta
+		if _smoke_t <= 0.0:
+			_smoke_t = 0.12
+			_puff(_tip_glow.position, Color(0.55, 0.55, 0.6, 0.75))
+
+
+func _puff(at: Vector2, col: Color) -> void:
+	var p := Vfx.glow_sprite(col, 34.0)
+	p.material = null   # humo: mezcla normal, sin brillo
+	p.position = at + Vector2(randf_range(-6, 6), 0)
+	fx.add_child(p)
+	var tw := p.create_tween().set_parallel()
+	tw.tween_property(p, "position:y", p.position.y - 60.0, 0.6)
+	tw.tween_property(p, "scale", p.scale * 1.8, 0.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.chain().tween_callback(p.queue_free)
+
+
+func _fizzle(a: AttackData, no_mana: bool) -> void:
+	## pulsar sin poder lanzar: nunca silencio. Sin magia: chispazo gris y sacudida de la barra; en
+	## enfriamiento: sacudida del icono
+	hud.cast_denied(a.id, no_mana)
+	if not no_mana:
+		return
+	var tip := halbert.staff_tip()
+	for i in 5:
+		var sp := Vfx.glow_sprite(Color(0.7, 0.68, 0.78, 0.9), 12.0)
+		sp.position = tip
+		fx.add_child(sp)
+		var d := Vector2.from_angle(randf() * TAU) * randf_range(20.0, 50.0)
+		var tw := sp.create_tween().set_parallel()
+		tw.tween_property(sp, "position", tip + d, 0.18)
+		tw.tween_property(sp, "modulate:a", 0.0, 0.18)
+		tw.chain().tween_callback(sp.queue_free)
+	_puff(tip, Color(0.4, 0.4, 0.45, 0.6))
 
 
 func _release_attack(a: AttackData) -> bool:
@@ -624,24 +727,35 @@ func _physics_process(delta: float) -> void:
 	if _charging:
 		_update_charge(delta)
 		slot = ""
+	var pressed := slot != "" and slot != _slot_prev
+	_slot_prev = slot
+	# pulsar justo antes de que acabe el enfriamiento: sale en cuanto este listo
+	_queued_t = maxf(_queued_t - delta, 0.0)
+	if slot == "" and _queued_t > 0.0:
+		slot = _queued
 	if slot != "":
 		var a := _slot_attack(slot)
-		if a and cooldowns.get(a.id, 0.0) <= 0.0:
+		var cd: float = cooldowns.get(a.id, 0.0) if a else 0.0
+		if a and cd > 0.0:
+			if pressed and cd <= MAGIC.input_buffer:
+				_queued = slot
+				_queued_t = cd + 0.05
+			elif pressed:
+				_fizzle(a, false)
+		elif a:
 			if not halbert.aim_in_range():
 				pass   # cursor demasiado atras: no lanza ni gasta (girarse es cosa del jugador)
-			elif mana < a.mana_cost:
-				hud.mana_short()   # sin magia suficiente: no sale y la barra parpadea
+			elif exhausted or mana < a.mana_cost:
+				if pressed:
+					_fizzle(a, true)   # sin magia: chispazo fallido y la barra se sacude
 			elif a.charge > 0.0:
+				_queued_t = 0.0
 				_start_charge(a)
 			elif _release_attack(a):
+				_queued_t = 0.0
 				cooldowns[a.id] = a.cooldown
-				mana -= a.mana_cost
-				_mana_idle = 0.0
-	hud.update_cooldowns(cooldowns)
-	_mana_idle += delta
-	if _mana_idle >= MAGIC.regen_delay:
-		mana = minf(mana + MAGIC.regen * delta, MAGIC.max_mana)
-	hud.set_mana(mana, MAGIC.max_mana)
+				_spend(a.mana_cost)
+	_update_mana(delta)
 	if _invuln > 0.0:
 		_invuln = maxf(_invuln - delta, 0.0)
 		halbert.modulate.a = 0.45 if int(_invuln * 14.0) % 2 == 0 and _invuln > 0.0 else 1.0

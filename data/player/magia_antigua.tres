@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MagicData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/magic_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_mana = 100.0
+regen = 18.0
+regen_delay = 0.45
+exhaust = false
+recover_to = 0.0
+exhausted_delay = 0.45
+input_buffer = 0.0
+overrides = {
+"res://data/attacks/dardo.tres": {
+"cooldown": 0.4,
+"damage": 10.0,
+"mana_cost": 4.0
+},
+"res://data/attacks/descarga.tres": {
+"cooldown": 3.0,
+"damage": 30.0,
+"mana_cost": 22.0
+}
+,
+"res://data/bosses/devium.tres": {
+"max_hp": 650.0
+},
+"res://data/enemies/acolito.tres": {
+"max_hp": 40.0
+},
+"res://data/enemies/guard.tres": {
+"max_hp": 64.0
+}
+}
