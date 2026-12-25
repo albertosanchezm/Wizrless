@@ -147,7 +147,7 @@ func _ready() -> void:
 	dialogo = preload("res://scenes/ui/dialogo.tscn").instantiate()
 	dialogo.main = self
 	dialogo.estado = DialogoEstado.new(self)
-	add_child(dialogo)
+	view.add_child(dialogo)   # dentro del SubViewport de 640x360: pixeles de juego enteros
 	hud = preload("res://scripts/hud.gd").new()
 	hud.main = self
 	add_child(hud)

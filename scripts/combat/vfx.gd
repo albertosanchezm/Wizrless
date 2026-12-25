@@ -330,21 +330,24 @@ static func status_particles(d: StatusData, body_scale := 1.0, lift := 0.0) -> C
 
 static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.4, font := 26) -> Control:
 	## bocadillo de texto sobre un personaje (sigue al personaje: va de hijo suyo)
+	## en el mundo (4 unidades = 1 pixel de juego): letra pixel propia a x4 y medidas en pixeles enteros, nitida
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.96, 0.93, 0.86, 0.94)
-	sb.border_color = Color(0.25, 0.2, 0.15, 0.9)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 14
-	sb.content_margin_right = 14
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	sb.bg_color = Color("eedcb0")
+	sb.border_color = Color("24161a")
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(0)
+	sb.anti_aliasing = false
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 4
 	pc.add_theme_stylebox_override("panel", sb)
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", font)
-	l.add_theme_color_override("font_color", Color(0.15, 0.12, 0.1))
+	l.add_theme_font_override("font", Dialogo.pixel_font())
+	l.add_theme_font_size_override("font_size", Dialogo.FONT_SIZE * 4 * maxi(1, roundi(font / 40.0)))
+	l.add_theme_color_override("font_color", Color("24161a"))
 	pc.add_child(l)
 	pc.z_index = 90
 	pc.z_as_relative = false
@@ -359,7 +362,7 @@ static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.
 			var inv := parent.get_global_transform_with_canvas().affine_inverse()
 			var view := inv * Rect2(Vector2.ZERO, vp.get_visible_rect().size)
 			p.x = clampf(p.x, view.position.x + 16.0, maxf(view.position.x + 16.0, view.end.x - sz.x - 16.0))
-		pc.position = p
+		pc.position = (p / 4.0).round() * 4.0   # pixel de juego entero
 	place.call()
 	pc.resized.connect(place)
 	var tw := pc.create_tween()

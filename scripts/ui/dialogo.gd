@@ -1,7 +1,7 @@
 class_name Dialogo
 extends CanvasLayer
-## Cuadro de dialogo propio sobre Dialogue Manager (addons/dialogue_manager): madera, hierro y pergamino, abajo
-## en el centro. El texto se escribe letra a letra; Intro, Espacio, clic o el boton A lo completan y pasan; Esc
+## Cuadro de dialogo propio sobre Dialogue Manager (addons/dialogue_manager): pergamino claro con marco de madera
+## y remaches de hierro, pegado abajo (arriba si taparia a alguien), a resolucion de juego y con letra pixel. El texto se escribe letra a letra; Intro, Espacio, clic o el boton A lo completan y pasan; Esc
 ## salta el dialogo entero (si no hay opciones). Las opciones se eligen con flechas / W S / cruceta o el raton;
 ## las que llevan la etiqueta [#mantener] piden mantener la tecla 1 s (no se eligen por accidente).
 ## Mientras esta abierto, Halbert no se mueve ni lanza (main.frozen) y los enemigos no atacan (main.dialogue_active).
@@ -10,10 +10,17 @@ extends CanvasLayer
 
 signal finished(cue: String)
 
-const WOOD := Color(0.36, 0.22, 0.12)
-const IRON := Color(0.16, 0.16, 0.19)
-const PARCHMENT := Color(0.87, 0.79, 0.62)
-const INK := Color(0.2, 0.11, 0.06)
+const WOOD := Color("5c3a1e")
+const IRON := Color("2a2a30")
+const PARCHMENT := Color("d9c294")
+const PARCHMENT_LIGHT := Color("eedcb0")
+const INK := Color("24161a")
+const FONT_PATH := "res://assets/ui/fuente_pixel.fnt"
+static var _font: FontFile
+const FONT_SIZE := 11          # la celda de la letra pixel: escala 1
+const GAME := Vector2(640, 360)
+const BOX_W := 440.0           # ancho del cuadro en pixeles de juego
+const MARGIN := 4.0
 const CPS := 40.0              # letras por segundo
 const HOLD := 1.0              # s que hay que mantener las opciones [#mantener]
 const ARM_DELAY := 0.35        # s al abrir en los que no cuenta nada (el clic que venia del combate)
@@ -32,6 +39,7 @@ var _need_release := true
 var _prev := {}
 var _frozen_before := false
 var _skippable := true
+var _frame: Control
 var _box: PanelContainer
 var _name: Label
 var _text: Label
@@ -40,73 +48,106 @@ var _more: Label
 
 
 func _ready() -> void:
+	## el cuadro se pinta dentro del SubViewport de 640x360 (main lo anade a main.view): pixeles de juego enteros,
+	## sin suavizado, con la letra pixel propia a escala 1 (assets/ui/fuente_pixel.fnt)
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_frame = Control.new()
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.visible = false
+	add_child(_frame)
 	_box = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PARCHMENT
 	sb.border_color = WOOD
-	sb.set_border_width_all(8)
+	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(0)
-	sb.shadow_color = IRON
-	sb.shadow_size = 4
-	sb.set_content_margin_all(26)
 	sb.anti_aliasing = false
+	sb.content_margin_left = 9
+	sb.content_margin_right = 9
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 4
 	_box.add_theme_stylebox_override("panel", sb)
-	_box.anchor_left = 0.5
-	_box.anchor_right = 0.5
-	_box.anchor_top = 1.0
-	_box.anchor_bottom = 1.0
-	_box.offset_left = -480
-	_box.offset_right = 480
-	_box.offset_top = -250
-	_box.offset_bottom = -60
-	_box.visible = false
-	add_child(_box)
+	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_frame.add_child(_box)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 2)
 	_box.add_child(v)
-	_name = _label(24, WOOD)
+	_name = _label(WOOD)
 	v.add_child(_name)
-	_text = _label(30, INK)
+	_text = _label(INK)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(880, 0)
+	_text.custom_minimum_size = Vector2(BOX_W - 18, 36)   # tres lineas: el cuadro no cambia de alto entre frases
 	v.add_child(_text)
 	_opts = VBoxContainer.new()
-	_opts.add_theme_constant_override("separation", 6)
+	_opts.add_theme_constant_override("separation", 1)
 	v.add_child(_opts)
-	_more = _label(22, WOOD)
+	_more = _label(WOOD)
 	_more.text = "v"
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(_more)
-	# remaches de hierro en las esquinas (pixel)
+	# luz del pergamino y remaches de hierro: encima del panel, fuera del contenedor (no los coloca el)
+	var hl := ColorRect.new()
+	hl.color = PARCHMENT_LIGHT
+	hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hl.offset_left = 2
+	hl.offset_right = -2
+	hl.offset_top = 2
+	hl.offset_bottom = 3
+	_frame.add_child(hl)
 	for c in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 		var r := ColorRect.new()
 		r.color = IRON
-		r.size = Vector2(12, 12)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		r.anchor_left = c.x
 		r.anchor_right = c.x
 		r.anchor_top = c.y
 		r.anchor_bottom = c.y
-		r.offset_left = -10 if c.x == 0 else -2
-		r.offset_top = -10 if c.y == 0 else -2
-		r.offset_right = r.offset_left + 12
-		r.offset_bottom = r.offset_top + 12
-		_box.add_child(r)
+		r.offset_left = -1.0 if c.x == 0 else -2.0
+		r.offset_top = -1.0 if c.y == 0 else -2.0
+		r.offset_right = r.offset_left + 3.0
+		r.offset_bottom = r.offset_top + 3.0
+		_frame.add_child(r)
 
 
-func _label(size: int, col: Color) -> Label:
+static func pixel_font() -> FontFile:
+	## letra pixel propia (tools/artgen/pixel/pixel_font.py): tamano 11 = x1; solo escala entera
+	if _font == null:
+		_font = load(FONT_PATH)   # load (no preload): asi tambien compila antes de la primera importacion
+		_font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
+	return _font
+
+
+func _label(col: Color) -> Label:
 	var l := Label.new()
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_override("font", pixel_font())
+	l.add_theme_font_size_override("font_size", FONT_SIZE)
 	l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("line_spacing", 0)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
+func _place() -> void:
+	## pegado al borde inferior; arriba si abajo taparia a Halbert o a quien habla (en pixeles de juego)
+	var h := ceilf(_box.get_combined_minimum_size().y)
+	_frame.size = Vector2(BOX_W, h)
+	var bottom_y := GAME.y - MARGIN - h
+	var top := false
+	var ct: Transform2D = main.view.canvas_transform
+	for who in [main.halbert, main.camara.talk_focus if main.camara else null]:
+		if who == null or not is_instance_valid(who):
+			continue
+		var feet: Vector2 = ct * who.position
+		var head: Vector2 = ct * (who.position + Vector2(0, -230))
+		if absf(feet.x - GAME.x * 0.5) < BOX_W * 0.5 + 8.0 and feet.y > bottom_y - 2.0 and head.y > MARGIN + h + 2.0:
+			top = true
+	_frame.position = Vector2(roundf((GAME.x - BOX_W) * 0.5), MARGIN if top else bottom_y)
+
+
 func is_open() -> bool:
-	return _box.visible
+	return _frame.visible
 
 
 func start(res: DialogueResource, cue: String, extra_states: Array = [], skippable := true, focus: Node2D = null) -> void:
@@ -133,7 +174,7 @@ func _show(line: DialogueLine) -> void:
 	if line == null:
 		_close()
 		return
-	_box.visible = true
+	_frame.visible = true
 	_name.visible = Ajustes.dialogo_nombres and line.character != ""
 	_name.text = line.character
 	_text.text = line.text
@@ -143,7 +184,7 @@ func _show(line: DialogueLine) -> void:
 	_hold = 0.0
 	_opts.visible = false
 	for r in line.responses:
-		var l := _label(28, INK if r.is_allowed else Color(INK, 0.35))
+		var l := _label(INK if r.is_allowed else Color(INK, 0.35))
 		l.text = "   " + r.text
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		l.mouse_entered.connect(func(): _sel = _opts.get_children().find(l))
@@ -151,12 +192,15 @@ func _show(line: DialogueLine) -> void:
 
 
 func _close() -> void:
-	_box.visible = false
-	main.frozen = _frozen_before
+	_frame.visible = false
 	main.dialogue_active = false
 	if estado:
 		estado.marcar(_cue)
 	finished.emit(_cue)
+	# Halbert vuelve a moverse un momento despues: la tecla que cerro el dialogo (Espacio) no le hace saltar
+	await get_tree().create_timer(0.15).timeout
+	if not is_open():
+		main.frozen = _frozen_before
 
 
 func _just(name: String, down: bool) -> bool:
@@ -166,8 +210,9 @@ func _just(name: String, down: bool) -> bool:
 
 
 func _process(delta: float) -> void:
-	if not _box.visible or _line == null:
+	if not _frame.visible or _line == null:
 		return
+	_place()
 	var accept := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER) \
 			or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			or Input.is_joy_button_pressed(0, JOY_BUTTON_A)

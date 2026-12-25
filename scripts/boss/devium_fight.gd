@@ -364,7 +364,8 @@ func _physics_process(delta: float) -> void:
 		INTRO:
 			_intro(delta)
 		RISE:
-			if _rise_len > 0.9 and _skip_pressed():   # la frase al levantarse tambien se salta
+			# la frase al levantarse tambien se salta (no con la misma pulsacion que cerro la intro)
+			if _rise_len > 0.9 and _t > 0.3 and _skip_pressed():
 				_rise_len = 0.9
 				for c in _talk.get_children():
 					c.queue_free()
@@ -391,6 +392,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _intro(_delta: float) -> void:
+	if main.pilot == null:
+		return   # la intro la lleva el cuadro de dialogo (on_arena_entered); esto es solo para los pilotos
 	if _skip_pressed():
 		_start_rise(false)
 		return
