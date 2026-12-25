@@ -1,6 +1,9 @@
 # Nivel: la escuela, fase 1
 
-Se abre con `jugar_escuela.bat` (escena `scenes/escuela.tscn`). El nivel anterior sigue en `jugar.bat`.
+Es el nivel del juego: se abre con `jugar.bat` o con F5 en Godot (escena `scenes/escuela.tscn`).
+
+**Inicio temporal junto a Devium:** con `Ajustes.inicio_en_arena := true`, Halbert empieza y reaparece en la escalinata
+del patio trasero y no se guarda partida. Con `false` empieza en la celda.
 
 - **Datos:** `data/levels/escuela_fase1.json`, 26 pantallas de la celda al patio de la fuente. Lo genera `plano_fase1.py`,
   que está en los archivos del proyecto (wizardless/escuela) y comprueba que se puede recorrer; no editar el JSON a mano.

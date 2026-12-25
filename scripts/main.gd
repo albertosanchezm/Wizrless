@@ -69,7 +69,7 @@ var cooldowns := {}
 var shell_tex: Texture2D
 var shell_pivot: Vector2
 var demo := false
-## nivel que monta esta escena (scenes/nivel.tscn: data/levels/descenso_fuente.json); vacio = sala de pruebas
+## nivel que monta esta escena (scenes/escuela.tscn: data/levels/escuela_fase1.json); vacio = sala de pruebas
 @export_file("*.json") var level_path := ""
 var level: Level                # nivel jugable (null en la sala de pruebas)
 var player_hp := 100.0
@@ -113,7 +113,7 @@ func _ready() -> void:
 			or "--devium-check" in OS.get_cmdline_user_args()
 	demo = "--demo-lateral" in OS.get_cmdline_user_args() or pose_check or level_demo
 	seed(int(OS.get_environment("DEV_SEED")) if OS.get_environment("DEV_SEED") != "" else 3)   # pilotos: DEV_SEED=n
-	# la escena principal (nivel.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
+	# la escena principal (escuela.tscn) monta el nivel; la sala de pruebas (y sus demos) con -- --sala-prueba
 	var test_room := level_path == "" or "--sala-prueba" in OS.get_cmdline_user_args() or (demo and not level_demo)
 	if not test_room:
 		level = Level.new()

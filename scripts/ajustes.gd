@@ -5,10 +5,9 @@ class_name Ajustes
 ## Los nombres siguen en los datos (display_name); esto solo decide si se pintan.
 const mostrar_nombres := false
 
-## DEPURACION, temporal: Halbert empieza (y reaparece) al final de la Capilla, junto a la puerta del patio de
-## Devium, y el refectorio queda sin puertas ni oleadas. false = el nivel normal (empieza en "inicio" del json)
+## DEPURACION, temporal: Halbert empieza (y reaparece) en la escalinata del patio trasero, a un paso del combate con
+## Devium ("inicio_en_arena" del json), sin emboscada en el gran salon. false = el nivel normal, desde la celda
 const inicio_en_arena := true
-const inicio_en_arena_pos := Vector2i(232, 38)
 
 ## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
 const camara_fantasma := true

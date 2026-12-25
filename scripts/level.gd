@@ -5,8 +5,8 @@ extends Node2D
 ## (cura y fija la reaparicion), puerta sellada y la arena del jefe con el combate con Devium (DeviumFight).
 ## Coordenadas del json en tiles de 16 px de juego (64 unidades de mundo); un punto [x, y] es el tile x y el suelo
 ## y (los pies quedan en y * 64).
-## Dos niveles: descenso_fuente.json (scenes/nivel.tscn) y escuela_fase1.json (scenes/escuela.tscn), que ademas usa
-## varios altares y curaciones, "emboscada", muros falsos y zonas secretas (scripts/level_secrets.gd).
+## El nivel del juego es escuela_fase1.json (scenes/escuela.tscn, la escena principal): varios altares y curaciones,
+## "emboscada", muros falsos y zonas secretas (scripts/level_secrets.gd).
 
 signal boss_fight_started
 signal level_finished(choice: String)
@@ -115,16 +115,20 @@ func setup(m: Node, d: Dictionary) -> void:
 	Secrets.add_rooms(d, rooms)
 	checkpoint = feet(d["inicio"])
 	if debug_start():
-		# depuracion del combate con Devium: inicio junto a la puerta 238; el refectorio ya no bloquea
-		checkpoint = feet([Ajustes.inicio_en_arena_pos.x, Ajustes.inicio_en_arena_pos.y])
+		# depuracion del combate con Devium: inicio ante la arena, sin la emboscada y sin los enemigos de al lado
+		checkpoint = feet(d["inicio_en_arena"])
 		waves_state = 3
+		for k in ["novicios", "gatos", "acolitos", "guardias"]:
+			d[k] = d.get(k, []).filter(func(p): return float(p[0]) < float(arena_gate()) - 40.0)
 	altar_set = Altars.new()
 	altar_set.setup(self)              # con partida guardada, cambia el inicio
 
 
 func debug_start() -> bool:
-	## inicio junto a la arena (Ajustes.inicio_en_arena): solo en los niveles que lo admiten
-	return Ajustes.inicio_en_arena and bool(data.get("inicio_en_arena", true))
+	## inicio junto a la arena (Ajustes.inicio_en_arena), en el punto "inicio_en_arena" del json. Los recorridos del
+	## piloto (--demo-nivel) empiezan siempre en la celda, con todos los enemigos
+	return Ajustes.inicio_en_arena and data.has("inicio_en_arena") \
+			and not OS.get_cmdline_user_args().has("--demo-nivel")
 
 
 func arena_gate() -> int:

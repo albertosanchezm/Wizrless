@@ -16,9 +16,25 @@ func _init(m: Node) -> void:
 	super(m)
 	if OS.get_cmdline_user_args().has("--nivel-mapa"):
 		return
+	if OS.get_cmdline_user_args().has("--devium-check"):
+		_traslada()
+		return
 	var f := OS.get_environment("RUTA")
 	steps = JSON.parse_string(FileAccess.get_file_as_string(f)) if f != "" else [{"wait": 1.0}]
 	log_steps = OS.get_environment("LOG_PASOS") != ""
+
+
+func _traslada() -> void:
+	## los pasos del combate con Devium (level_pilot.gd) estan en las casillas del nivel retirado, cuya arena era igual:
+	## puerta en 238 y suelo en 42. Se llevan a la de la escuela
+	var dx := float(main.level.data["puerta_arena"]) - 238.0
+	var dy := float(main.level.data["devium"][1]) - 42.0
+	for s in steps:
+		for k in ["go", "jump_at"]:
+			if s.has(k):
+				s[k] = float(s[k]) + dx
+		if s.has("tp"):
+			s["tp"] = Vector2(s["tp"].x + dx, s["tp"].y + dy)
 
 
 func _enemy_in_sight() -> Enemy:

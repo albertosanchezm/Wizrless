@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Wizardless"
-run/main_scene="res://scenes/nivel.tscn"
+run/main_scene="res://scenes/escuela.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -34,7 +34,7 @@ enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg", "res://add
 
 [internationalization]
 
-locale/translations_pot_files=PackedStringArray("res://data/dialogos/devium.dialogue")
+locale/translations_pot_files=PackedStringArray("res://data/dialogos/devium.dialogue", "res://data/dialogos/escuela.dialogue")
 
 [layer_names]
 

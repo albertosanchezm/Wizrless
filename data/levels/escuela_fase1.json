@@ -372,7 +372,7 @@
  "cielo": "T3-T4 Patio de la fuente",
  "cielo_suelo": 106,
  "solido_fuente": [424, 104, 432, 106],
- "inicio_en_arena": false,
+ "inicio_en_arena": [398, 102],
  "pistas_escarcha": [[122, 15], [72, 92]],
  "piloto": "res://scripts/escuela_pilot.gd"
 }

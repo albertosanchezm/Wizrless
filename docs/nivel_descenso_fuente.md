@@ -1,5 +1,8 @@
 # Nivel «Descenso a la Fuente»
 
+> **Nivel retirado el 2026-12-25.** Lo sustituye la escuela (`docs/nivel_escuela.md`). Su escena y sus datos están en el
+> historial de git (commit 91ab400). Este documento se conserva por las medidas del salto, los novicios y Devium.
+
 *2026-12-23. Primer nivel jugable del lateral: de la celda de Halbert a la arena de Devium, en el patio de la
 Fuente. Datos en `data/levels/descenso_fuente.json`; vista general en `docs/captures/nivel_vista_general.png`.*
 
