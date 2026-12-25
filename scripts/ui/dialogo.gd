@@ -23,6 +23,9 @@ const INK := Color("24161a")
 const DIM := Color(0.42, 0.42, 0.52)
 const FONT_PATH := "res://assets/ui/fuente_pixel.fnt"
 const PORTRAITS := "res://assets/ui/retratos/"
+const PORTRAITS_HD := "res://assets/ui/retratos_hd/"
+const HD_SCALE := 3.0          # pixeles de pantalla (base 1920x1080) por pixel de juego
+const HD_SIZE := Vector2(240, 330)   # hueco de cada retrato HD, en la base de 1920x1080: asoma sobre el cuadro
 const FONT_SIZE := 11          # la celda de la letra pixel: escala 1
 const GAME := Vector2(640, 360)
 const BOX_W := 600.0           # cuadro, en pixeles de juego
@@ -63,6 +66,9 @@ var _more: Label
 var _left: TextureRect
 var _left_eyes: TextureRect
 var _right: TextureRect
+var _wells: Array = []
+var _hd_layer: CanvasLayer     # retratos HD: fuera del SubViewport, a la resolucion de la ventana
+var _hd: Array = []            # [izquierda, ojos, derecha] (TextureRect dentro de un recorte)
 
 
 func _ready() -> void:
@@ -119,12 +125,14 @@ func _ready() -> void:
 		well.position = Vector2(x - 1.0, 5.0)
 		well.size = Vector2(PORTRAIT + 2.0, PORTRAIT + 2.0)
 		_frame.add_child(well)
+		_wells.append(well)
 		var inner := ColorRect.new()
 		inner.color = Color("c9ae7c")
 		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.position = Vector2(x, 6.0)
 		inner.size = Vector2(PORTRAIT, PORTRAIT)
 		_frame.add_child(inner)
+		_wells.append(inner)
 	_left = _portrait(Vector2(6, 6))
 	_left_eyes = _portrait(Vector2(6, 6))
 	_right = _portrait(Vector2(BOX_W - 6.0 - PORTRAIT, 6))
@@ -154,6 +162,45 @@ static func pixel_font() -> FontFile:
 		_font = load(FONT_PATH)   # load (no preload): asi tambien compila antes de la primera importacion
 		_font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	return _font
+
+
+func _hd_build() -> void:
+	## retratos en alta resolucion (Ajustes.retratos_hd): una capa por encima del SubViewport, dibujada a la
+	## resolucion de la ventana con filtrado suave. Cada retrato asoma por encima del cuadro, en su lado, sin
+	## pisar el texto (que empieza a PORTRAIT + 12 px del borde)
+	_hd_layer = CanvasLayer.new()
+	_hd_layer.layer = 21
+	_hd_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	main.add_child(_hd_layer)
+	var box := Rect2(_frame.position * HD_SCALE, _frame.size * HD_SCALE)
+	var bottom := box.end.y - 3.0 * HD_SCALE    # el busto acaba en el borde interior del cuadro
+	for i in 3:
+		var right := i == 2
+		var clip := Control.new()   # recorta el busto en el borde de abajo del cuadro
+		clip.clip_contents = true
+		clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var x := box.end.x - 12.0 - HD_SIZE.x if right else box.position.x + 12.0
+		clip.position = Vector2(x, bottom - HD_SIZE.y)
+		clip.size = HD_SIZE
+		_hd_layer.add_child(clip)
+		var t := TextureRect.new()
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.size = HD_SIZE
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		clip.add_child(t)
+		_hd.append(t)
+	_hd_layer.visible = false
+
+
+static func portrait_tex_hd(who: String, expr: String) -> Texture2D:
+	var base := PORTRAITS_HD + who.to_lower()
+	if ResourceLoader.exists(base + "_" + expr + ".png"):
+		return load(base + "_" + expr + ".png")
+	if ResourceLoader.exists(base + "_normal.png"):
+		return load(base + "_normal.png")
+	return null
 
 
 static func portrait_tex(who: String, expr: String) -> Texture2D:
@@ -251,10 +298,30 @@ func _set_portraits(speaker: String) -> void:
 		t.position = base + Vector2((2.0 if t == _left else -2.0) if on else 0.0, 0)
 	_left_eyes.position = _left.position
 	_left_eyes.modulate = Color.WHITE if halbert_talks else DIM
+	var hd := Ajustes.retratos_hd and main != null
+	for w in _wells:
+		w.visible = not hd
+	for t in [_left, _left_eyes, _right]:
+		t.visible = not hd
+	if not hd:
+		return
+	if _hd_layer == null:
+		_hd_build()
+	_hd_layer.visible = true
+	_hd[0].texture = portrait_tex_hd("halbert", _halbert_expr)
+	_hd[1].texture = portrait_tex_hd("halbert", "ojos")
+	_hd[2].texture = portrait_tex_hd(_partner, _partner_expr) if _partner != "" else null
+	var right_on: bool = lit[_right]
+	for i in 3:
+		var on: bool = halbert_talks if i < 2 else right_on
+		_hd[i].modulate = Color.WHITE if on else DIM
+		_hd[i].position = Vector2(((8.0 if i < 2 else -8.0) if on else 0.0), 0.0)
 
 
 func _close() -> void:
 	_frame.visible = false
+	if _hd_layer:
+		_hd_layer.visible = false
 	main.dialogue_active = false
 	if estado:
 		estado.marcar(_cue)
@@ -277,6 +344,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(main.halbert):   # ojos del retrato: el color del alma
 		var a: Color = main.halbert.aura_color
 		_left_eyes.self_modulate = Color(a.r, a.g, a.b, 1.0).lightened(0.35)
+		if not _hd.is_empty():
+			_hd[1].self_modulate = Color(a.r, a.g, a.b, 1.0).lightened(0.35)
 	var accept := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER) \
 			or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
