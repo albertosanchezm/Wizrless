@@ -109,9 +109,11 @@ func is_open() -> bool:
 	return _box.visible
 
 
-func start(res: DialogueResource, cue: String, extra_states: Array = [], skippable := true) -> void:
+func start(res: DialogueResource, cue: String, extra_states: Array = [], skippable := true, focus: Node2D = null) -> void:
 	## abre el dialogo en el titulo `cue`; al acabar emite finished(cue). skippable = false: Esc no lo cierra
 	_skippable = skippable
+	if main.camara:
+		main.camara.talk_focus = focus   # la camara encuadra a Halbert y a quien habla
 	estado.eleccion = ""
 	_res = res
 	_cue = cue

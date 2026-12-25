@@ -5,6 +5,9 @@ class_name Ajustes
 ## Los nombres siguen en los datos (display_name); esto solo decide si se pintan.
 const mostrar_nombres := false
 
+## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
+const camara_fantasma := true
+
 ## el novicio de la hoja de Alberto (novice_sprites.png) como enemigo aparte, el acolito (false), o en lugar del
 ## novicio actual en todo el nivel (true)
 const acolito_sustituye_novicio := false

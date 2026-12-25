@@ -222,7 +222,7 @@ func on_arena_entered() -> void:
 	boss.sprite.play("sit_talk")
 	if main.pilot == null:
 		# la intro va en el cuadro de dialogo; al cerrarlo Devium se levanta (la intro no se repite al reintentar)
-		main.dialogo.start(DIALOGO, "intro")
+		main.dialogo.start(DIALOGO, "intro", [], true, boss)
 		main.dialogo.finished.connect(func(_c): _start_rise(true), CONNECT_ONE_SHOT)
 		return
 	main.hud.show_hint("Intro: saltar")
@@ -313,6 +313,8 @@ func _start_rise(with_line: bool) -> void:
 		c.queue_free()
 	main.hud.show_hint("")
 	boss.sprite.play("rise")
+	if main.camara:
+		main.camara.acercar(boss)   # acercamiento breve al levantarse
 	_rise_len = 0.9
 	if with_line and data.rise_line != "":
 		_rise_len = data.read_time(data.rise_line) + 0.3
@@ -931,7 +933,7 @@ func _decide(delta: float) -> void:
 		# perdonar o rematar: dos opciones del dialogo que hay que mantener 1 s; el dialogo cambia el alma
 		if not _asked:
 			_asked = true
-			main.dialogo.start(DIALOGO, "decision", [], false)
+			main.dialogo.start(DIALOGO, "decision", [], false, boss)
 			main.dialogo.finished.connect(_on_decision, CONNECT_ONE_SHOT)
 		return
 	main.hud.show_decision(true, _hold["spare"] / data.decide_hold, _hold["kill"] / data.decide_hold)

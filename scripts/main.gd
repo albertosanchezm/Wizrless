@@ -82,6 +82,7 @@ var input_locked := false        # sin ataques (decision del jefe)
 var frozen := false              # sin moverse (cierre del nivel, dialogos)
 var dialogue_active := false     # hay un dialogo abierto: los enemigos no atacan
 var dialogo: Dialogo             # cuadro de dialogo (scenes/ui/dialogo.tscn)
+var camara: CamaraJuego          # camara con Phantom Camera (Ajustes.camara_fantasma); null: la antigua
 var abilities := {}              # habilidades conseguidas (p. ej. "paso", aun sin implementar)
 var _look := 0.0
 var _shake := 0.0
@@ -138,6 +139,10 @@ func _ready() -> void:
 	cam.zoom = Vector2.ONE / PX
 	world.add_child(cam)
 	cam.position = halbert.position + Vector2(0, -150)
+	if Ajustes.camara_fantasma:
+		camara = CamaraJuego.new()
+		add_child(camara)
+		camara.setup(self)
 	_add_mood()
 	dialogo = preload("res://scenes/ui/dialogo.tscn").instantiate()
 	dialogo.main = self
@@ -647,7 +652,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	# camara: sigue a Halbert con adelanto hacia donde mira, suavizada, dentro de la sala
+	if camara and cam_override == Vector2.INF:
+		camara.update(delta)   # Phantom Camera (scripts/camara.gd)
+		return
+	# camara antigua: sigue a Halbert con adelanto hacia donde mira, suavizada, dentro de la sala
 	_look = move_toward(_look, halbert.facing * LOOK_AHEAD, 420.0 * delta)
 	cam.position = halbert.position + Vector2(_look, -170)
 	if cam_override != Vector2.INF:
@@ -677,17 +685,23 @@ func _process(delta: float) -> void:
 func _frame_room(r: Rect2) -> void:
 	## nivel: la camara se queda dentro de la sala actual (con un tile de muro alrededor); si la sala es mas
 	## pequena que la vista, la centra. Los limites cambian suavizados al pasar de una sala a otra.
+	var g := room_limits(r)
+	cam.limit_smoothed = true
+	cam.limit_left = int(g.position.x)
+	cam.limit_right = int(g.end.x)
+	cam.limit_top = int(g.position.y)
+	cam.limit_bottom = int(g.end.y)
+
+
+func room_limits(r: Rect2) -> Rect2:
+	## limites de la camara en una sala: la sala con un tile de muro alrededor, y al menos lo que mide la vista
 	var view := Vector2(GAME_RES) * PX
 	var g := r.grow_individual(Room.TILE * 3, Room.TILE, Room.TILE * 3, Room.TILE)   # los pasos miden 3 tiles
 	if g.size.x < view.x:
 		g = Rect2(g.get_center().x - view.x * 0.5, g.position.y, view.x, g.size.y)
 	if g.size.y < view.y:
 		g = Rect2(g.position.x, g.end.y - view.y, g.size.x, view.y)   # pegada al suelo: sobra techo, no foso
-	cam.limit_smoothed = true
-	cam.limit_left = int(g.position.x)
-	cam.limit_right = int(g.end.x)
-	cam.limit_top = int(g.position.y)
-	cam.limit_bottom = int(g.end.y)
+	return g
 
 
 func _add_mood() -> void:
