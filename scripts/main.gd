@@ -30,7 +30,7 @@ const SIDE_KINDS := [&"projectile", &"wall"]
 const DUMMIES := [Vector2(1720, 1216), Vector2(2010, 1408)]
 const PILLAR_RANGE := 7.0      # unidades: hasta donde se puede hacer brotar el pilar
 const LOOK_AHEAD := 170.0      # px de adelanto de la camara hacia donde mira Halbert
-const PLAYER_HP := 100.0
+var PLAYER_HP := 100.0         # vida maxima; sube con los fragmentos de vida (scripts/level_secrets.gd)
 ## reglas de la magia (data/player/magia.tres); Ajustes.magia_antigua = los valores de antes, para comparar
 ## (pilotos: MAGIA_ANTIGUA=1 en el entorno hace lo mismo sin tocar Ajustes)
 var MAGIC: MagicData = load("res://data/player/magia_antigua.tres" if Ajustes.magia_antigua \
@@ -72,7 +72,7 @@ var demo := false
 ## nivel que monta esta escena (scenes/nivel.tscn: data/levels/descenso_fuente.json); vacio = sala de pruebas
 @export_file("*.json") var level_path := ""
 var level: Level                # nivel jugable (null en la sala de pruebas)
-var player_hp := PLAYER_HP
+var player_hp := 100.0
 var mana := 100.0                # reserva de magia (barra azul); se llena en _ready con MAGIC.max_mana
 var _mana_idle := 0.0            # s desde el ultimo lanzamiento
 var exhausted := false           # agotado: no lanza nada hasta recuperar MAGIC.recover_to
@@ -182,7 +182,7 @@ func _ready() -> void:
 		spawn_dummy(CAT_DUMMY, &"cat")
 		spawn_dummy(ACOLYTE_DUMMY, &"acolyte")
 	if level_demo:
-		pilot = LevelPilot.new(self)
+		pilot = load(level.data["piloto"]).new(self) if level and level.data.has("piloto") else LevelPilot.new(self)
 	elif demo:
 		pilot = DemoPilot.new(self)
 	if pose_check:
@@ -377,7 +377,7 @@ func _respawn() -> void:
 	halbert.position = level.checkpoint if level else START
 	halbert.velocity = Vector2.ZERO
 	_invuln = 1.2
-	if level and Ajustes.inicio_en_arena:
+	if level and level.debug_start():
 		halbert.facing = 1.0   # depuracion: reaparece mirando a la puerta del patio
 	if level:
 		level.on_player_died()

@@ -5,6 +5,8 @@ extends Node2D
 ## (cura y fija la reaparicion), puerta sellada y la arena del jefe con el combate con Devium (DeviumFight).
 ## Coordenadas del json en tiles de 16 px de juego (64 unidades de mundo); un punto [x, y] es el tile x y el suelo
 ## y (los pies quedan en y * 64).
+## Dos niveles: descenso_fuente.json (scenes/nivel.tscn) y escuela_fase1.json (scenes/escuela.tscn), que ademas usa
+## varios altares y curaciones, "emboscada", muros falsos y zonas secretas (scripts/level_secrets.gd).
 
 signal boss_fight_started
 signal level_finished(choice: String)
@@ -13,6 +15,8 @@ signal arena_entered
 const T := 64.0
 const PROPS := "res://assets/props/castillo/"
 const KIT := "res://assets/environment/claustro_px/"
+const Secrets := preload("res://scripts/level_secrets.gd")
+const PIEZAS := "res://assets/props/escuela/"
 const DEVIUM := "res://assets/characters/devium/"
 
 var main: Node
@@ -21,15 +25,16 @@ var map: Array = []
 var rooms := {}                    # nombre -> Rect2i en tiles
 var gates := {}                    # x -> Gate
 var checkpoint := Vector2.ZERO
-var waves_state := 0               # 0 sin empezar, 1-2 oleada en curso, 3 hecho
+var waves_state := 0               # 0 sin empezar, 1 en curso, 3 hecho
+var wave := 0                      # oleada en curso, desde 0
 var wave_enemies: Array = []
 var boss_fight_active := false
 var arena_closed := false
 var fight: DeviumFight
 var finished := false
-var _heal: Node2D
-var _heal_used := false
-var _altar_on := false
+var secrets: Node2D
+var _heals: Array = []             # curaciones de un uso que quedan: [Sprite2D, y de reposo]
+var _altar := -1                   # ultimo altar activado
 var _kit: Dictionary
 var _candles: Array = []
 var _flames: Array = []    # muebles con llama animada (tiras de 4 fotogramas)
@@ -63,8 +68,10 @@ static func build_map(d: Dictionary) -> Array:
 		put.call(r[0], r[1], r[2], r[3], ".")
 	for r in d["pasos"]:
 		put.call(r[0], r[1], r[2], r[3], ".")
-	var s: Array = d["secreto"]
-	put.call(s[0], s[1], s[2], s[3], ".")
+	if d.has("secreto"):
+		var s: Array = d["secreto"]
+		put.call(s[0], s[1], s[2], s[3], ".")
+	Secrets.carve_map(d, put)
 	if d.has("cielo_abierto"):
 		var c: Array = d["cielo_abierto"]
 		put.call(c[0], c[1], c[2], c[3], ".")
@@ -104,11 +111,31 @@ func setup(m: Node, d: Dictionary) -> void:
 	for n in d["salas"]:
 		var r: Array = d["salas"][n]
 		rooms[n] = Rect2i(r[0], r[1], r[2] - r[0], r[3] - r[1])
+	Secrets.add_rooms(d, rooms)
 	checkpoint = feet(d["inicio"])
-	if Ajustes.inicio_en_arena:
+	if debug_start():
 		# depuracion del combate con Devium: inicio junto a la puerta 238; el refectorio ya no bloquea
 		checkpoint = feet([Ajustes.inicio_en_arena_pos.x, Ajustes.inicio_en_arena_pos.y])
 		waves_state = 3
+
+
+func debug_start() -> bool:
+	## inicio junto a la arena (Ajustes.inicio_en_arena): solo en los niveles que lo admiten
+	return Ajustes.inicio_en_arena and bool(data.get("inicio_en_arena", true))
+
+
+func arena_gate() -> int:
+	return int(data.get("puerta_arena", 238))
+
+
+## emboscada: zona que la dispara [x0, y0, x1, y1] y puertas que se cierran; sin "emboscada" en los datos, el
+## refectorio de Descenso a la Fuente
+func ambush() -> Dictionary:
+	return data.get("emboscada", {"zona": [data.get("disparo_refectorio", 143), 24, 200, 42], "puertas": [140, 200]})
+
+
+func altars() -> Array:
+	return data["altares"] if data.has("altares") else [data["altar"]]
 
 
 func configure_room(room: Room) -> void:
@@ -117,7 +144,9 @@ func configure_room(room: Room) -> void:
 	if data.has("cielo_abierto"):
 		var c: Array = data["cielo_abierto"]
 		sky = sky.merge(Rect2i(c[0], c[1], c[2] - c[0], c[3] - c[1]))
-	room.no_props = [sky.grow(1), _rect_i(data["secreto"])]
+	room.no_props = [sky.grow(1)]
+	if data.has("secreto"):
+		room.no_props.append(_rect_i(data["secreto"]))
 
 
 func _rect_i(r: Array) -> Rect2i:
@@ -126,15 +155,22 @@ func _rect_i(r: Array) -> Rect2i:
 
 func _ready() -> void:
 	_kit = JSON.parse_string(FileAccess.get_file_as_string(KIT + "side_kit.json"))["level"]
+	main.MAGIC = main.MAGIC.duplicate()   # los fragmentos de magia suben el maximo solo en esta partida
+	secrets = Secrets.new()
+	secrets.setup(self)
 	_build_sky()
 	_build_decor()
 	_build_muebles()
+	_build_piezas()
 	_build_patio_platforms()
 	for g in data["puertas_combate"]:
 		var gate := Gate.new()
 		gate.setup(self, int(g[0]), int(g[1]), int(g[2]))
 		add_child(gate)
 		gates[int(g[0])] = gate
+	gates[238] = gates[arena_gate()]   # el combate con Devium la pide por su numero en Descenso a la Fuente
+	_close_initial()
+	add_child(secrets)
 	_build_heal()
 	_build_frost_hint()
 	fight = DeviumFight.new()
@@ -174,7 +210,7 @@ func _build_decor() -> void:
 			z = -1
 		elif piece == "fountain":
 			z = 0
-			foot.x = (266 + 4) * T
+			foot.x = float(it[1]) * T
 			if fountain_ornamental():
 				_fountain_rococo(foot)
 				continue
@@ -296,6 +332,9 @@ func _build_muebles() -> void:
 		s.z_index = -8
 		s.modulate = MUEBLES_TONO
 		add_child(s)
+		var hid: String = secrets.hidden_id(foot)
+		if hid != "":
+			secrets.hide_until_open(hid, s)
 		if s.hframes > 1:
 			_flames.append(s)
 		if k.has("llama"):
@@ -307,6 +346,8 @@ func _build_muebles() -> void:
 			fl.flip_h = s.flip_h
 			fl.z_index = -8
 			add_child(fl)
+			if hid != "":
+				secrets.hide_until_open(hid, fl)
 			_flames.append(fl)
 		if bool(opts.get("repisa", false)) and k.has("tablero"):
 			_table_ledge(foot, k["tablero"])
@@ -327,6 +368,38 @@ func _build_muebles() -> void:
 			var pl := Vfx.point_light(Color(1.0, 0.66, 0.4), cfg[2], cfg[3])
 			pl.position = at
 			add_child(pl)
+
+
+func _build_piezas() -> void:
+	## piezas de la escuela (tools/artgen/pixel/escuela_piezas.py): "piezas": [[nombre, x, y], ...], decorado con
+	## los pies en el suelo del tile y
+	for it in data.get("piezas", []):
+		var s := Sprite2D.new()
+		s.texture = load(PIEZAS + String(it[0]) + ".png")
+		s.centered = false
+		var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
+		var solid: bool = it[0] == "tonel" and main.room.solid_at(foot + Vector2(0, -T))   # apilados: son la escalera
+		if it[0] == "tonel" and solid:
+			foot.x -= T * 0.5
+		s.position = foot - Vector2(s.texture.get_width() * 0.5, s.texture.get_height())
+		s.z_index = 0 if solid else -8
+		s.modulate = MUEBLES_TONO
+		add_child(s)
+		if it[0] == "horno":
+			var l := Vfx.point_light(Color(1.0, 0.6, 0.35), 380.0, 0.6)
+			l.position = foot + Vector2(0, -70)
+			add_child(l)
+		if it[0] == "farol":
+			var lf := Vfx.point_light(Color(1.0, 0.74, 0.45), 520.0, 0.7)
+			lf.position = foot + Vector2(0, -230)
+			add_child(lf)
+
+
+func _close_initial() -> void:
+	## puertas que empiezan cerradas hasta que acaba la emboscada
+	if waves_state != 3:
+		for x in data.get("cerradas_al_empezar", []):
+			gates[int(x)].close()
 
 
 func _build_patio_platforms() -> void:
@@ -407,6 +480,23 @@ func _build_sky() -> void:
 	sky.position = Vector2(r.position.x * T, top * T)
 	sky.z_index = -19
 	add_child(sky)
+	if data.has("cielo_suelo"):
+		# patio mas ancho que la imagen: a la izquierda se repite su mitad sin luna, con el mismo horizonte
+		sky.position.y = (float(data["cielo_suelo"]) - 42.0) * T
+		var x0 := float(data["cielo_abierto"][0]) * T
+		var x := sky.position.x
+		while x > x0:
+			var part := Sprite2D.new()
+			part.texture = sky.texture
+			part.centered = false
+			part.region_enabled = true
+			var w := minf(2200.0, x - x0)
+			part.region_rect = Rect2(2200.0 - w, 0, w, sky.texture.get_height())
+			x -= w
+			part.position = Vector2(x, sky.position.y)
+			part.z_index = -19
+			add_child(part)
+		r = r.merge(Rect2i(int(data["cielo_abierto"][0]), r.position.y, 1, r.size.y))
 	var area := Rect2(Vector2(r.position.x, top) * T, Vector2(r.size.x, r.end.y - top) * T)
 	var cold := ColorRect.new()
 	cold.position = area.position - Vector2(0, 0)
@@ -421,7 +511,7 @@ func _build_sky() -> void:
 	snow.position = Vector2(area.get_center().x, area.position.y + 600.0)
 	snow.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	snow.emission_rect_extents = Vector2(area.size.x * 0.5, 40)
-	snow.amount = 90
+	snow.amount = int(90.0 * area.size.x / (rooms[data["cielo"]].size.x * T))
 	snow.lifetime = 9.0
 	snow.preprocess = 9.0
 	snow.direction = Vector2(0.15, 1)
@@ -435,17 +525,26 @@ func _build_sky() -> void:
 	snow.z_index = 3
 	add_child(snow)
 	# luz de luna fria sobre el patio
-	var moon := Vfx.point_light(Color(0.6, 0.72, 1.0), area.size.x * 0.45, 0.5)
-	moon.position = Vector2(area.get_center().x, area.end.y - 700.0)
-	add_child(moon)
+	var w0 := float(rooms[data["cielo"]].size.x) * T
+	var mx := area.end.x - w0 * 0.5
+	while mx > area.position.x:      # una por cada patio de ancho: el huerto y el claustro tambien la reciben
+		var moon := Vfx.point_light(Color(0.6, 0.72, 1.0), w0 * 0.45, 0.5)
+		moon.position = Vector2(mx, area.end.y - 700.0)
+		add_child(moon)
+		mx -= w0 * 0.75
 
 
 func _build_frost_hint() -> void:
 	## pista de la alcoba secreta (solo se alcanza con el Muro de escarcha): una veta de escarcha en la pared
 	## bajo su entrada, que se entiende al volver con la Sal de Devium
-	var s: Array = data["secreto"]
-	var x := float(s[0]) * T - 3.0
-	var y0 := float(s[3]) * T + 6.0
+	for p in data.get("pistas_escarcha", []):
+		_frost_vein(float(p[0]) * T, float(p[1]) * T)
+	if data.has("secreto"):
+		var s: Array = data["secreto"]
+		_frost_vein(float(s[0]) * T - 3.0, float(s[3]) * T + 6.0)
+
+
+func _frost_vein(x: float, y0: float) -> void:
 	var vein := Line2D.new()
 	var pts := PackedVector2Array()
 	for i in 9:
@@ -464,13 +563,14 @@ func _build_frost_hint() -> void:
 
 
 func _build_heal() -> void:
-	_heal = Sprite2D.new()
-	_heal.texture = load(KIT + String(_kit["vial"]["file"]))
-	_heal.position = feet(data["curacion"]) + Vector2(0, -40)
-	_heal.z_index = 1
-	add_child(_heal)
-	var g := Vfx.glow_sprite(Color(0.45, 0.85, 1.0, 0.5), 90.0)
-	_heal.add_child(g)
+	for p in (data["curaciones"] if data.has("curaciones") else [data["curacion"]]):
+		var v := Sprite2D.new()
+		v.texture = load(KIT + String(_kit["vial"]["file"]))
+		v.position = feet(p) + Vector2(0, -40)
+		v.z_index = 1
+		add_child(v)
+		v.add_child(Vfx.glow_sprite(Color(0.45, 0.85, 1.0, 0.5), 90.0))
+		_heals.append([v, v.position.y])
 
 
 # ---------------------------------------------------------------- consultas
@@ -522,47 +622,52 @@ func _process(delta: float) -> void:
 	if n != _room_name:
 		_room_name = n
 		main.hud.set_wave("%s · %s" % [data["nombre"], n.substr(2)])
-	# curacion de la alcoba, un solo uso
-	if not _heal_used:
-		_heal.position.y = feet(data["curacion"]).y - 40.0 + sin(_t * 2.5) * 6.0
-		if h.position.distance_to(_heal.position) < 90.0:
-			_heal_used = true
+	# curaciones, un solo uso cada una
+	for hl in _heals.duplicate():
+		hl[0].position.y = hl[1] + sin(_t * 2.5) * 6.0
+		if h.position.distance_to(hl[0].position) < 90.0:
+			_heals.erase(hl)
 			main.heal_player()
 			main.hud.show_banner("Frasco de Sal: vida y magia al máximo", Color(0.6, 0.9, 1.0))
-			_heal.queue_free()
-	# altar: cura y fija la reaparicion
-	var alt := feet(data["altar"])
-	if absf(h.position.x - alt.x) < 110.0 and absf(h.position.y - alt.y) < 40.0:
-		if not _altar_on or main.player_hp < main.PLAYER_HP or main.mana < main.MAGIC.max_mana:
-			main.heal_player()
-			if not _altar_on:
-				main.hud.show_banner("Altar: punto de reaparición", Color(1.0, 0.85, 0.6))
-			_altar_on = true
-			if not Ajustes.inicio_en_arena:   # depuracion: se reaparece siempre junto a la arena
-				checkpoint = alt
-	# refectorio: puertas y oleadas
-	if waves_state == 0 and h.position.x > float(data["disparo_refectorio"]) * T and h.position.x < 200.0 * T \
-			and h.position.y > 24.0 * T:
-		waves_state = 1
-		gates[140].close()
-		gates[200].close()
-		main.hud.show_banner("¡Emboscada en el refectorio!", Color(1.0, 0.7, 0.55))
-		_spawn_wave(0)
-	elif waves_state in [1, 2]:
+			hl[0].queue_free()
+	# altares: curan y fijan la reaparicion (el ultimo tocado)
+	var al := altars()
+	for i in al.size():
+		var alt := feet(al[i])
+		if absf(h.position.x - alt.x) < 110.0 and absf(h.position.y - alt.y) < 40.0:
+			if _altar != i or main.player_hp < main.PLAYER_HP or main.mana < main.MAGIC.max_mana:
+				main.heal_player()
+				if _altar != i:
+					main.hud.show_banner("Altar: punto de reaparición", Color(1.0, 0.85, 0.6))
+				_altar = i
+				if not debug_start():   # depuracion: se reaparece siempre junto a la arena
+					checkpoint = alt
+	# emboscada: puertas y oleadas
+	if waves_state == 0:
+		var am := ambush()
+		var z: Array = am["zona"]
+		if Rect2(Vector2(z[0], z[1]) * T, Vector2(z[2] - z[0], z[3] - z[1]) * T).has_point(h.position):
+			waves_state = 1
+			wave = 0
+			for x in am["puertas"]:
+				gates[int(x)].close()
+			main.hud.show_banner("¡Emboscada!", Color(1.0, 0.7, 0.55))
+			_spawn_wave(0)
+	elif waves_state == 1:
 		wave_enemies = wave_enemies.filter(func(e): return is_instance_valid(e) and not e.dead)
 		if wave_enemies.is_empty():
-			if waves_state == 1:
-				waves_state = 2
-				_spawn_wave(1)
+			wave += 1
+			if wave < data["oleadas"].size():
+				_spawn_wave(wave)
 			else:
 				waves_state = 3
-				gates[140].open()
-				gates[200].open()
-				main.hud.show_banner("Refectorio despejado", Color(0.8, 0.95, 0.8))
+				for x in ambush()["puertas"]:
+					gates[int(x)].open()
+				main.hud.show_banner("Sala despejada", Color(0.8, 0.95, 0.8))
 	# arena: la puerta se cierra al entrar y no se abre hasta que acaba el combate (o muere Halbert)
 	if not arena_closed and in_arena(h.position) and not fight.state in [DeviumFight.DECIDED, DeviumFight.ENDED]:
 		arena_closed = true
-		gates[238].close()
+		gates[arena_gate()].close()
 		if not fight.intro_seen and Ajustes.mostrar_nombres:
 			main.hud.show_banner("Devium", Color(0.95, 0.35, 0.3))
 		arena_entered.emit()
@@ -614,7 +719,7 @@ func _spawn_wave(i: int) -> void:
 
 func start_boss_fight() -> void:
 	boss_fight_active = true
-	gates[238].close()
+	gates[arena_gate()].close()
 	fight.on_arena_entered()
 	boss_fight_started.emit()
 
@@ -640,6 +745,7 @@ func on_player_died() -> void:
 		waves_state = 0
 	for x in gates:
 		gates[x].open()
+	_close_initial()
 	arena_closed = false
 	boss_fight_active = false
 	fight.reset()

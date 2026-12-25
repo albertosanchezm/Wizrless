@@ -1,0 +1,32 @@
+# La escuela de la Orden (data/levels/escuela_fase1.json). Guia: docs/dialogos.md
+# "nota", "puerta" y "porton" los lanzan las zonas del nivel; los demas, al recoger cada objeto especial
+# (scripts/level_secrets.gd): un titulo por tipo de objeto.
+
+~ nota
+Halbert: Una nota bajo la puerta. No está firmada.
+Halbert: «Huye. Saben lo que eres.»
+=> END
+
+~ porton
+Halbert: El rastrillo está echado. Por aquí no voy a salir.
+=> END
+
+~ puerta
+Halbert: Atrancada por fuera. Tiene que haber otra forma de llegar al patio.
+=> END
+
+~ fragmento_vida
+Halbert: Un cristal rojo. Late al ritmo de mi pulso.
+=> END
+
+~ fragmento_magia
+Halbert: Un cristal azul. Noto más magia dentro de mí.
+=> END
+
+~ carta
+Halbert: Una carta de poder. Aún no sé despertarla.
+=> END
+
+~ pagina
+Halbert: Una página arrancada. Habla de un niño dejado a las puertas de quienes sellaron algo.
+=> END

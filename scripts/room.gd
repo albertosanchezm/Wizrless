@@ -11,6 +11,9 @@ var map: PackedStringArray
 var cols := 0
 var rows := 0
 var tiles: TileMapLayer
+var deep: TileMapLayer       # roca maciza, mas oscura (solo en niveles)
+var _rng := RandomNumberGenerator.new()
+var _moss: Array = []
 var _layers: Array = []   # [Sprite2D, factor]
 var _meta: Dictionary
 var _torches: Array = []  # Sprite2D con 3 fotogramas de llama
@@ -64,20 +67,26 @@ func _build_tiles() -> void:
 			td.add_collision_polygon(1)
 			td.set_collision_polygon_points(1, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 16), Vector2(-h, -h + 16)]))
 			td.set_collision_polygon_one_way(1, 0, true)
+	_moss = moss
 	tiles = TileMapLayer.new()
 	tiles.tile_set = ts
 	add_child(tiles)
 	# niveles: la roca maciza (a 2 tiles o mas del aire) va en una capa mas oscura, para que las salas se lean
-	var deep: TileMapLayer = null
 	if repeat_bg:
 		deep = TileMapLayer.new()
 		deep.tile_set = ts
 		deep.modulate = Color(0.36, 0.31, 0.33)
 		add_child(deep)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for y in rows:
-		for x in cols:
+	_rng.seed = 7
+	_paint(Rect2i(0, 0, cols, rows))
+
+
+func _paint(area: Rect2i) -> void:
+	## pone los tiles de esa parte del mapa (toda al empezar; el entorno de un muro falso al caer)
+	var rng := _rng
+	var moss := _moss
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
 			var c := map[y][x]
 			if c == "#":
 				var top := y > 0 and map[y - 1][x] != "#"
@@ -91,6 +100,28 @@ func _build_tiles() -> void:
 			elif c == "=":
 				var bracket := (x % 3 == 1) and (x > 0 and map[y][x - 1] == "=") and (x < cols - 1 and map[y][x + 1] == "=")
 				tiles.set_cell(Vector2i(x, y), 0, Vector2i(7 if bracket else 6, 0))
+
+
+func carve(rects: Array, ledges: Array) -> void:
+	## abre huecos con el nivel en marcha (muros falsos): [x0, y0, x1, y1] en tiles y repisas [x0, y, x1]
+	var area := Rect2i()
+	for r in rects:
+		for y in range(int(r[1]), int(r[3])):
+			for x in range(int(r[0]), int(r[2])):
+				set_block(x, y, false)
+		var rr := Rect2i(int(r[0]), int(r[1]), int(r[2] - r[0]), int(r[3] - r[1]))
+		area = rr if area.size == Vector2i.ZERO else area.merge(rr)
+	for r in ledges:
+		for x in range(int(r[0]), int(r[2])):
+			var row := map[int(r[1])]
+			map[int(r[1])] = row.substr(0, x) + "=" + row.substr(x + 1)
+	area = area.grow(3).intersection(Rect2i(0, 0, cols, rows))
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			tiles.erase_cell(Vector2i(x, y))
+			if deep:
+				deep.erase_cell(Vector2i(x, y))
+	_paint(area)
 
 
 func _far_from_air(x: int, y: int, r: int) -> bool:
