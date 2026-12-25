@@ -364,6 +364,8 @@ func _respawn() -> void:
 	halbert.position = level.checkpoint if level else START
 	halbert.velocity = Vector2.ZERO
 	_invuln = 1.2
+	if level and Ajustes.inicio_en_arena:
+		halbert.facing = 1.0   # depuracion: reaparece mirando a la puerta del patio
 	if level:
 		level.on_player_died()
 

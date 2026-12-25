@@ -87,6 +87,10 @@ func setup(m: Node, d: Dictionary) -> void:
 		var r: Array = d["salas"][n]
 		rooms[n] = Rect2i(r[0], r[1], r[2] - r[0], r[3] - r[1])
 	checkpoint = feet(d["inicio"])
+	if Ajustes.inicio_en_arena:
+		# depuracion del combate con Devium: inicio junto a la puerta 238; el refectorio ya no bloquea
+		checkpoint = feet([Ajustes.inicio_en_arena_pos.x, Ajustes.inicio_en_arena_pos.y])
+		waves_state = 3
 
 
 func configure_room(room: Room) -> void:
@@ -411,7 +415,8 @@ func _process(delta: float) -> void:
 			if not _altar_on:
 				main.hud.show_banner("Altar: punto de reaparición", Color(1.0, 0.85, 0.6))
 			_altar_on = true
-			checkpoint = alt
+			if not Ajustes.inicio_en_arena:   # depuracion: se reaparece siempre junto a la arena
+				checkpoint = alt
 	# refectorio: puertas y oleadas
 	if waves_state == 0 and h.position.x > float(data["disparo_refectorio"]) * T and h.position.x < 200.0 * T \
 			and h.position.y > 24.0 * T:
