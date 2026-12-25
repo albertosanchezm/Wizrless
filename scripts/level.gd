@@ -121,6 +121,8 @@ func _ready() -> void:
 		main.spawn_enemy(feet(p), true)
 	for p in data.get("guardias", []):
 		main.spawn_enemy(feet(p), true, &"guard")
+	for p in data.get("gatos", []):
+		main.spawn_enemy(feet(p), true, &"cat")
 
 
 # ---------------------------------------------------------------- decorado
@@ -444,6 +446,11 @@ func _spawn_wave(i: int) -> void:
 	for p in (guards[i] if i < guards.size() else []):
 		var e: Enemy = main.spawn_enemy(feet(p), true, &"guard")
 		wave_enemies.append(e)
+	for pair in [["oleadas_gatos", &"cat"]]:
+		var l: Array = data.get(pair[0], [])
+		for p in (l[i] if i < l.size() else []):
+			var e: Enemy = main.spawn_enemy(feet(p), true, pair[1])
+			wave_enemies.append(e)
 
 
 func start_boss_fight() -> void:

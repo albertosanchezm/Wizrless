@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemy_attacks/cat_claw.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gato"
+display_name = "Gato malvado"
+show_label = false
+sprite_id = "gato"
+max_hp = 14.0
+speed = 2.8
+radius = 0.32
+aggro = 8.0
+keep_min = 0.0
+keep_max = 1.0
+attack = ExtResource("2")
