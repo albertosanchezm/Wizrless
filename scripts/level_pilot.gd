@@ -372,13 +372,16 @@ func _boss_step(s: Dictionary, delta: float) -> bool:
 		return false
 	# capturas de cada ataque (la primera vez), del cambio de fase y de la decision
 	if f.state == DeviumFight.FIGHT and f._act != "":
-		var tags := {"lances": 0.45, "walls": 0.4, "ice": 0.6, "statues": 0.5, "charge": 0.6, "slide": 0.25}
+		var tags := {"lances": 0.45, "walls": 0.4, "ice": 0.6, "statues": 0.5, "charge": 0.6, "slide": 0.25, "stalag": 1.25}
 		if f._act_t > tags.get(f._act, 0.5) and f._act_t < tags.get(f._act, 0.5) + delta * 1.5:
 			_boss_snap("devium_" + {"lances": "lanzas", "walls": "muros", "ice": "hielo", "statues": "estatuas",
-					"charge": "carga", "slide": "deslizar"}[f._act])
+					"charge": "carga", "slide": "deslizar", "stalag": "estalagmitas"}[f._act])
 		if f._act == "charge" and f._stun > 0.0 and f._stun < f.data.stun_time - 0.3:
 			_boss_snap("devium_aturdido")
-		if f._act == "charge" and _clip < 0 and mode == "bueno":
+		if f._act == "charge" and _clip < 0 and mode == "bueno" and OS.get_environment("DEV_CLIP") == "":
+			_clip = 0
+		# DEV_CLIP=<ataque>: clip de 4 s de ese ataque en la fase 2 (SHOT_DIR/clip)
+		if OS.get_environment("DEV_CLIP") == f._act and _clip < 0 and f.phase == 2:
 			_clip = 0
 	if f.state == DeviumFight.FIGHT and f.phase == 1 and f.boss.hp < f.boss.max_hp * 0.85:
 		_boss_snap("devium_fase1")
@@ -515,6 +518,18 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 					break
 			if dodge == 0.0 and f._act_t > f.data.lance_telegraph - 0.12:
 				jump = true
+	# estalagmitas: ver la grieta bajo los pies y apartarse (o saltar si ya no da tiempo)
+	for st in f.stalags:
+		if not is_instance_valid(st) or st._up:
+			continue
+		var wl: float = st.warn_left()
+		var sdx: float = h.position.x - st.position.x
+		if wl > 0.0 and wl < 0.7 - float(sk["react"]) and absf(sdx) < st.half + 44.0 \
+				and _roll(st.get_instance_id(), float(sk["dodge"])):
+			if wl < 0.2:
+				jump = true
+			elif dodge == 0.0:
+				dodge = signf(sdx) if absf(sdx) > 4.0 else -signf(b.position.x - h.position.x)
 	# carga: saltar cuando se acerca
 	if f._act == "charge" and f._act_t >= f.data.charge_telegraph and f._stun <= 0.0:
 		var ahead: float = (h.position.x - b.position.x) * f._charge_dir

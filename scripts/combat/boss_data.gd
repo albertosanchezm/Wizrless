@@ -14,9 +14,10 @@ extends EnemyData
 ## espera entre ataques: [minimo, maximo] por fase
 @export var gap_phase1 := Vector2(1.0, 1.5)
 @export var gap_phase2 := Vector2(0.8, 1.2)
-## pesos de cada ataque por fase (lances, slide, walls, ice, statues, charge)
-@export var weights_phase1 := {"lances": 3.0, "slide": 2.0, "walls": 1.5}
-@export var weights_phase2 := {"lances": 1.5, "slide": 1.0, "ice": 1.2, "statues": 1.2, "charge": 2.0}
+## pesos de cada ataque por fase (lances, slide, walls, ice, stalag, charge; "statues" sigue disponible pero sin
+## usar: las estatuas de cristal se cambiaron por las estalagmitas)
+@export var weights_phase1 := {"lances": 3.0, "slide": 2.0, "walls": 1.5, "stalag": 1.4}
+@export var weights_phase2 := {"lances": 1.5, "slide": 1.0, "ice": 1.2, "stalag": 1.4, "charge": 2.0}
 ## veces seguidas que puede repetir el mismo ataque
 @export var max_repeat := 2
 @export_group("Lanzas en abanico")
@@ -49,6 +50,27 @@ extends EnemyData
 @export var statue_telegraph := 0.6
 @export var statue_bolt_speed := 3.0
 @export var statue_damage := 7.0
+@export_group("Estalagmitas")
+## Devium clava el baculo: hilera de estalagmitas que brota hacia Halbert (en la fase 2, hacia los dos lados).
+## Cada una avisa con una grieta y escarcha en el suelo, brota de golpe (dana solo al salir), queda en pie como
+## obstaculo bajo (para dardos de los dos, se salta) y se deshace.
+@export var stalag_count_phase1 := 4
+## por lado en la fase 2
+@export var stalag_count_phase2 := 4
+@export var stalag_both_sides_phase2 := true
+## distancia de la primera a Devium y entre una y otra (tiles): entre dos siempre cabe Halbert
+@export var stalag_first := 1.8
+@export var stalag_spacing := 2.0
+## aviso de cada una (grieta) y retraso entre una y la siguiente de la hilera
+@export var stalag_warn := 0.7
+@export var stalag_step := 0.2
+@export var stalag_damage := 9.0
+## vida: se rompen con uno o dos impactos de Halbert
+@export var stalag_hp := 15.0
+## segundos en pie antes de resquebrajarse
+@export var stalag_life := 3.2
+## como mucho a la vez en el patio
+@export var stalag_max := 10
 @export_group("Carga")
 @export var charge_telegraph := 0.9
 @export var charge_speed := 15.0

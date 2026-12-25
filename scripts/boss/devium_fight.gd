@@ -2,8 +2,9 @@ class_name DeviumFight
 extends Node2D
 ## Combate con Devium en el Patio de la Fuente (MVP 1 pasado a lateral). Todo es magia de Sal, nada cuerpo a cuerpo.
 ## Antes: sentado en la fuente, unas frases (se saltan con Intro y no se repiten al reintentar) y se levanta.
-## Fase 1, Duda (100-60 %): lanzas en abanico, deslizamiento lateral y muros de cristal.
-## Fase 2, Conviccion (60-0 %): suelo helado, estatuas de cristal y carga (aturdido al chocar con la pared).
+## Fase 1, Duda (100-60 %): lanzas en abanico, deslizamiento lateral, muros de cristal y estalagmitas.
+## Fase 2, Conviccion (60-0 %): suelo helado, estalagmitas a los dos lados y carga (aturdido al chocar con la pared).
+## Las estatuas de cristal (novicios de hielo que disparaban despacio) siguen en el codigo pero fuera de los pesos.
 ## Reglas: un ataque cada vez, cada uno con su aviso; las estatuas no disparan durante las lanzas ni la carga;
 ## nunca el mismo ataque mas de max_repeat veces seguidas. Al final cae de rodillas y Halbert decide manteniendo
 ## pulsado: Perdonar (Q) o Rematar (E); se abre la grieta y al cruzarla acaba el nivel.
@@ -25,7 +26,9 @@ const AURA_COLD := Color(0.42, 0.55, 1.0, 0.35)
 const T := 64.0
 ## nombre de cada ataque en el informe
 const NAMES := {"lances": "lanzas", "slide": "deslizar", "walls": "muros", "ice": "hielo", "statues": "estatuas",
-		"charge": "carga"}
+		"charge": "carga", "stalag": "estalagmitas"}
+const STALAG_TEX := "res://assets/vfx/crystal/estalagmita_%d.png"
+const CRACK_TEX := "res://assets/vfx/crystal/grieta.png"
 
 var level: Level
 var main: Node
@@ -50,6 +53,7 @@ var stats := {}                    # ataque -> {"usos", "aciertos", "dano"}
 var damage_taken := 0.0
 var walls: Array = []
 var statues: Array = []
+var stalags: Array = []
 var lances: Array = []
 var ice_t := 0.0                   # s que le quedan al suelo helado
 var threat_lock := false           # lanzas o carga en curso: las estatuas esperan
@@ -294,6 +298,10 @@ func _clear_field() -> void:
 			main.enemies.erase(s)
 			s.queue_free()
 	statues.clear()
+	for st in stalags.duplicate():
+		if is_instance_valid(st):
+			st.shatter()
+	stalags.clear()
 	for l in lances:
 		if is_instance_valid(l):
 			l.queue_free()
@@ -437,6 +445,8 @@ func _fight(delta: float) -> void:
 			_do_ice()
 		"statues":
 			_do_statues()
+		"stalag":
+			_do_stalag()
 		"charge":
 			_do_charge(delta)
 
@@ -450,6 +460,9 @@ func _pick() -> String:
 		if k == "walls" and not walls.is_empty():
 			continue
 		if k == "statues" and statues.any(func(s): return is_instance_valid(s) and not s.dead):
+			continue
+		# sin acumularse: hasta que se deshagan las de la hilera anterior
+		if k == "stalag" and not stalags.is_empty():
 			continue
 		if k == "ice" and (_ice_cd > 0.0 or ice_t > 0.0):
 			continue
@@ -517,6 +530,22 @@ func _start(kind: String) -> void:
 			boss.sprite.play("summon")
 			_ice_warn = data.ice_telegraph
 			_mist.emitting = true
+		"stalag":
+			# clava el baculo (el golpe al suelo de "summon") y la hilera brota desde el hacia Halbert
+			_face_halbert()
+			boss.sprite.play("summon")
+			_stalag_end = 0.0
+			var i := 0
+			for x in _stalag_spots():
+				var st := Stalagmite.new()
+				st.fight = self
+				st.delay = 0.25 + data.stalag_step * float(i % 99)
+				st.form = 1 + randi() % 4
+				st.position = Vector2(x, ground_y(x))
+				main.world.add_child(st)
+				stalags.append(st)
+				_stalag_end = maxf(_stalag_end, st.delay + data.stalag_warn)
+				i += 1
 		"statues":
 			boss.sprite.play("summon")
 			for x in _statue_spots():
@@ -757,6 +786,40 @@ func _on_fountain_static(x: float) -> bool:
 	return main.room.solid_at(Vector2(x, floor_y - 8.0))
 
 
+# estalagmitas: hilera desde Devium hacia Halbert (fase 2: a los dos lados), una tras otra, cada una con su grieta
+var _stalag_end := 0.0
+
+
+func _stalag_spots() -> Array:
+	var hx: float = main.halbert.position.x
+	var dir := signf(hx - boss.position.x)
+	if dir == 0.0:
+		dir = boss.facing
+	var sides := [dir]
+	var n := data.stalag_count_phase1
+	if phase == 2:
+		n = data.stalag_count_phase2
+		if data.stalag_both_sides_phase2:
+			sides = [dir, -dir]
+	var out := []
+	for i in n:
+		for sd in sides:
+			if out.size() >= data.stalag_max:
+				break
+			var x: float = boss.position.x + sd * (data.stalag_first + data.stalag_spacing * i) * T
+			if x < x_min + 0.4 * T or x > x_max - 0.4 * T:
+				continue
+			if walls.any(func(w): return is_instance_valid(w) and absf(w.position.x - x) < 1.2 * T):
+				continue
+			out.append(x)
+	return out
+
+
+func _do_stalag() -> void:
+	if _act_t > _stalag_end + 0.35:
+		_end_act()
+
+
 # estatuas de cristal: tres novicios de cristal, poca vida, disparan despacio
 func _statue_spots() -> Array:
 	var hx: float = main.halbert.position.x
@@ -815,9 +878,12 @@ func _do_charge(delta: float) -> void:
 	var limit := x_max if _charge_dir > 0.0 else x_min
 	var hit_wall := (_charge_dir > 0.0 and x >= limit) or (_charge_dir < 0.0 and x <= limit)
 	var pillar: Node = null
-	for b in main.barriers:
+	for b in main.barriers.duplicate():
 		if b.blocks(Vector2(x + _charge_dir * 50.0, ground_y(x) - 40.0)):
-			pillar = b
+			if b is Stalagmite:
+				b.shatter()       # la carga las destroza sin frenarse
+			else:
+				pillar = b
 	x = clampf(x, x_min, x_max)
 	boss.position = Vector2(x, ground_y(x))
 	# golpe: Halbert por debajo de lo alto del bloque de cristal
@@ -884,6 +950,10 @@ func _phase_shift() -> void:
 		if is_instance_valid(w):
 			w.shatter()
 	walls.clear()
+	for st in stalags.duplicate():
+		if is_instance_valid(st):
+			st.shatter()
+	stalags.clear()
 	_set_frames(_frames2)   # el hielo le crece
 	boss.sprite.play("summon")
 	boss.sprite.self_modulate = Color(0.92, 0.97, 1.0)
@@ -1168,6 +1238,149 @@ class CrystalWall:
 					DeviumFight.ICE_COLOR, 10, Vector2.ZERO, 1.0)
 		m.barriers.erase(self)
 		fight.walls.erase(self)
+		queue_free()
+
+
+class Stalagmite:
+	extends StaticBody2D
+	## estalagmita de hielo: grieta y escarcha en el suelo (aviso), brota de golpe (dana solo al salir), queda en pie
+	## como obstaculo bajo (para dardos de los dos, se salta: 2 casillas como mucho), se rompe con uno o dos
+	## impactos de Halbert o con la carga de Devium y se deshace sola
+	var fight: DeviumFight
+	var form := 1
+	var delay := 0.0
+	var hp := 15.0
+	var height := 120.0
+	var half := 26.0
+	var sprite: Sprite2D
+	var _mark: Sprite2D
+	var _glow: Sprite2D
+	var _col: CollisionShape2D
+	var _t := 0.0
+	var _up := false
+	var _done := false
+
+	func _ready() -> void:
+		collision_layer = 0          # solida solo cuando Halbert no esta dentro (ver _physics_process)
+		collision_mask = 0
+		z_index = 1
+		hp = fight.data.stalag_hp
+		var tex: Texture2D = load(DeviumFight.STALAG_TEX % form)
+		var img := tex.get_image()
+		var used := img.get_used_rect()
+		height = float(img.get_height() - used.position.y)
+		half = float(used.size.x) * 0.5 * 0.8
+		sprite = Sprite2D.new()
+		sprite.texture = tex
+		sprite.centered = false
+		sprite.offset = -Vector2(tex.get_width() * 0.5, tex.get_height())
+		sprite.visible = false
+		add_child(sprite)
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(half * 1.4, height * 0.8)
+		_col = CollisionShape2D.new()
+		_col.shape = sh
+		_col.position = Vector2(0, -height * 0.4)
+		add_child(_col)
+		# aviso: grieta con escarcha y un brillo frio en el suelo, que late mas deprisa al acercarse
+		_mark = Sprite2D.new()
+		_mark.texture = load(DeviumFight.CRACK_TEX)
+		_mark.position = Vector2(0, -10)
+		_mark.scale = Vector2(1.25, 1.25)
+		_mark.z_index = 3
+		_mark.modulate.a = 0.0
+		add_child(_mark)
+		_glow = Vfx.glow_sprite(Color(DeviumFight.ICE_COLOR, 0.0), 120.0)
+		_glow.position = Vector2(0, -10)
+		_glow.scale = Vector2(1.4, 0.55)
+		_glow.z_index = 3
+		add_child(_glow)
+
+	func warn_left() -> float:
+		## s hasta que brota (negativo: ya ha brotado)
+		return delay + fight.data.stalag_warn - _t
+
+	func blocks(p: Vector2) -> bool:
+		if not _up or _done:
+			return false
+		var rel := p - position
+		if rel.y > 2.0 or rel.y < -height:
+			return false
+		return absf(rel.x) <= half * (1.0 - (-rel.y) / height) + 6.0
+
+	func take_hit(dmg: float) -> void:
+		if not _up or _done:
+			return
+		hp -= dmg
+		sprite.modulate = Color(1.7, 1.7, 1.9)
+		create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.12)
+		if hp <= 0.0:
+			fight._stat("estalagmitas", "rotas")
+			shatter()
+
+	func _physics_process(delta: float) -> void:
+		if _done:
+			return
+		_t += delta
+		var h: Node2D = fight.main.halbert
+		var w := warn_left()
+		if not _up:
+			if _t < delay:
+				return
+			var k := clampf(1.0 - w / fight.data.stalag_warn, 0.0, 1.0)
+			_mark.modulate.a = 0.35 + 0.65 * k
+			_glow.modulate.a = (0.4 + 0.6 * k) * (0.7 + 0.3 * absf(sin(_t * (10.0 + 18.0 * k))))
+			if int(_t * 20.0) % 3 == 0 and randf() < 0.5:   # escarcha que salta de la grieta
+				var f := Vfx.glow_sprite(Color(0.85, 0.97, 1.0, 0.7), 14.0)
+				f.position = position + Vector2(randf_range(-half, half), -8.0)
+				fight.main.fx_parent().add_child(f)
+				var tw := f.create_tween()
+				tw.tween_property(f, "position:y", f.position.y - randf_range(16.0, 40.0), 0.4)
+				tw.parallel().tween_property(f, "modulate:a", 0.0, 0.4)
+				tw.tween_callback(f.queue_free)
+			if w <= 0.0:
+				_rise(h)
+			return
+		# brota de golpe
+		var r := clampf((-w) / 0.08, 0.0, 1.0)
+		sprite.scale = Vector2(1.0 + 0.15 * (1.0 - r), 0.1 + 0.9 * r)
+		# solida en cuanto Halbert no esta dentro (si brota bajo el, no le encierra ni le empuja)
+		if collision_layer == 0 and r >= 1.0:
+			var rel: Vector2 = h.position - position
+			if absf(rel.x) > half + 36.0 or rel.y < -height:
+				collision_layer = 1
+		var life: float = fight.data.stalag_life
+		if -w > life - 0.6:
+			sprite.modulate.a = 0.5 + 0.5 * absf(sin(_t * 24.0))
+		if -w > life:
+			shatter()
+
+	func _rise(h: Node2D) -> void:
+		_up = true
+		sprite.visible = true
+		sprite.scale = Vector2(1.15, 0.1)
+		_mark.visible = false
+		_glow.modulate.a = 0.0
+		fight.main.barriers.append(self)
+		fight._stat("estalagmitas", "usos")
+		fight.main.shake(2.5)
+		Vfx.shard_burst(fight.main.fx_parent(), position, 0.0, fight._shards, 4, DeviumFight.ICE_COLOR, 8, Vector2(0, -1), 0.8)
+		# dana solo al salir: Halbert encima de la grieta y por debajo de lo alto de la pica
+		var rel: Vector2 = h.position - position
+		if absf(rel.x) < half + 22.0 and rel.y > -height * 0.6 and rel.y < 14.0:
+			fight.hurt("estalagmitas", fight.data.stalag_damage, Vector2(signf(rel.x) if rel.x != 0.0 else 1.0, -0.6))
+
+	func shatter() -> void:
+		if _done:
+			return
+		_done = true
+		var m: Node = fight.main
+		if _up:
+			for i in 2:
+				Vfx.shard_burst(m.fx_parent(), position + Vector2(0, -height * (0.25 + 0.4 * i)), 0.0, fight._shards, 4,
+						DeviumFight.ICE_COLOR, 7, Vector2.ZERO, 0.8)
+		m.barriers.erase(self)
+		fight.stalags.erase(self)
 		queue_free()
 
 

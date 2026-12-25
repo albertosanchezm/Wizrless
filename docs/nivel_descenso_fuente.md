@@ -59,6 +59,11 @@ Usan la IA de `scripts/combat/novice_ai.gd`:
 
 ## Pendiente
 
-- **Combate con Devium.** Ahora es solo presencia: el sprite original del 2D, sentado en la fuente. La señal
-  `Level.boss_fight_started` y la función `start_boss_fight()` están listas para conectarlo.
+- **Combate con Devium.** Implementado en `scripts/boss/devium_fight.gd` (valores en `data/bosses/devium.tres`).
+  Ataques: lanzas en abanico, deslizamiento, muros de cristal y estalagmitas (fase 1); suelo helado,
+  estalagmitas a los dos lados y carga (fase 2). Las estatuas de cristal (novicios de hielo que disparaban
+  despacio) siguen en el código pero fuera de los pesos.
+- **Fuente del patio.** Rococó y solo decorado (`Ajustes.fuente_variante`, R1 por defecto;
+  `tools/artgen/pixel/fuente_rococo.py`): sin colisión, el patio es llano. Devium se sienta en el borde en la
+  intro y baja flotando al levantarse. Con F1-F3 o la antigua vuelve el pilón sólido (`solido_fuente` en el json).
 - **Grieta del patio.** Está cerrada (roca con una veta de luz).
