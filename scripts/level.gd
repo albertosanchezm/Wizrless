@@ -156,6 +156,9 @@ func _build_decor() -> void:
 		elif piece == "fountain":
 			z = 0
 			foot.x = (266 + 4) * T
+			if Ajustes.fuente_variante != "":
+				_fountain_new(foot)
+				continue
 		elif piece == "broken_stair":
 			z = -9
 		var s := _sprite(piece, foot, z)
@@ -182,6 +185,52 @@ func _build_decor() -> void:
 			var l := Vfx.point_light(Color(0.55, 0.8, 1.0), 520.0, 0.45)
 			l.position = foot + Vector2(0, -160)
 			add_child(l)
+
+
+func _fountain_new(foot: Vector2) -> void:
+	## fuente nueva (tools/artgen/pixel/fuente.py, variante Ajustes.fuente_variante): el pilon cubre el mismo
+	## bloque solido que la antigua (z 0); lo de encima es decorado apagado, sin colision y detras (z -8)
+	var v := Ajustes.fuente_variante
+	var pilon := Sprite2D.new()
+	pilon.texture = load(KIT + "fuente_%s_pilon.png" % v)
+	pilon.centered = false
+	pilon.position = foot - Vector2(pilon.texture.get_width() * 0.5, pilon.texture.get_height())
+	pilon.z_index = 0
+	add_child(pilon)
+	var alto := Sprite2D.new()
+	alto.texture = load(KIT + "fuente_%s_alto.png" % v)
+	alto.centered = false
+	alto.position = pilon.position - Vector2(0, alto.texture.get_height())
+	alto.z_index = -8
+	add_child(alto)
+	var l := Vfx.point_light(Color(0.55, 0.8, 1.0), 520.0, 0.45)
+	l.position = foot + Vector2(0, -160)
+	add_child(l)
+	# destellos ocasionales en el hielo: puntos claros de las dos capas
+	var pts: Array = []
+	for spr in [pilon, alto]:
+		var img: Image = spr.texture.get_image()
+		for y in range(0, img.get_height(), 4):
+			for x in range(0, img.get_width(), 4):
+				var c := img.get_pixel(x, y)
+				if c.a > 0.9 and c.b > 0.85 and c.g > 0.8:
+					pts.append(spr.position + Vector2(x, y))
+	if pts.is_empty():
+		return
+	var t := Timer.new()
+	t.wait_time = 0.7
+	t.autostart = true
+	add_child(t)
+	t.timeout.connect(func():
+		t.wait_time = randf_range(0.6, 1.8)
+		var g := Vfx.glow_sprite(Color(0.85, 0.97, 1.0, 0.0), 26.0)
+		g.position = pts[randi() % pts.size()]
+		g.z_index = -7
+		add_child(g)
+		var tw := g.create_tween()
+		tw.tween_property(g, "modulate:a", 0.75, 0.15)
+		tw.tween_property(g, "modulate:a", 0.0, 0.45)
+		tw.tween_callback(g.queue_free))
 
 
 func _build_muebles() -> void:

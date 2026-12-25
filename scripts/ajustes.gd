@@ -45,3 +45,6 @@ const dialogo_nombres := false
 ## 3 s, recarga 18/s tras 0,45 s, sin agotado). false = los de ahora (data/player/magia.tres y data/attacks/)
 const magia_antigua := false
 
+## fuente del Patio de la Fuente: "F1" tres tazas, "F2" hechicero fundador, "F3" aguja gotica
+## (tools/artgen/pixel/fuente.py); "" = la fuente antigua. Mismo bloque pisable en todas
+const fuente_variante := "F1"
