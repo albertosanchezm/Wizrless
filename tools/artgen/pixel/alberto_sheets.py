@@ -144,10 +144,49 @@ def sheet(cat, nov):
     img.save(CAP / "sprites_alberto.png")
 
 
+# ---------------------------------------------------------------- exportacion al juego
+# assets/characters/<carpeta>/: tiras x4 mirando a la derecha (la hoja del gato mira a la izquierda: se refleja,
+# sin redibujar) y <carpeta>_side.json para SideFrames. Colores de Alberto tal cual.
+EXPORT = {
+    "gato": {"src": "evil_cat", "mirror": True, "feet": (40, 59), "top": 20,
+             "anims": {"idle": ("idle", None), "walk": ("walk", None), "run": ("run", None),
+                       "crouch": ("extra_flash", [2]), "pounce": ("pounce", None), "attack": ("attack", None),
+                       "hit": ("hit", None), "death": ("death", None)}},
+    "acolito": {"src": "novicio_hoja", "mirror": False, "feet": (32, 64), "top": 12,
+                "cast_tip": (52, 22),
+                "anims": {"idle": ("idle", None), "run": ("walk", None), "attack": ("cast", None),
+                          "hit": ("idle", [0, 0]), "death": ("death", None)}},
+}
+
+
+def export(folder, cfg, anims):
+    out = ROOT / "assets" / "characters" / folder
+    out.mkdir(parents=True, exist_ok=True)
+    first = next(iter(anims.values()))[0]
+    ch, cw = first.shape[:2]
+    fx, fy = cfg["feet"]
+    meta = {"name": folder, "faces": "right", "pixel": 4, "cell": [cw * 4, ch * 4], "source": cfg["src"],
+            "frames": {}, "anims": {}, "pivot": [fx * 4, fy * 4],
+            "godot_offset": [(cw // 2 - fx) * 4, (ch // 2 - fy) * 4], "height": (fy - cfg["top"]) * 4}
+    if "cast_tip" in cfg:
+        meta["cast_tip"] = [(cfg["cast_tip"][0] - fx) * 4, (cfg["cast_tip"][1] - fy) * 4]
+    for an, (src, idx) in cfg["anims"].items():
+        frames = anims[src] if idx is None else [anims[src][i] for i in idx]
+        if cfg["mirror"]:
+            frames = [np.ascontiguousarray(f[:, ::-1]) for f in frames]
+        im = Image.fromarray(np.concatenate(frames, axis=1))
+        im.resize((im.width * 4, im.height * 4), Image.NEAREST).save(out / f"{folder}_{an}.png")
+        meta["frames"][an] = len(frames)
+        meta["anims"][an] = f"{folder}_{an}.png"
+    (out / f"{folder}_side.json").write_text(json.dumps(meta, indent=1))
+
+
 def main():
     cat = cut("evil_cat", SHEETS["evil_cat"])
     nov = cut("novicio_hoja", SHEETS["novicio_hoja"])
     sheet(cat, nov)
+    export("gato", EXPORT["gato"], cat)
+    export("acolito", EXPORT["acolito"], nov)
     print("ok", {n: {a: len(f) for a, f in x.items()} for n, x in (("evil_cat", cat), ("novicio_hoja", nov))})
 
 

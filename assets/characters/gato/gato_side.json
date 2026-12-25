@@ -1,0 +1,39 @@
+{
+ "name": "gato",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  320,
+  256
+ ],
+ "source": "evil_cat",
+ "frames": {
+  "idle": 8,
+  "walk": 12,
+  "run": 8,
+  "crouch": 1,
+  "pounce": 3,
+  "attack": 6,
+  "hit": 4,
+  "death": 2
+ },
+ "anims": {
+  "idle": "gato_idle.png",
+  "walk": "gato_walk.png",
+  "run": "gato_run.png",
+  "crouch": "gato_crouch.png",
+  "pounce": "gato_pounce.png",
+  "attack": "gato_attack.png",
+  "hit": "gato_hit.png",
+  "death": "gato_death.png"
+ },
+ "pivot": [
+  160,
+  236
+ ],
+ "godot_offset": [
+  0,
+  -108
+ ],
+ "height": 156
+}
