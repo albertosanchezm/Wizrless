@@ -160,9 +160,15 @@ def cut(raw, nombre):
 
 # recortes que usa el juego: nombre en assets/ui/retratos_hd/ -> recorte en art/retratos_hd/cut/
 ELEGIDOS = {
-    "halbert_normal.png": "H1.png",
-    "devium_normal.png": "D2.png",
-    "devium_vencido.png": "D2_vencido.png",
+    "halbert_normal.png": "H5.png",
+    "devium_normal.png": "D5.png",
+    "devium_vencido.png": "D5.png",      # derivado del normal (ver _vencido): las 4 generadas (raw/devium_vencido_
+                                         # 400-403) salen fieles pero de pie y enteras, sin aire de derrota
+}
+# original de cada recorte (para rellenar los agujeros que el recorte abre dentro de la figura: los ojos)
+ORIGINALES = {
+    "H5.png": "elegidos/halbert_tmp_00015.png",     # ComfyUI retratos_hd/tmp_00015_ (= raw/halbert_normal_106)
+    "D5.png": "elegidos/devium_tmp_00019.png",      # ComfyUI retratos_hd/tmp_00019_ (= raw/devium_vencido_302)
 }
 GAME_H = 660   # alto en el juego: el hueco mide 330 en la base 1920x1080, asi queda nitido hasta 4K
 
@@ -199,10 +205,58 @@ def _eyes(im):
             Image.fromarray((eyes * 255).astype(np.uint8), "RGBA"))
 
 
+def _clean(cut_im, raw_path):
+    """recorte limpio: los huecos cerrados dentro de la figura (ojos claros que el recorte tomo por fondo) vuelven
+    opacos con el color del original; el borde pierde el halo claro del fondo (se oscurece hacia el color de dentro)"""
+    from scipy import ndimage
+    a = np.asarray(cut_im).astype(np.float32) / 255.0
+    alpha = a[..., 3]
+    solid = alpha > 0.5
+    filled = ndimage.binary_fill_holes(solid)
+    holes = filled & ~solid
+    holes = ndimage.binary_dilation(holes, iterations=2) & filled
+    if raw_path is not None and holes.any():
+        raw = np.asarray(Image.open(raw_path).convert("RGB")).astype(np.float32) / 255.0
+        a[..., :3][holes] = raw[holes]
+        alpha[holes] = 1.0
+    # halo: en el borde semitransparente, el color se toma del interior mas cercano
+    inner = alpha > 0.95
+    _, idx = ndimage.distance_transform_edt(~inner, return_indices=True)
+    edge = (alpha > 0.0) & ~inner
+    near = a[..., :3][idx[0], idx[1]]
+    a[..., :3][edge] = near[edge]
+    alpha[alpha < 0.08] = 0.0
+    a[..., 3] = alpha
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA")
+
+
+def _vencido(im):
+    """Devium vencido desde el normal: mas oscuro y apagado, el hielo sin brillo, los ojos casi apagados y el busto
+    algo hundido (mas bajo en el hueco)"""
+    a = np.asarray(im).astype(np.float32) / 255.0
+    rgb = a[..., :3]
+    lum = rgb.mean(axis=2, keepdims=True)
+    eyes = (rgb[..., 2] > 0.75) & (rgb[..., 0] < 0.75) & (lum[..., 0] > 0.6)
+    h = a.shape[0]
+    eyes[int(h * 0.45):] = False
+    rgb = lum + (rgb - lum) * 0.6
+    rgb = rgb * 0.62
+    rgb[eyes] = rgb[eyes] * 0.55
+    a[..., :3] = rgb
+    out = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA")
+    sunk = Image.new("RGBA", out.size, (0, 0, 0, 0))
+    sunk.alpha_composite(out.rotate(-4, resample=Image.BICUBIC), (0, int(h * 0.06)))
+    return sunk
+
+
 def game():
     GAME.mkdir(parents=True, exist_ok=True)
     for dst, src in ELEGIDOS.items():
-        im = _fit(Image.open(OUT / "cut" / src).convert("RGBA"))
+        raw = ORIGINALES.get(src)
+        im = _clean(Image.open(OUT / "cut" / src).convert("RGBA"), OUT / raw if raw else None)
+        im = _fit(im)
+        if dst == "devium_vencido.png":
+            im = _vencido(im)
         if dst.startswith("halbert"):
             im, eyes = _eyes(im)
             eyes.save(GAME / "halbert_ojos.png")
