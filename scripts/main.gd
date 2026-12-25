@@ -710,6 +710,7 @@ func _physics_process(delta: float) -> void:
 			if _pressed(WEAPON_KEYS[i]) and i < owned.size():
 				_toggle_weapon(owned[i])   # las teclas solo cubren las armas conseguidas
 		if _pressed(KEY_R):
+			get_tree().root.set_meta("desde_cero", true)   # empieza de nuevo; la partida sigue hasta el proximo altar
 			get_tree().reload_current_scene()
 			return
 		if _pressed(KEY_TAB):

@@ -402,6 +402,15 @@ func reset() -> void:
 	state = WAIT
 
 
+func restore(k: String) -> void:
+	## partida guardada con Devium ya vencido: sin jefe y con la grieta abierta
+	choice = k
+	state = DECIDED
+	intro_seen = true
+	crack_open = true
+	_remove_boss()
+
+
 func restart_for_test() -> void:
 	## pilotos: combate nuevo tras una decision (vuelve Devium a la fuente; la intro ya vista no se repite)
 	_clear_field()
@@ -1301,6 +1310,7 @@ func _choose(k: String, with_soul := true) -> void:
 			boss.dead = true
 			boss.ash.start(boss._mat, main.fx_parent(), boss.position))
 		get_tree().create_timer(3.6).timeout.connect(_open_crack)
+		get_tree().create_timer(4.4).timeout.connect(func(): level.altar_set.mala_accion("rematar_devium"))
 	main.abilities["paso"] = true          # registro interno: Paso, aun sin implementar ni anunciar
 	_grant_sal()
 	level.gates[238].open()                # la puerta del patio queda abierta: se puede volver con el hielo

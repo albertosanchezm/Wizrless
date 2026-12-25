@@ -31,6 +31,7 @@
  "armas_iniciales": ["novicio"],
  "altar": [214, 38],
  "puerta_sellada": [225, 38],
+ "altares_padre": [{"id": "devium", "pos": [279, 42], "accion": "rematar_devium"}],
  "curacion": [142, 20],
  "devium": [270, 40],
  "grieta": [300, 37, 304, 42],

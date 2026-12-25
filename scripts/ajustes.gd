@@ -55,3 +55,13 @@ const fuente_variante := "R1"
 ## sentido con el dibujo detras: "P1" tribuna sobre columnas, "P2" arqueria del claustro, "P3" pedestal con mensulas
 ## (tools/artgen/pixel/patio_plataformas.py); "" = las repisas de madera de antes
 const patio_plataformas := "P2"
+
+## altares (scripts/level_altars.gd). Los normales pueden romperse al encenderlos con el alma en altar_alma_riesgo
+## o menos: probabilidad altar_rotura_min ahi y altar_rotura_max con el alma a -100, en linea recta entre medias
+const altar_alma_riesgo := -10.0
+const altar_rotura_min := 0.10
+const altar_rotura_max := 0.60
+
+## guardar la partida en disco (user://partida.json) al usar un altar y seguir desde ahi al abrir el juego. Con el
+## inicio de depuracion junto a la arena (inicio_en_arena) no se guarda ni se carga
+const guardar_partida := true

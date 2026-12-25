@@ -17,7 +17,10 @@ Proyectos anteriores (cada uno se abre aparte; Godot no los importa desde aquí)
   S + Espacio = bajar de una repisa; ratón o stick der. = apuntar (Halbert mira hacia donde apunta).
   Con 1 arma: clic izq. = Lanza de cristal; clic der. = Muro de escarcha (pilar de cristal que brota del suelo
   donde apuntas: para proyectiles, cristaliza y **es plataforma 4 s**). 1/2/3 equipan Sal / Áurum / Azufre (los
-  ataques de Áurum y Azufre aún no están pasados a lateral). R = reiniciar, Tab = grimorio.
+  ataques de Áurum y Azufre aún no están pasados a lateral). R = empezar de nuevo, Tab = grimorio.
+- Altares: W, F o Y de rodillas ante uno = curar, fijar la reaparición y guardar en `user://partida.json`; al abrir
+  el juego se sigue desde el último. R empieza de cero sin borrar la partida (se sobrescribe en el próximo altar).
+  Reglas y valores: `scripts/level_altars.gd` y `scripts/ajustes.gd` (`altar_*`, `guardar_partida`).
 - Demo grabable (piloto automático, Movie Maker). Graba al tamaño de la ventana: para 1080p, poner antes
   `window_width_override=1920` y `window_height_override=1080` en `project.godot` (por defecto 1280x720, x2).
 

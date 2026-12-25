@@ -206,6 +206,7 @@
  "disparo_arena": 406,
  "inicio": [74, 28],
  "altares": [[108, 49], [130, 106], [290, 127], [386, 106]],
+ "altares_padre": [{"id": "devium", "pos": [437, 106], "accion": "rematar_devium"}],
  "curaciones": [[205, 43], [56, 64], [190, 91]],
  "devium": [428, 106],
  "grieta": [458, 101, 462, 106],

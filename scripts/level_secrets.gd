@@ -201,8 +201,29 @@ func _take(id: String) -> void:
 		main.dialogo.start(load("res://data/dialogos/escuela.dialogue"), kind)
 
 
+# ---------------------------------------------------------------- partida
+func save_state() -> Dictionary:
+	return {"objetos": found, "muros": walls.keys(), "atajos": _shortcuts.map(func(s): return s[1].position.x)}
+
+
+func load_state(d: Dictionary) -> void:
+	for id in walls.keys():
+		if not id in d["muros"]:
+			open_wall(walls[id], true)
+	for id in d["objetos"]:            # ya recogidos: su mejora va en la vida y la magia guardadas
+		if _items.has(id):
+			_items[id].queue_free()
+			_items.erase(id)
+		found.append(id)
+	for s in _shortcuts.duplicate():
+		if not d["atajos"].any(func(x): return absf(x - s[1].position.x) < 1.0):
+			_shortcuts.erase(s)
+			block(s[1], false)
+			s[0].queue_free()
+
+
 # ---------------------------------------------------------------- muros falsos
-func open_wall(w: FalseWall) -> void:
+func open_wall(w: FalseWall, quiet := false) -> void:
 	var s: Dictionary = w.spec
 	walls.erase(s["id"])
 	main.barriers.erase(w)
@@ -210,6 +231,9 @@ func open_wall(w: FalseWall) -> void:
 	for n in _hidden.get(s["id"], []):
 		n.visible = true
 	_items[s["id"]].visible = true
+	if quiet:
+		w.queue_free()
+		return
 	main.shake(12.0)
 	var r := _px(s["muro"])
 	for i in 14:

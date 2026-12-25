@@ -16,6 +16,7 @@ const T := 64.0
 const PROPS := "res://assets/props/castillo/"
 const KIT := "res://assets/environment/claustro_px/"
 const Secrets := preload("res://scripts/level_secrets.gd")
+const Altars := preload("res://scripts/level_altars.gd")
 const PIEZAS := "res://assets/props/escuela/"
 const DEVIUM := "res://assets/characters/devium/"
 
@@ -33,8 +34,8 @@ var arena_closed := false
 var fight: DeviumFight
 var finished := false
 var secrets: Node2D
+var altar_set: Node2D               # altares normales y del padre, y la partida guardada (scripts/level_altars.gd)
 var _heals: Array = []             # curaciones de un uso que quedan: [Sprite2D, y de reposo]
-var _altar := -1                   # ultimo altar activado
 var _kit: Dictionary
 var _candles: Array = []
 var _flames: Array = []    # muebles con llama animada (tiras de 4 fotogramas)
@@ -117,6 +118,8 @@ func setup(m: Node, d: Dictionary) -> void:
 		# depuracion del combate con Devium: inicio junto a la puerta 238; el refectorio ya no bloquea
 		checkpoint = feet([Ajustes.inicio_en_arena_pos.x, Ajustes.inicio_en_arena_pos.y])
 		waves_state = 3
+	altar_set = Altars.new()
+	altar_set.setup(self)              # con partida guardada, cambia el inicio
 
 
 func debug_start() -> bool:
@@ -184,6 +187,7 @@ func _ready() -> void:
 		main.spawn_enemy(feet(p), true, &"cat")
 	for p in data.get("acolitos", []):
 		main.spawn_enemy(feet(p), true, &"acolyte")
+	add_child(altar_set)
 
 
 # ---------------------------------------------------------------- decorado
@@ -203,6 +207,8 @@ func _sprite(piece: String, foot: Vector2, z := -8) -> Sprite2D:
 func _build_decor() -> void:
 	for it in data["decorado"]:
 		var piece: String = it[0]
+		if piece == "altar":
+			continue                   # los monta altar_set
 		var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
 		var z := -8
 		if piece == "table_legs":
@@ -224,10 +230,6 @@ func _build_decor() -> void:
 			_candles.append(s)
 			var l := Vfx.point_light(Color(1.0, 0.7, 0.4), 260.0, 0.6)
 			l.position = foot + Vector2(0, -40)
-			add_child(l)
-		elif piece == "altar":
-			var l := Vfx.point_light(Color(1.0, 0.72, 0.45), 420.0, 0.55)
-			l.position = foot + Vector2(0, -120)
 			add_child(l)
 		elif piece == "sealed_door":
 			var l := Vfx.point_light(Color(0.35, 0.65, 1.0), 300.0, 0.4)   # luz azul tenue del sello
@@ -573,6 +575,22 @@ func _build_heal() -> void:
 		_heals.append([v, v.position.y])
 
 
+# ---------------------------------------------------------------- partida (la escribe altar_set)
+func save_state() -> Dictionary:
+	return {"curaciones": _heals.map(func(h): return [h[0].position.x, h[1]]), "dialogos": _dialogos_hechos.keys(),
+			"secretos": secrets.save_state()}
+
+
+func load_state(d: Dictionary) -> void:
+	for h in _heals.duplicate():       # quedan las que estaban sin usar
+		if not d["curaciones"].any(func(p): return Vector2(p[0], p[1]).distance_to(Vector2(h[0].position.x, h[1])) < 4.0):
+			_heals.erase(h)
+			h[0].queue_free()
+	for i in d["dialogos"]:
+		_dialogos_hechos[int(i)] = true
+	secrets.load_state(d["secretos"])
+
+
 # ---------------------------------------------------------------- consultas
 func size_px() -> Vector2:
 	return Vector2(float(data["tamano"][0]), float(data["tamano"][1])) * T
@@ -630,18 +648,6 @@ func _process(delta: float) -> void:
 			main.heal_player()
 			main.hud.show_banner("Frasco de Sal: vida y magia al máximo", Color(0.6, 0.9, 1.0))
 			hl[0].queue_free()
-	# altares: curan y fijan la reaparicion (el ultimo tocado)
-	var al := altars()
-	for i in al.size():
-		var alt := feet(al[i])
-		if absf(h.position.x - alt.x) < 110.0 and absf(h.position.y - alt.y) < 40.0:
-			if _altar != i or main.player_hp < main.PLAYER_HP or main.mana < main.MAGIC.max_mana:
-				main.heal_player()
-				if _altar != i:
-					main.hud.show_banner("Altar: punto de reaparición", Color(1.0, 0.85, 0.6))
-				_altar = i
-				if not debug_start():   # depuracion: se reaparece siempre junto a la arena
-					checkpoint = alt
 	# emboscada: puertas y oleadas
 	if waves_state == 0:
 		var am := ambush()
