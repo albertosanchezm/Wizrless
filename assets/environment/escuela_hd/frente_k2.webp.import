@@ -2,29 +2,29 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd2t72r7o7peu"
-path="res://.godot/imported/col_ladrillo.webp-1828de4970b1ca97bb005d00ee290795.ctex"
+uid="uid://b7yq5ansg5m75"
+path="res://.godot/imported/frente_k2.webp-a1e80125faf9be2cb8f5d66c0a839ffe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/environment/escuela_hd/col_ladrillo.webp"
-dest_files=["res://.godot/imported/col_ladrillo.webp-1828de4970b1ca97bb005d00ee290795.ctex"]
+source_file="res://assets/environment/escuela_hd/frente_k2.webp"
+dest_files=["res://.godot/imported/frente_k2.webp-a1e80125faf9be2cb8f5d66c0a839ffe.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.9
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

@@ -31,7 +31,7 @@
   "A2-A3 Aula magna": {
    "archivo": "a2_a3",
    "material": "sillar",
-   "frente": "col_piedra"
+   "frente": "frente_a2_a3"
   },
   "A4 Aula de runas": {
    "archivo": "a4",
@@ -56,7 +56,7 @@
   "G3-G4 Gran salón": {
    "archivo": "g3_g4",
    "material": "sillar",
-   "frente": "col_piedra"
+   "frente": "frente_g3_g4"
   },
   "K1 Comedor de servicio": {
    "archivo": "k1",
@@ -65,7 +65,7 @@
   "K2 Cocina grande": {
    "archivo": "k2",
    "material": "ladrillo",
-   "frente": "col_ladrillo"
+   "frente": "frente_k2"
   },
   "K3 Hornos": {
    "archivo": "k3",
@@ -78,7 +78,7 @@
   "S1 Bodega": {
    "archivo": "s1",
    "material": "mamposteria",
-   "frente": "col_ladrillo"
+   "frente": "frente_s1"
   },
   "S2 Túnel de carros": {
    "archivo": "s2",

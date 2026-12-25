@@ -1,4 +1,4 @@
-"""Fondos realistas de la escuela, uno por estancia, generados como imagen (no pixel art).
+"""Fondos de la escuela, uno por estancia: imagenes realistas pasadas por un filtro pixel art.
 
 Modelo: FLUX.2 [klein] base 4B (Apache-2.0) con Qwen3-4B y el VAE de FLUX.2, en ComfyUI Desktop (127.0.0.1:8000),
 el mismo montaje que tools/artgen/retratos_hd.py.
@@ -8,18 +8,21 @@ el mismo montaje que tools/artgen/retratos_hd.py.
   python tools/artgen/fondos_hd.py cut <raw.png>
         recorta el fondo liso de una columna (InSPyReNet) en art/fondos_escuela/cut/
   python tools/artgen/fondos_hd.py game
-        lleva las semillas elegidas (ELEGIDOS) a assets/environment/escuela_hd/
+        aclara las semillas elegidas (ELEGIDOS), les pasa el filtro y las lleva a assets/environment/escuela_hd/;
+        hay que repetirlo si cambia el tamano de una sala
 """
 import argparse
 import json
+import math
 import json
+import math
 import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "comfyui"))
@@ -111,6 +114,11 @@ RECORTE = {"t1": (0.105, 0), "t2": (0.04, 0), "s2": (0, 0.115), "k2": (0, 0.03),
            "g3_g4": (0, 0.015), "liso": (0, 0.16)}
 LUZ = 46            # luminancia media a la que se aclara cada interior (0-255): el modelo los da casi negros
 LUZ_DE = {"patio": 48, "t2": 50, "t1": 50, "a6": 40, "k2": 36, "g3_g4": 40, "n5": 40}
+# filtro pixel art: el pixel es el mismo que el de Halbert (16 por casilla)
+COLORES = 40
+TRAMA = 14          # fuerza de la trama ordenada, en niveles de 0 a 255
+BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - 0.47
+MARGEN, CIELO_F, FRENTE_ALTO = 1.14, 0.25, 1.12     # los mismos que en scripts/escuela_fondos.gd
 # sala del nivel: (imagen, material de sus muros en castillo_px/muros.png, columna de primer plano)
 NIVEL = {
     "N1 Celda": ("n1", "mamposteria"),
@@ -217,6 +225,51 @@ def aclara(im, objetivo):
     return im.point([255 * (i / 255) ** g for i in range(256)] * 3)
 
 
+def paleta_con_acentos(im, colores, acentos=10):
+    """Los colores que mas abundan y, aparte, los de los pixeles que peor quedarian: ventanas encendidas, runas, vidrieras."""
+    base = im.quantize(colores - acentos, method=Image.MEDIANCUT, kmeans=3)
+    a = np.asarray(im, dtype=np.int32).reshape(-1, 3)
+    error = np.abs(a - np.asarray(base.convert("RGB"), dtype=np.int32).reshape(-1, 3)).sum(axis=1)
+    raros = a[np.argsort(error)[-max(256, len(a) // 400):]].astype(np.uint8)
+    extra = Image.fromarray(raros[None]).quantize(acentos, method=Image.MEDIANCUT, kmeans=3)
+    tonos = base.getpalette()[:(colores - acentos) * 3] + extra.getpalette()[:acentos * 3]
+    p = Image.new("P", (1, 1))
+    p.putpalette(tonos + tonos[:3] * (256 - len(tonos) // 3))
+    return p
+
+
+def pixela(im, ancho, colores=COLORES):
+    """Filtro pixel art (opcion A de Alberto): reduce a pixel nativo, realza y deja pocos colores con trama ordenada."""
+    alto = round(im.height * ancho / im.width)
+    alfa = im.getchannel("A").resize((ancho, alto), Image.BOX).point(lambda v: 255 if v > 127 else 0) \
+        if im.mode == "RGBA" else None
+    s = im.convert("RGB").resize((ancho, alto), Image.BOX).filter(ImageFilter.UnsharpMask(1, 90, 2))
+    s = ImageEnhance.Color(ImageEnhance.Contrast(s).enhance(1.12)).enhance(1.15)
+    paleta = paleta_con_acentos(s, colores)
+    trama = np.tile(BAYER, (alto // 4 + 1, ancho // 4 + 1))[:alto, :ancho, None] * TRAMA
+    s = Image.fromarray((np.asarray(s, dtype=np.float32) + trama).clip(0, 255).astype(np.uint8))
+    s = s.quantize(palette=paleta, dither=Image.Dither.NONE).convert("RGB")
+    if alfa:
+        s.putalpha(alfa)
+    return s
+
+
+def anchos():
+    """Ancho en pixeles nativos (16 por casilla) de cada imagen, segun el tamano de su sala en el nivel."""
+    nivel = json.loads((ROOT / "data" / "levels" / "escuela_fase1.json").read_text(encoding="utf-8"))
+    out, frentes = {}, {}
+    for sala, v in NIVEL.items():
+        x0, y0, x1, y1 = nivel["salas"][sala]
+        out[v[0]] = (math.ceil((x1 - x0) * 16 * MARGEN), (y1 - y0) * 16)
+        if len(v) > 2:
+            frentes[f"frente_{v[0]}"] = (v[2], round((y1 - y0) * 16 * FRENTE_ALTO))
+    a, b = nivel["cielo_abierto"], nivel["salas"][nivel["cielo"]]
+    w = max(a[2], b[2]) - min(a[0], b[0])
+    h = max(a[3], b[3]) - min(a[1], b[1])
+    out["patio"] = tuple(math.ceil(v + (t * 16 - v) * CIELO_F) for v, t in ((640, w), (360, h)))
+    return out, frentes
+
+
 def repetible(im):
     """Muro liso: luz igualada (se divide por su propia version borrosa) y en espejo, para que se repita sin costura."""
     a = np.asarray(im, dtype=np.float32)
@@ -230,19 +283,31 @@ def repetible(im):
 
 def game():
     GAME.mkdir(parents=True, exist_ok=True)
+    medidas, frentes = anchos()
     for n, s in ELEGIDOS.items():
-        columna = n.startswith("col_")
-        im = Image.open(OUT / ("cut" if columna else "raw") / f"{n}_{s}.png")
-        if columna:
-            im = im.convert("RGBA")
-            im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox())
+        if n.startswith("col_"):
+            continue
+        im = Image.open(OUT / "raw" / f"{n}_{s}.png").convert("RGB")
+        arriba, abajo = RECORTE.get(n, (0, 0))
+        im = im.crop((0, int(im.height * arriba), im.width, int(im.height * (1 - abajo))))
+        if n == "liso":
+            im = pixela(repetible(im), 512)
         else:
-            im = im.convert("RGB")
-            arriba, abajo = RECORTE.get(n, (0, 0))
-            im = im.crop((0, int(im.height * arriba), im.width, int(im.height * (1 - abajo))))
-            im = repetible(im) if n == "liso" else aclara(im, LUZ_DE.get(n, LUZ))
-        im.save(GAME / f"{n}.webp", quality=90, method=6)
-    salas = {n: dict(zip(("archivo", "material", "frente"), v)) for n, v in NIVEL.items()}
+            im = aclara(im, LUZ_DE.get(n, LUZ))
+            w, h = medidas[n]
+            if n not in ("t1", "t2"):       # al aire libre no llegan al techo; las demas cubren la sala entera
+                w = max(w, math.ceil(h * im.width / im.height))
+            im = pixela(im, w)
+        im.save(GAME / f"{n}.webp", lossless=True, method=6)
+    for n, (col, alto) in frentes.items():
+        im = Image.open(OUT / "cut" / f"{col}_{ELEGIDOS[col]}.png").convert("RGBA")
+        im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox())
+        pixela(im, round(im.width * alto / im.height)).save(GAME / f"{n}.webp", lossless=True, method=6)
+    salas = {}
+    for n, v in NIVEL.items():
+        salas[n] = {"archivo": v[0], "material": v[1]}
+        if len(v) > 2:
+            salas[n]["frente"] = f"frente_{v[0]}"
     (GAME / "fondos.json").write_text(json.dumps({"salas": salas}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
