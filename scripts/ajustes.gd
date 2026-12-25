@@ -5,6 +5,10 @@ class_name Ajustes
 ## Los nombres siguen en los datos (display_name); esto solo decide si se pintan.
 const mostrar_nombres := false
 
+## el novicio de la hoja de Alberto (novice_sprites.png) como enemigo aparte, el acolito (false), o en lugar del
+## novicio actual en todo el nivel (true)
+const acolito_sustituye_novicio := false
+
 ## textos del HUD, uno por uno (todos apagados: solo barras, iconos de hechizos con su enfriamiento e iconos de
 ## estado). Siguen siempre: los dialogos de Devium, la decision (dos opciones con su tecla), los numeros de dano y,
 ## en el cierre del nivel, como seguir.

@@ -49,6 +49,8 @@ extends Resource
 @export var status_caps := {}
 ## estado que lleva siempre (se renueva poco despues de perderlo)
 @export var permanent_status: StatusData
+## al morir, tras la animacion, se deshace en cenizas; false si su animacion de muerte ya lo hace desaparecer
+@export var death_ash := true
 @export_group("Conducta")
 ## por debajo de esta fraccion de vida puede huir (probabilidad flee_chance, se tira una vez)
 @export var flee_below := 0.0

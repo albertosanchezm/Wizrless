@@ -231,7 +231,12 @@ func _on_root_ended(d: StatusData) -> void:
 
 func _on_anim_finished() -> void:
 	if dead and sprite.animation == "death":
-		ash.start(_mat, arena.fx_parent(), position)
+		if data.death_ash:
+			ash.start(_mat, arena.fx_parent(), position)
+		else:
+			var tw := create_tween()   # su muerte ya se deshace en polvo: solo se apaga lo que quede
+			tw.tween_property(self, "modulate:a", 0.0, 0.3)
+			tw.tween_callback(_vanish)
 		return
 	if not dead and sprite.animation != "idle":
 		sprite.play("idle")

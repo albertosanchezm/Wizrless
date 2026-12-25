@@ -123,6 +123,8 @@ func _ready() -> void:
 		main.spawn_enemy(feet(p), true, &"guard")
 	for p in data.get("gatos", []):
 		main.spawn_enemy(feet(p), true, &"cat")
+	for p in data.get("acolitos", []):
+		main.spawn_enemy(feet(p), true, &"acolyte")
 
 
 # ---------------------------------------------------------------- decorado
@@ -446,7 +448,7 @@ func _spawn_wave(i: int) -> void:
 	for p in (guards[i] if i < guards.size() else []):
 		var e: Enemy = main.spawn_enemy(feet(p), true, &"guard")
 		wave_enemies.append(e)
-	for pair in [["oleadas_gatos", &"cat"]]:
+	for pair in [["oleadas_gatos", &"cat"], ["oleadas_acolitos", &"acolyte"]]:
 		var l: Array = data.get(pair[0], [])
 		for p in (l[i] if i < l.size() else []):
 			var e: Enemy = main.spawn_enemy(feet(p), true, pair[1])

@@ -41,10 +41,11 @@ const NOVICE_FPS := {"idle": 7.0, "run": 11.0, "attack": 5.7, "hit": 12.0, "deat
 ## en el fotograma 4, el de la alabarda abajo
 const GUARD_FPS := {"idle": 6.0, "run": 8.0, "attack": 5.0, "hit": 12.0, "death": 9.0}
 const GUARD_DUMMY := Vector2(2560, 1408)   # guardia de la sala de pruebas (sin IA)
-## hoja de Alberto (tools/artgen/pixel/alberto_sheets.py): gato malvado; sala de pruebas
+## hojas de Alberto (tools/artgen/pixel/alberto_sheets.py): gato malvado y acolito; sala de pruebas
 const CAT_FPS := {"idle": 8.0, "walk": 10.0, "run": 14.0, "crouch": 1.0, "pounce": 8.0, "attack": 14.0, "hit": 12.0, "death": 5.0}
+const ACOLYTE_FPS := {"idle": 6.0, "run": 10.0, "attack": 5.5, "hit": 12.0, "death": 10.0}
 const CAT_DUMMY := Vector2(2300, 1408)
-
+const ACOLYTE_DUMMY := Vector2(860, 1024)  # repisa media: el acolito busca sitios altos
 const INVULN := 0.9            # s sin recibir dano tras un golpe
 const RESPAWN := 2.2           # s de pantalla de muerte antes de reaparecer
 
@@ -156,6 +157,7 @@ func _ready() -> void:
 			spawn_dummy(p)
 		spawn_dummy(GUARD_DUMMY, &"guard")
 		spawn_dummy(CAT_DUMMY, &"cat")
+		spawn_dummy(ACOLYTE_DUMMY, &"acolyte")
 	if level_demo:
 		pilot = LevelPilot.new(self)
 	elif demo:
@@ -261,6 +263,8 @@ func enemy_look(kind: StringName) -> Array:
 		return [load("res://data/enemies/guard.tres"), SideFrames.load_char(CHARS + "guardia/", "guardia", GUARD_FPS)]
 	if kind == &"cat":
 		return [load("res://data/enemies/gato.tres"), SideFrames.load_char(CHARS + "gato/", "gato", CAT_FPS)]
+	if kind == &"acolyte" or (kind == &"novice" and Ajustes.acolito_sustituye_novicio):
+		return [load("res://data/enemies/acolito.tres"), SideFrames.load_char(CHARS + "acolito/", "acolito", ACOLYTE_FPS)]
 	return [load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS)]
 
 
@@ -277,7 +281,7 @@ func spawn_dummy(p: Vector2, kind: StringName = &"novice") -> Enemy:
 	var look := enemy_look(kind)
 	e.setup(self, look[0], look[1], p, shell_tex, shell_pivot)
 	# maniqui de prueba: aguanta lo bastante para ver la cristalizacion
-	e.max_hp = {&"novice": 60.0, &"cat": 40.0}.get(kind, 150.0)
+	e.max_hp = {&"novice": 60.0, &"cat": 40.0, &"acolyte": 90.0}.get(kind, 150.0)
 	e.z_index = 1
 	e.set_meta("spawn", p)
 	e.set_meta("kind", kind)
