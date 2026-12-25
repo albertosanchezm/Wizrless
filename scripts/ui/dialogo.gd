@@ -1,12 +1,17 @@
 class_name Dialogo
 extends CanvasLayer
 ## Cuadro de dialogo propio sobre Dialogue Manager (addons/dialogue_manager): pergamino claro con marco de madera
-## y remaches de hierro, pegado abajo (arriba si taparia a alguien), a resolucion de juego y con letra pixel. El texto se escribe letra a letra; Intro, Espacio, clic o el boton A lo completan y pasan; Esc
-## salta el dialogo entero (si no hay opciones). Las opciones se eligen con flechas / W S / cruceta o el raton;
-## las que llevan la etiqueta [#mantener] piden mantener la tecla 1 s (no se eligen por accidente).
+## y remaches de hierro, pegado al borde inferior, a resolucion de juego (dentro del SubViewport de 640x360) y con
+## la letra pixel propia. A la izquierda el retrato de Halbert, a la derecha el de con quien habla; quien habla, a
+## plena luz y algo adelantado, el otro atenuado. El retrato se elige en el .dialogue por personaje ("Devium: ...")
+## y expresion ([#retrato=vencido]); los ojos de Halbert toman el color de su alma. Sin nombres en pantalla
+## (Ajustes.dialogo_nombres).
+## El texto se escribe letra a letra; Intro, Espacio, clic o A completan y pasan; Esc o B saltan el dialogo. Las
+## opciones se eligen con flechas, W/S, cruceta o raton; [#mantener] pide mantener 1 s. Los pilotos automaticos
+## usan este mismo camino (pasan solos y eligen con decide_key()).
 ## Mientras esta abierto, Halbert no se mueve ni lanza (main.frozen) y los enemigos no atacan (main.dialogue_active).
-## Las frases cortas en pleno combate van como bocadillo y no paran el juego: bocadillo().
-## Escena: scenes/ui/dialogo.tscn (la crea main). Guia: docs/dialogos.md.
+## Las frases cortas en pleno combate van como bocadillo (Vfx.speech_bubble) y no paran el juego.
+## Guia: docs/dialogos.md.
 
 signal finished(cue: String)
 
@@ -15,15 +20,21 @@ const IRON := Color("2a2a30")
 const PARCHMENT := Color("d9c294")
 const PARCHMENT_LIGHT := Color("eedcb0")
 const INK := Color("24161a")
+const DIM := Color(0.42, 0.42, 0.52)
 const FONT_PATH := "res://assets/ui/fuente_pixel.fnt"
-static var _font: FontFile
+const PORTRAITS := "res://assets/ui/retratos/"
 const FONT_SIZE := 11          # la celda de la letra pixel: escala 1
 const GAME := Vector2(640, 360)
-const BOX_W := 440.0           # ancho del cuadro en pixeles de juego
+const BOX_W := 600.0           # cuadro, en pixeles de juego
+const BOX_H := 84.0
 const MARGIN := 4.0
+const PORTRAIT := 72.0         # retratos de 72x72
 const CPS := 40.0              # letras por segundo
 const HOLD := 1.0              # s que hay que mantener las opciones [#mantener]
 const ARM_DELAY := 0.35        # s al abrir en los que no cuenta nada (el clic que venia del combate)
+const PILOT_WAIT := 0.5        # pilotos: s que esperan con la frase entera antes de pasar
+
+static var _font: FontFile
 
 var main: Node
 var estado: DialogoEstado
@@ -39,21 +50,28 @@ var _need_release := true
 var _prev := {}
 var _frozen_before := false
 var _skippable := true
+var _partner := ""             # con quien habla Halbert en este dialogo (retrato de la derecha)
+var _partner_expr := "normal"
+var _halbert_expr := "normal"
+var _pilot_t := 0.0
 var _frame: Control
 var _box: PanelContainer
 var _name: Label
 var _text: Label
 var _opts: VBoxContainer
 var _more: Label
+var _left: TextureRect
+var _left_eyes: TextureRect
+var _right: TextureRect
 
 
 func _ready() -> void:
-	## el cuadro se pinta dentro del SubViewport de 640x360 (main lo anade a main.view): pixeles de juego enteros,
-	## sin suavizado, con la letra pixel propia a escala 1 (assets/ui/fuente_pixel.fnt)
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_frame = Control.new()
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.size = Vector2(BOX_W, BOX_H)
+	_frame.position = Vector2(roundf((GAME.x - BOX_W) * 0.5), GAME.y - MARGIN - BOX_H)
 	_frame.visible = false
 	add_child(_frame)
 	_box = PanelContainer.new()
@@ -63,9 +81,9 @@ func _ready() -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(0)
 	sb.anti_aliasing = false
-	sb.content_margin_left = 9
-	sb.content_margin_right = 9
-	sb.content_margin_top = 6
+	sb.content_margin_left = PORTRAIT + 12.0
+	sb.content_margin_right = PORTRAIT + 12.0
+	sb.content_margin_top = 7
 	sb.content_margin_bottom = 4
 	_box.add_theme_stylebox_override("panel", sb)
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -77,38 +95,57 @@ func _ready() -> void:
 	v.add_child(_name)
 	_text = _label(INK)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(BOX_W - 18, 36)   # tres lineas: el cuadro no cambia de alto entre frases
+	_text.custom_minimum_size = Vector2(BOX_W - 2.0 * (PORTRAIT + 12.0), 36)
 	v.add_child(_text)
 	_opts = VBoxContainer.new()
-	_opts.add_theme_constant_override("separation", 1)
+	_opts.add_theme_constant_override("separation", 0)
 	v.add_child(_opts)
 	_more = _label(WOOD)
 	_more.text = "v"
 	_more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_more.size_flags_vertical = Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
 	v.add_child(_more)
-	# luz del pergamino y remaches de hierro: encima del panel, fuera del contenedor (no los coloca el)
+	# luz del pergamino, huecos de los retratos y remaches: encima del panel, fuera del contenedor
 	var hl := ColorRect.new()
 	hl.color = PARCHMENT_LIGHT
 	hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hl.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	hl.offset_left = 2
-	hl.offset_right = -2
-	hl.offset_top = 2
-	hl.offset_bottom = 3
+	hl.position = Vector2(2, 2)
+	hl.size = Vector2(BOX_W - 4.0, 1)
 	_frame.add_child(hl)
+	for x in [6.0, BOX_W - 6.0 - PORTRAIT]:
+		var well := ColorRect.new()   # hueco del retrato: pergamino algo mas oscuro con borde de madera
+		well.color = WOOD
+		well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		well.position = Vector2(x - 1.0, 5.0)
+		well.size = Vector2(PORTRAIT + 2.0, PORTRAIT + 2.0)
+		_frame.add_child(well)
+		var inner := ColorRect.new()
+		inner.color = Color("c9ae7c")
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.position = Vector2(x, 6.0)
+		inner.size = Vector2(PORTRAIT, PORTRAIT)
+		_frame.add_child(inner)
+	_left = _portrait(Vector2(6, 6))
+	_left_eyes = _portrait(Vector2(6, 6))
+	_right = _portrait(Vector2(BOX_W - 6.0 - PORTRAIT, 6))
 	for c in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 		var r := ColorRect.new()
 		r.color = IRON
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		r.anchor_left = c.x
-		r.anchor_right = c.x
-		r.anchor_top = c.y
-		r.anchor_bottom = c.y
-		r.offset_left = -1.0 if c.x == 0 else -2.0
-		r.offset_top = -1.0 if c.y == 0 else -2.0
-		r.offset_right = r.offset_left + 3.0
-		r.offset_bottom = r.offset_top + 3.0
+		r.position = Vector2(-1.0 if c.x == 0 else BOX_W - 2.0, -1.0 if c.y == 0 else BOX_H - 2.0)
+		r.size = Vector2(3, 3)
 		_frame.add_child(r)
+
+
+func _portrait(at: Vector2) -> TextureRect:
+	var t := TextureRect.new()
+	t.position = at
+	t.size = Vector2(PORTRAIT, PORTRAIT)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	t.set_meta("base", at)
+	_frame.add_child(t)
+	return t
 
 
 static func pixel_font() -> FontFile:
@@ -117,6 +154,15 @@ static func pixel_font() -> FontFile:
 		_font = load(FONT_PATH)   # load (no preload): asi tambien compila antes de la primera importacion
 		_font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY
 	return _font
+
+
+static func portrait_tex(who: String, expr: String) -> Texture2D:
+	## assets/ui/retratos/<personaje>_<expresion>.png (si no existe esa expresion, la normal)
+	var base := PORTRAITS + who.to_lower()
+	for p in [base + "_" + expr + ".png", base + "_normal.png"]:
+		if ResourceLoader.exists(p):
+			return load(p)
+	return null
 
 
 func _label(col: Color) -> Label:
@@ -129,36 +175,24 @@ func _label(col: Color) -> Label:
 	return l
 
 
-func _place() -> void:
-	## pegado al borde inferior; arriba si abajo taparia a Halbert o a quien habla (en pixeles de juego)
-	var h := ceilf(_box.get_combined_minimum_size().y)
-	_frame.size = Vector2(BOX_W, h)
-	var bottom_y := GAME.y - MARGIN - h
-	var top := false
-	var ct: Transform2D = main.view.canvas_transform
-	for who in [main.halbert, main.camara.talk_focus if main.camara else null]:
-		if who == null or not is_instance_valid(who):
-			continue
-		var feet: Vector2 = ct * who.position
-		var head: Vector2 = ct * (who.position + Vector2(0, -230))
-		if absf(feet.x - GAME.x * 0.5) < BOX_W * 0.5 + 8.0 and feet.y > bottom_y - 2.0 and head.y > MARGIN + h + 2.0:
-			top = true
-	_frame.position = Vector2(roundf((GAME.x - BOX_W) * 0.5), MARGIN if top else bottom_y)
-
-
 func is_open() -> bool:
 	return _frame.visible
 
 
-func start(res: DialogueResource, cue: String, extra_states: Array = [], skippable := true, focus: Node2D = null) -> void:
-	## abre el dialogo en el titulo `cue`; al acabar emite finished(cue). skippable = false: Esc no lo cierra
+func start(res: DialogueResource, cue: String, extra_states: Array = [], skippable := true, focus: Node2D = null,
+		partner := "") -> void:
+	## abre el dialogo en el titulo `cue`; al acabar emite finished(cue). skippable = false: Esc no lo cierra.
+	## focus: quien habla en el mundo (encuadre de camara); partner: su retrato (si no, el del primer personaje)
 	_skippable = skippable
 	if main.camara:
-		main.camara.talk_focus = focus   # la camara encuadra a Halbert y a quien habla
+		main.camara.talk_focus = focus
 	estado.eleccion = ""
 	_res = res
 	_cue = cue
 	_states = [estado] + extra_states
+	_partner = partner
+	_partner_expr = "normal"
+	_halbert_expr = "normal"
 	_frozen_before = main.frozen
 	main.frozen = true
 	main.dialogue_active = true
@@ -179,16 +213,44 @@ func _show(line: DialogueLine) -> void:
 	_name.text = line.character
 	_text.text = line.text
 	_shown = 0.0
+	_pilot_t = 0.0
 	_text.visible_characters = 0
 	_sel = 0
 	_hold = 0.0
 	_opts.visible = false
+	_more.visible = false
+	var speaker := line.character
+	var expr := line.get_tag_value("retrato") if line.has_tag("retrato") else ""
+	if speaker == "Halbert":
+		if expr != "":
+			_halbert_expr = expr
+	elif speaker != "":
+		_partner = speaker
+		if expr != "":
+			_partner_expr = expr
+	_set_portraits(speaker)
 	for r in line.responses:
 		var l := _label(INK if r.is_allowed else Color(INK, 0.35))
-		l.text = "   " + r.text
+		l.text = "  " + r.text
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		l.mouse_entered.connect(func(): _sel = _opts.get_children().find(l))
 		_opts.add_child(l)
+
+
+func _set_portraits(speaker: String) -> void:
+	## quien habla, a plena luz y 2 px hacia el centro; el otro, atenuado. Las opciones son de Halbert.
+	var halbert_talks := speaker == "Halbert" or not _line.responses.is_empty()
+	_left.texture = portrait_tex("halbert", _halbert_expr)
+	_left_eyes.texture = portrait_tex("halbert", "ojos")
+	_right.texture = portrait_tex(_partner, _partner_expr) if _partner != "" else null
+	var lit := {_left: halbert_talks, _right: speaker != "" and speaker == _partner and not halbert_talks}
+	for t in [_left, _right]:
+		var on: bool = lit[t]
+		t.modulate = Color.WHITE if on else DIM
+		var base: Vector2 = t.get_meta("base")
+		t.position = base + Vector2((2.0 if t == _left else -2.0) if on else 0.0, 0)
+	_left_eyes.position = _left.position
+	_left_eyes.modulate = Color.WHITE if halbert_talks else DIM
 
 
 func _close() -> void:
@@ -212,7 +274,9 @@ func _just(name: String, down: bool) -> bool:
 func _process(delta: float) -> void:
 	if not _frame.visible or _line == null:
 		return
-	_place()
+	if is_instance_valid(main.halbert):   # ojos del retrato: el color del alma
+		var a: Color = main.halbert.aura_color
+		_left_eyes.self_modulate = Color(a.r, a.g, a.b, 1.0).lightened(0.35)
 	var accept := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_KP_ENTER) \
 			or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) \
 			or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
@@ -221,6 +285,21 @@ func _process(delta: float) -> void:
 	var down := Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S) \
 			or Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_DOWN) or Input.get_joy_axis(0, JOY_AXIS_LEFT_Y) > 0.6
 	var esc := Input.is_physical_key_pressed(KEY_ESCAPE) or Input.is_joy_button_pressed(0, JOY_BUTTON_B)
+	var total := _line.text.length()
+	if main.pilot:
+		# pilotos: el mismo camino; pasan solos con la frase entera y eligen la opcion con decide_key()
+		accept = false
+		if _shown >= total:
+			_pilot_t += delta
+			if _line.responses.is_empty():
+				accept = _pilot_t > PILOT_WAIT and int(_pilot_t * 10.0) % 2 == 0
+			else:
+				var want: String = main.pilot.decide_key()
+				var prefix: String = {"spare": "perdon", "kill": "remat"}.get(want, "?")
+				for i in _line.responses.size():
+					if str(_line.responses[i].text).to_lower().begins_with(prefix):
+						_sel = i
+						accept = true
 	# el clic o la tecla que venia del combate no cuentan: hay que soltar todo y esperar un momento
 	_armed = maxf(_armed - delta, 0.0)
 	if _need_release:
@@ -232,7 +311,6 @@ func _process(delta: float) -> void:
 	var go_up := _just("up", up)
 	var go_down := _just("down", down)
 	var skip := _just("esc", esc)
-	var total := _line.text.length()
 	if _shown < total:
 		_shown = minf(_shown + CPS * delta, total)
 		_text.visible_characters = int(_shown)
@@ -264,11 +342,11 @@ func _process(delta: float) -> void:
 	for i in n:
 		var l: Label = _opts.get_child(i)
 		var rr: DialogueResponse = _line.responses[i]
-		var mark := "> " if i == _sel else "   "
+		var mark := "> " if i == _sel else "  "
 		var bar := ""
 		if i == _sel and needs_hold:
 			var k := int(clampf(_hold / HOLD, 0.0, 1.0) * 10.0)
-			bar = "   [" + "|".repeat(k) + ".".repeat(10 - k) + "] mantén"
+			bar = "  [" + "|".repeat(k) + ".".repeat(10 - k) + "] mantén"
 		l.text = mark + rr.text + bar
 	if r.is_allowed and ((needs_hold and _hold >= HOLD) or (not needs_hold and pressed)):
 		_need_release = true

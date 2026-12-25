@@ -17,7 +17,7 @@ Devium: Ya no dudo.
 => END
 
 ~ decision
-Devium: ...
+Devium: ... [#retrato=vencido]
 - Perdonar [#mantener]
 	set alma += 15
 	set eleccion = "spare"

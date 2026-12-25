@@ -98,4 +98,25 @@ Sus frases están en `data/dialogos/devium.dialogue`:
 - `decision`: perdonar o rematar;
 - `perdonado` y `rematado`: los finales.
 
-Los textos antiguos de `data/bosses/devium.tres` solo los usan los pilotos automáticos.
+Los pilotos automáticos pasan por el mismo cuadro que un jugador: avanzan las frases solos y eligen la opción con
+su `decide_key()`. Los textos antiguos de `data/bosses/devium.tres` ya no se usan.
+
+## El cuadro y los retratos
+
+- El cuadro está siempre abajo, en el pergamino, también en la decisión. Si tapa a alguien, la cámara se recoloca
+  al abrirse (un solo movimiento) y no se mueve mientras se habla; si los dos ya se ven encima, no se mueve.
+- A la izquierda va Halbert, mirando a la derecha; a la derecha, con quien habla (mirando a la izquierda). Quien
+  habla está iluminado y un poco adelantado; el otro, apagado. En las opciones, Halbert cuenta como quien habla.
+- El retrato sale del nombre de la línea y de la etiqueta `[#retrato=...]`:
+
+```
+Devium: Me dijeron que no te mirara a los ojos.          → devium_normal.png
+Devium: ... [#retrato=vencido]                           → devium_vencido.png
+```
+
+  Se busca `assets/ui/retratos/<quien>_<retrato>.png` (en minúsculas); si no existe, `<quien>_normal.png`. Sin
+  etiqueta, `normal`. Si solo habla uno, el otro hueco lo ocupa el que se pasa a `Dialogo.start(..., partner)`.
+- Los ojos de Halbert van en `halbert_ojos.png`, en blanco: el juego los tiñe del color de su alma.
+- Los originales editables están en `art/pixel/retratos/` (72x72, a píxel nativo). Se pueden retocar a mano:
+  `tools/artgen/pixel/retratos.py` solo los crea si faltan (con `--rehacer` los rehace) y siempre los copia a
+  `assets/ui/retratos/`. Hay retratos de `halbert_normal`, `devium_normal` (sereno) y `devium_vencido`.
