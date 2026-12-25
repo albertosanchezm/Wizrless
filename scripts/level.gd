@@ -70,9 +70,23 @@ static func build_map(d: Dictionary) -> Array:
 		put.call(c[0], c[1], c[2], c[3], ".")
 	for r in d["solidos"]:
 		put.call(r[0], r[1], r[2], r[3], "#")
+	# pilon de la fuente: solido con la antigua y F1-F3; las rococo (R1-R3) son solo decorado y el patio queda llano
+	if d.has("solido_fuente") and not fountain_ornamental():
+		var f: Array = d["solido_fuente"]
+		put.call(f[0], f[1], f[2], f[3], "#")
 	for r in d["repisas"]:
 		put.call(r[0], r[1], r[2], r[1] + 1, "=")
 	return g
+
+
+static func fountain_ornamental() -> bool:
+	return Ajustes.fuente_variante.begins_with("R")
+
+
+static func fountain_rim_px() -> float:
+	## alto (px de juego) del borde de la pila rococo sobre el suelo: ahi se sienta Devium en la intro
+	var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(KIT + "fuente_%s.json" % Ajustes.fuente_variante))
+	return float(meta["borde"]) if meta is Dictionary else 28.0
 
 
 static func feet(p: Array) -> Vector2:
@@ -156,6 +170,9 @@ func _build_decor() -> void:
 		elif piece == "fountain":
 			z = 0
 			foot.x = (266 + 4) * T
+			if fountain_ornamental():
+				_fountain_rococo(foot)
+				continue
 			if Ajustes.fuente_variante != "":
 				_fountain_new(foot)
 				continue
@@ -185,6 +202,27 @@ func _build_decor() -> void:
 			var l := Vfx.point_light(Color(0.55, 0.8, 1.0), 520.0, 0.45)
 			l.position = foot + Vector2(0, -160)
 			add_child(l)
+
+
+func _fountain_rococo(foot: Vector2) -> void:
+	## fuente rococo (tools/artgen/pixel/fuente_rococo.py): toda decorado, sin colision, detras de personajes y
+	## proyectiles (z -8) y ya apagada en el png; el agua se anima en bucle (tira de fotogramas). Sin la luz azul
+	## de la fuente helada (daba el tono rosado a la piedra)
+	var v := Ajustes.fuente_variante
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KIT + "fuente_%s.json" % v))
+	var s := Sprite2D.new()
+	s.texture = load(KIT + "fuente_%s.png" % v)
+	s.hframes = int(meta["frames"])
+	s.centered = false
+	var w := s.texture.get_width() / s.hframes
+	s.position = foot - Vector2(w * 0.5, s.texture.get_height())
+	s.z_index = -8
+	add_child(s)
+	var t := Timer.new()
+	t.wait_time = 1.0 / float(meta.get("fps", 6))
+	t.autostart = true
+	add_child(t)
+	t.timeout.connect(func(): s.frame = (s.frame + 1) % s.hframes)
 
 
 func _fountain_new(foot: Vector2) -> void:

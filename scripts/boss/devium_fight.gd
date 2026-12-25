@@ -97,6 +97,9 @@ func _ready() -> void:
 	x_min = arena.position.x + 8.5 * T        # tras los escalones de la entrada
 	x_max = arena.end.x - 0.9 * T
 	seat = level.feet(level.data["devium"])
+	if Level.fountain_ornamental():
+		# fuente rococo sin colision: sentado en el borde de la pila (posicion de guion); al levantarse baja al suelo
+		seat.y = floor_y - Level.fountain_rim_px() * 4.0
 	_talk = Node2D.new()
 	_talk.z_index = 50
 	add_child(_talk)
@@ -363,7 +366,13 @@ func _physics_process(delta: float) -> void:
 				_rise_len = 0.9
 				for c in _talk.get_children():
 					c.queue_free()
+			# del borde de la fuente al suelo, flotando, mientras se levanta (sin salto brusco)
+			var gy := ground_y(boss.position.x)
+			if boss.position.y < gy:
+				var k := clampf((_t - 0.15) / maxf(minf(_rise_len, 1.2) - 0.15, 0.1), 0.0, 1.0)
+				boss.position.y = lerpf(seat.y, gy, k * k * (3.0 - 2.0 * k))
 			if _t > _rise_len:
+				boss.position.y = gy
 				state = FIGHT
 				boss.invulnerable = false
 				boss.sprite.play("idle")
