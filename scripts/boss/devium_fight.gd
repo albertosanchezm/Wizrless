@@ -83,6 +83,7 @@ var _breath_t := 0.0
 var _brng := RandomNumberGenerator.new()   # el aliento no toca el azar del combate (pilotos)
 var _mist: CPUParticles2D
 var _ice_layer: Node2D
+var _ice_tiles: Array[Sprite2D] = []
 var _crack: Line2D
 var _crack_glow: Sprite2D
 var _shards: Texture2D
@@ -190,10 +191,33 @@ func grip_at(p: Vector2) -> float:
 	return 1.0
 
 
-# ---------------------------------------------------------------- rastro helado de la carga
-const TRAIL_CELL := 32.0
-var _trail := {}                   # celda -> s que le quedan
-var _trail_rects := {}             # celda -> ColorRect
+# ---------------------------------------------------------------- hielo del suelo (rastro y suelo helado)
+## hoja de tools/artgen/pixel/hielo_suelo.py: 0-3 tramos, 4-7 agrietados, 8/9 extremos izq/der, 10/11 agrietados
+const ICE_TEX := "res://assets/vfx/crystal/hielo_suelo.png"
+const TRAIL_CELL := 64.0           # una casilla
+var _trail := {}                   # casilla -> s que le quedan
+var _trail_spr := {}               # casilla -> Sprite2D
+
+
+func _ice_tile(c: int, parent: Node) -> Sprite2D:
+	## una casilla de hielo sobre el suelo, casilla c (x = c * 64); el suelo cae en la fila 5 del cuadro (20 u)
+	var s := Sprite2D.new()
+	s.texture = load(ICE_TEX)
+	s.hframes = 12
+	s.centered = false
+	s.position = Vector2(c * TRAIL_CELL, floor_y - 20.0)
+	s.set_meta("v", posmod(c * 7 + 3, 4))
+	s.frame = s.get_meta("v")
+	parent.add_child(s)
+	return s
+
+
+static func ice_frame(v: int, left_end: bool, right_end: bool, cracked: bool) -> int:
+	if left_end and not right_end:
+		return 10 if cracked else 8
+	if right_end and not left_end:
+		return 11 if cracked else 9
+	return v + (4 if cracked else 0)
 
 
 func _freeze_trail(from_x: float, to_x: float) -> void:
@@ -204,20 +228,11 @@ func _freeze_trail(from_x: float, to_x: float) -> void:
 		var fresh := not _trail.has(c)
 		_trail[c] = data.charge_trail_time
 		if fresh:
-			var r := ColorRect.new()
-			r.position = Vector2(c * TRAIL_CELL, floor_y - 10.0)
-			r.size = Vector2(TRAIL_CELL, 14.0)
-			r.color = Color(0.75, 0.93, 1.0, 0.0)
-			r.material = Vfx.additive()
-			r.z_index = 1
-			add_child(r)
-			_trail_rects[c] = r
-			r.create_tween().tween_property(r, "color:a", 0.85, 0.12)
-			if c % 2 == 0:
-				var sh := Vfx.glow_sprite(Color(ICE_COLOR, 0.5), 44.0)
-				sh.position = Vector2(TRAIL_CELL * 0.5, 6.0)
-				sh.scale = Vector2(1.2, 0.4)
-				r.add_child(sh)
+			var spr := _ice_tile(c, self)
+			spr.z_index = 1
+			spr.modulate.a = 0.0
+			spr.create_tween().tween_property(spr, "modulate:a", 1.0, 0.12)
+			_trail_spr[c] = spr
 			Vfx.shard_burst(main.fx_parent(), Vector2((c + 0.5) * TRAIL_CELL, floor_y), 0.0, _shards, 4, ICE_COLOR, 2,
 					Vector2(0, -1), 0.4)
 
@@ -225,24 +240,26 @@ func _freeze_trail(from_x: float, to_x: float) -> void:
 func _update_trail(delta: float) -> void:
 	for c in _trail.keys():
 		var left: float = _trail[c] - delta
-		var r: ColorRect = _trail_rects[c]
 		if left <= 0.0:
 			_trail.erase(c)
-			_trail_rects.erase(c)
-			r.queue_free()
-			continue
-		_trail[c] = left
-		if left < 1.0:      # se descongela: parpadea y se apaga en el ultimo segundo
-			r.color.a = (0.25 + 0.6 * absf(sin(left * 18.0))) * left
-		elif r.color.a > 0.84:
-			r.color.a = 0.85
+			_trail_spr[c].queue_free()
+			_trail_spr.erase(c)
+		else:
+			_trail[c] = left
+	for c in _trail.keys():
+		var spr: Sprite2D = _trail_spr[c]
+		var left: float = _trail[c]
+		# el ultimo segundo se agrieta y se va deshaciendo
+		spr.frame = ice_frame(spr.get_meta("v"), not _trail.has(c - 1), not _trail.has(c + 1), left < 1.0)
+		if left < 1.0:
+			spr.modulate.a = clampf(left * 1.6, 0.0, 1.0)
 
 
 func _clear_trail() -> void:
-	for r in _trail_rects.values():
+	for r in _trail_spr.values():
 		r.queue_free()
 	_trail.clear()
-	_trail_rects.clear()
+	_trail_spr.clear()
 
 
 func focus_x(hx: float) -> float:
@@ -803,7 +820,8 @@ func _update_ice(delta: float) -> void:
 	_ice_cd = maxf(_ice_cd - delta, 0.0)
 	if _ice_warn > 0.0:
 		_ice_warn -= delta
-		_ice_layer.modulate.a = 0.2 + 0.35 * absf(sin(_t * 14.0))
+		_ice_layer.modulate.a = 0.25 + 0.4 * absf(sin(_t * 14.0))
+		_ice_crack(false)
 		if _ice_warn <= 0.0:
 			ice_t = data.ice_time
 			_ice_cd = data.ice_cooldown
@@ -812,32 +830,38 @@ func _update_ice(delta: float) -> void:
 			main.shake(3.0)
 	elif ice_t > 0.0:
 		ice_t -= delta
-		_ice_layer.modulate.a = 0.85 if ice_t > 0.8 else ice_t / 0.8 * 0.85
+		# el ultimo segundo se agrieta y se va deshaciendo
+		_ice_crack(ice_t < 1.0)
+		_ice_layer.modulate.a = 1.0 if ice_t > 1.0 else clampf(ice_t * 1.6, 0.0, 1.0)
 		if ice_t <= 0.0:
 			_ice_layer.modulate.a = 0.0
 	else:
 		_ice_layer.modulate.a = 0.0
 
 
-func _build_ice() -> void:
-	## capa de escarcha sobre el suelo del patio, sin la fuente: se ve (y resbala) solo donde hay suelo
-	var x := x_min - 1.5 * T
-	while x < x_max + T:
-		var seg_x := x
-		while x < x_max + T and not _on_fountain_static(x):
-			x += T * 0.5
-		if x - seg_x > 4.0:
-			var r := ColorRect.new()
-			r.position = Vector2(seg_x, floor_y - 10.0)
-			r.size = Vector2(x - seg_x, 14.0)
-			r.color = Color(0.75, 0.93, 1.0, 0.85)
-			r.material = Vfx.additive()
-			_ice_layer.add_child(r)
-			var sheen := Vfx.glow_sprite(Color(ICE_COLOR, 0.5), 60.0)
-			sheen.position = Vector2((seg_x + x) * 0.5, floor_y - 4.0)
-			sheen.scale = Vector2((x - seg_x) / 60.0, 0.5)
-			_ice_layer.add_child(sheen)
-		x += T * 0.5
+func _build_ice(lo := -INF, hi := INF) -> void:
+	## capa de hielo sobre el suelo del patio (entre lo y hi), casilla a casilla con la textura del rastro; sin la
+	## fuente (si es solida): se ve (y resbala) solo donde hay suelo
+	for n in _ice_layer.get_children():
+		n.queue_free()
+	_ice_tiles.clear()
+	var a := int(floor(maxf(x_min - 1.5 * T, lo) / TRAIL_CELL))
+	var b := int(floor(minf(x_max + T, hi) / TRAIL_CELL))
+	var cells := []
+	for c in range(a, b + 1):
+		if not _on_fountain_static((c + 0.5) * TRAIL_CELL):
+			cells.append(c)
+	for c in cells:
+		var spr := _ice_tile(c, _ice_layer)
+		spr.set_meta("l", not cells.has(c - 1))
+		spr.set_meta("r", not cells.has(c + 1))
+		spr.frame = ice_frame(spr.get_meta("v"), spr.get_meta("l"), spr.get_meta("r"), false)
+		_ice_tiles.append(spr)
+
+
+func _ice_crack(on: bool) -> void:
+	for spr in _ice_tiles:
+		spr.frame = ice_frame(spr.get_meta("v"), spr.get_meta("l"), spr.get_meta("r"), on)
 
 
 func _on_fountain_static(x: float) -> bool:
