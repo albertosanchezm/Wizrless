@@ -518,18 +518,20 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 					break
 			if dodge == 0.0 and f._act_t > f.data.lance_telegraph - 0.12:
 				jump = true
-	# estalagmitas: ver la grieta bajo los pies y apartarse (o saltar si ya no da tiempo)
-	for st in f.stalags:
-		if not is_instance_valid(st) or st._up:
-			continue
-		var wl: float = st.warn_left()
-		var sdx: float = h.position.x - st.position.x
-		if wl > 0.0 and wl < 0.7 - float(sk["react"]) and absf(sdx) < st.half + 44.0 \
-				and _roll(st.get_instance_id(), float(sk["dodge"])):
-			if wl < 0.2:
+	# estalagmitas: ver la grieta bajo los pies y salir del grupo por el lado mas corto (o saltar si no da tiempo)
+	var pend := f.stalags.filter(func(o): return is_instance_valid(o) and not o._up and o.warn_left() > 0.0)
+	if not pend.is_empty():
+		var lo: float = pend.map(func(o): return o.position.x).min() - 60.0
+		var hi: float = pend.map(func(o): return o.position.x).max() + 60.0
+		var wl: float = pend[0].warn_left()
+		var inside := h.position.x > lo and h.position.x < hi
+		if inside and wl < f.data.stalag_warn - float(sk["react"]) and _roll(pend[0].get_instance_id(), float(sk["dodge"])):
+			var go := -1.0 if h.position.x - lo < hi - h.position.x else 1.0
+			if (go < 0.0 and lo < f.x_min) or (go > 0.0 and hi > f.x_max):
+				go = -go
+			if wl < 0.22:
 				jump = true
-			elif dodge == 0.0:
-				dodge = signf(sdx) if absf(sdx) > 4.0 else -signf(b.position.x - h.position.x)
+			dodge = go
 	# carga: saltar cuando se acerca
 	if f._act == "charge" and f._act_t >= f.data.charge_telegraph and f._stun <= 0.0:
 		var ahead: float = (h.position.x - b.position.x) * f._charge_dir

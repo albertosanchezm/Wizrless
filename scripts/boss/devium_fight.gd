@@ -2,9 +2,9 @@ class_name DeviumFight
 extends Node2D
 ## Combate con Devium en el Patio de la Fuente (MVP 1 pasado a lateral). Todo es magia de Sal, nada cuerpo a cuerpo.
 ## Antes: sentado en la fuente, unas frases (se saltan con Intro y no se repiten al reintentar) y se levanta.
-## Fase 1, Duda (100-60 %): lanzas en abanico, deslizamiento lateral, muros de cristal y estalagmitas.
-## Fase 2, Conviccion (60-0 %): suelo helado, estalagmitas a los dos lados y carga (aturdido al chocar con la pared).
-## Las estatuas de cristal (novicios de hielo que disparaban despacio) siguen en el codigo pero fuera de los pesos.
+## Fase 1, Duda (100-60 %): lanzas en abanico, deslizamiento lateral y estalagmitas bajo Halbert.
+## Fase 2, Conviccion (60-0 %): suelo helado, estalagmitas y carga (aturdido al chocar con la pared; deja un
+## rastro helado detras). Los muros de cristal y las estatuas de cristal siguen en el codigo, fuera de los pesos.
 ## Reglas: un ataque cada vez, cada uno con su aviso; las estatuas no disparan durante las lanzas ni la carga;
 ## nunca el mismo ataque mas de max_repeat veces seguidas. Al final cae de rodillas y Halbert decide manteniendo
 ## pulsado: Perdonar (Q) o Rematar (E); se abre la grieta y al cruzarla acaba el nivel.
@@ -180,10 +180,69 @@ func active() -> bool:
 
 
 func grip_at(p: Vector2) -> float:
-	## agarre del suelo para Halbert: el hielo solo cubre el suelo del patio (la fuente y las repisas, a salvo)
-	if ice_t > 0.0 and absf(p.y - floor_y) < 6.0 and p.x > x_min - 2.0 * T:
-		return data.ice_grip
+	## agarre del suelo para Halbert: el hielo solo cubre el suelo del patio (las repisas, a salvo); el rastro de la
+	## carga, solo sus tramos
+	if absf(p.y - floor_y) < 6.0:
+		if ice_t > 0.0 and p.x > x_min - 2.0 * T:
+			return data.ice_grip
+		if _trail.get(int(floor(p.x / TRAIL_CELL)), 0.0) > 0.0:
+			return data.ice_grip
 	return 1.0
+
+
+# ---------------------------------------------------------------- rastro helado de la carga
+const TRAIL_CELL := 32.0
+var _trail := {}                   # celda -> s que le quedan
+var _trail_rects := {}             # celda -> ColorRect
+
+
+func _freeze_trail(from_x: float, to_x: float) -> void:
+	## el suelo que recorre la carga queda helado por detras, apareciendo a su paso; un tramo ya helado se renueva
+	var a := int(floor(minf(from_x, to_x) / TRAIL_CELL))
+	var b := int(floor(maxf(from_x, to_x) / TRAIL_CELL))
+	for c in range(a, b + 1):
+		var fresh := not _trail.has(c)
+		_trail[c] = data.charge_trail_time
+		if fresh:
+			var r := ColorRect.new()
+			r.position = Vector2(c * TRAIL_CELL, floor_y - 10.0)
+			r.size = Vector2(TRAIL_CELL, 14.0)
+			r.color = Color(0.75, 0.93, 1.0, 0.0)
+			r.material = Vfx.additive()
+			r.z_index = 1
+			add_child(r)
+			_trail_rects[c] = r
+			r.create_tween().tween_property(r, "color:a", 0.85, 0.12)
+			if c % 2 == 0:
+				var sh := Vfx.glow_sprite(Color(ICE_COLOR, 0.5), 44.0)
+				sh.position = Vector2(TRAIL_CELL * 0.5, 6.0)
+				sh.scale = Vector2(1.2, 0.4)
+				r.add_child(sh)
+			Vfx.shard_burst(main.fx_parent(), Vector2((c + 0.5) * TRAIL_CELL, floor_y), 0.0, _shards, 4, ICE_COLOR, 2,
+					Vector2(0, -1), 0.4)
+
+
+func _update_trail(delta: float) -> void:
+	for c in _trail.keys():
+		var left: float = _trail[c] - delta
+		var r: ColorRect = _trail_rects[c]
+		if left <= 0.0:
+			_trail.erase(c)
+			_trail_rects.erase(c)
+			r.queue_free()
+			continue
+		_trail[c] = left
+		if left < 1.0:      # se descongela: parpadea y se apaga en el ultimo segundo
+			r.color.a = (0.25 + 0.6 * absf(sin(left * 18.0))) * left
+		elif r.color.a > 0.84:
+			r.color.a = 0.85
+
+
+func _clear_trail() -> void:
+	for r in _trail_rects.values():
+		r.queue_free()
+	_trail.clear()
+	_trail_rects.clear()
 
 
 func focus_x(hx: float) -> float:
@@ -309,6 +368,7 @@ func _clear_field() -> void:
 	_clear_tele()
 	ice_t = 0.0
 	_ice_warn = 0.0
+	_clear_trail()
 	threat_lock = false
 	if boss:
 		boss.shell.visible = false
@@ -355,6 +415,7 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_update_breath(delta)
 	_update_ice(delta)
+	_update_trail(delta)
 	_update_crack(delta)
 	if state == DECIDED:
 		# tras la decision (rematado, Devium ya no existe): cruzar la grieta acaba el nivel
@@ -534,18 +595,15 @@ func _start(kind: String) -> void:
 			# clava el baculo (el golpe al suelo de "summon") y la hilera brota desde el hacia Halbert
 			_face_halbert()
 			boss.sprite.play("summon")
-			_stalag_end = 0.0
-			var i := 0
+			_stalag_end = data.stalag_warn
 			for x in _stalag_spots():
 				var st := Stalagmite.new()
 				st.fight = self
-				st.delay = 0.25 + data.stalag_step * float(i % 99)
+				st.delay = 0.0           # todas a la vez, stalag_warn s despues de marcarse
 				st.form = 1 + randi() % 4
 				st.position = Vector2(x, ground_y(x))
 				main.world.add_child(st)
 				stalags.append(st)
-				_stalag_end = maxf(_stalag_end, st.delay + data.stalag_warn)
-				i += 1
 		"statues":
 			boss.sprite.play("summon")
 			for x in _statue_spots():
@@ -791,26 +849,21 @@ var _stalag_end := 0.0
 
 
 func _stalag_spots() -> Array:
+	## grupo centrado donde esta Halbert ahora (fijo: no le persigue). Lo que cae fuera del patio, bajo un muro o
+	## encima de una estalagmita que sigue en pie, no sale
 	var hx: float = main.halbert.position.x
-	var dir := signf(hx - boss.position.x)
-	if dir == 0.0:
-		dir = boss.facing
-	var sides := [dir]
-	var n := data.stalag_count_phase1
-	if phase == 2:
-		n = data.stalag_count_phase2
-		if data.stalag_both_sides_phase2:
-			sides = [dir, -dir]
+	var n := data.stalag_count_phase1 if phase == 1 else data.stalag_count_phase2
+	var sp := data.stalag_spacing * T
 	var out := []
 	for i in n:
-		for sd in sides:
-			if out.size() >= data.stalag_max:
-				break
-			var x: float = boss.position.x + sd * (data.stalag_first + data.stalag_spacing * i) * T
-			if x < x_min + 0.4 * T or x > x_max - 0.4 * T:
-				continue
-			if walls.any(func(w): return is_instance_valid(w) and absf(w.position.x - x) < 1.2 * T):
-				continue
+		var x: float = hx + (float(i) - (n - 1) * 0.5) * sp
+		if x < x_min + 0.3 * T or x > x_max - 0.3 * T:
+			continue
+		if walls.any(func(w): return is_instance_valid(w) and absf(w.position.x - x) < 1.2 * T):
+			continue
+		if stalags.any(func(o): return is_instance_valid(o) and absf(o.position.x - x) < sp * 0.8):
+			continue
+		if out.size() < data.stalag_max:
 			out.append(x)
 	return out
 
@@ -885,6 +938,7 @@ func _do_charge(delta: float) -> void:
 			else:
 				pillar = b
 	x = clampf(x, x_min, x_max)
+	_freeze_trail(boss.position.x, x)
 	boss.position = Vector2(x, ground_y(x))
 	# golpe: Halbert por debajo de lo alto del bloque de cristal
 	var h: Node2D = main.halbert
@@ -1255,6 +1309,7 @@ class Stalagmite:
 	var sprite: Sprite2D
 	var _mark: Sprite2D
 	var _glow: Sprite2D
+	var _shade: Sprite2D
 	var _col: CollisionShape2D
 	var _t := 0.0
 	var _up := false
@@ -1290,6 +1345,14 @@ class Stalagmite:
 		_mark.z_index = 3
 		_mark.modulate.a = 0.0
 		add_child(_mark)
+		# sombra oscura bajo la grieta: se lee tambien sobre el suelo helado (blanco)
+		_shade = Sprite2D.new()
+		_shade.texture = Vfx.radial()
+		_shade.modulate = Color(0.04, 0.08, 0.2, 0.0)
+		_shade.position = Vector2(0, -8)
+		_shade.scale = Vector2(88.0, 22.0) / Vfx.radial().get_size()
+		_shade.z_index = 2
+		add_child(_shade)
 		_glow = Vfx.glow_sprite(Color(DeviumFight.ICE_COLOR, 0.0), 120.0)
 		_glow.position = Vector2(0, -10)
 		_glow.scale = Vector2(1.4, 0.55)
@@ -1329,6 +1392,8 @@ class Stalagmite:
 				return
 			var k := clampf(1.0 - w / fight.data.stalag_warn, 0.0, 1.0)
 			_mark.modulate.a = 0.35 + 0.65 * k
+			_shade.modulate.a = 0.35 + 0.45 * k
+			_mark.scale = Vector2(1.25, 1.25) * (1.0 + 0.35 * k)
 			_glow.modulate.a = (0.4 + 0.6 * k) * (0.7 + 0.3 * absf(sin(_t * (10.0 + 18.0 * k))))
 			if int(_t * 20.0) % 3 == 0 and randf() < 0.5:   # escarcha que salta de la grieta
 				var f := Vfx.glow_sprite(Color(0.85, 0.97, 1.0, 0.7), 14.0)
@@ -1360,6 +1425,7 @@ class Stalagmite:
 		sprite.visible = true
 		sprite.scale = Vector2(1.15, 0.1)
 		_mark.visible = false
+		_shade.visible = false
 		_glow.modulate.a = 0.0
 		fight.main.barriers.append(self)
 		fight._stat("estalagmitas", "usos")

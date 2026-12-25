@@ -16,7 +16,7 @@ extends EnemyData
 @export var gap_phase2 := Vector2(0.8, 1.2)
 ## pesos de cada ataque por fase (lances, slide, walls, ice, stalag, charge; "statues" sigue disponible pero sin
 ## usar: las estatuas de cristal se cambiaron por las estalagmitas)
-@export var weights_phase1 := {"lances": 3.0, "slide": 2.0, "walls": 1.5, "stalag": 1.4}
+@export var weights_phase1 := {"lances": 3.4, "slide": 2.2, "stalag": 2.2}
 @export var weights_phase2 := {"lances": 1.5, "slide": 1.0, "ice": 1.2, "stalag": 1.4, "charge": 2.0}
 ## veces seguidas que puede repetir el mismo ataque
 @export var max_repeat := 2
@@ -51,19 +51,17 @@ extends EnemyData
 @export var statue_bolt_speed := 3.0
 @export var statue_damage := 7.0
 @export_group("Estalagmitas")
-## Devium clava el baculo: hilera de estalagmitas que brota hacia Halbert (en la fase 2, hacia los dos lados).
-## Cada una avisa con una grieta y escarcha en el suelo, brota de golpe (dana solo al salir), queda en pie como
-## obstaculo bajo (para dardos de los dos, se salta) y se deshace.
-@export var stalag_count_phase1 := 4
-## por lado en la fase 2
-@export var stalag_count_phase2 := 4
-@export var stalag_both_sides_phase2 := true
-## distancia de la primera a Devium y entre una y otra (tiles): entre dos siempre cabe Halbert
-@export var stalag_first := 1.8
-@export var stalag_spacing := 2.0
-## aviso de cada una (grieta) y retraso entre una y la siguiente de la hilera
-@export var stalag_warn := 0.7
-@export var stalag_step := 0.2
+## Devium clava el baculo y el suelo se agrieta bajo Halbert: el grupo se marca centrado donde esta en ese momento
+## (fijo, no le persigue) y brota entero a la vez stalag_warn s despues. Dana solo al salir; en pie son obstaculo
+## bajo (paran dardos de los dos, se saltan) y se deshacen solas.
+@export var stalag_count_phase1 := 3
+@export var stalag_count_phase2 := 5
+## separacion entre estalagmitas (tiles): pegadas, sin hueco seguro entre ellas. Medido con la velocidad real de
+## Halbert: sobre hielo (agarre 0,12) recorre ~250 px en 1 s desde parado, y salir del grupo de 5 desde el centro
+## pide 2 x 72 + 43 = 187 px; en suelo normal, ~440 px
+@export var stalag_spacing := 1.125
+## aviso (grieta) hasta que brotan
+@export var stalag_warn := 1.0
 @export var stalag_damage := 9.0
 ## vida: se rompen con uno o dos impactos de Halbert
 @export var stalag_hp := 15.0
@@ -71,6 +69,13 @@ extends EnemyData
 @export var stalag_life := 3.2
 ## como mucho a la vez en el patio
 @export var stalag_max := 10
+## (sin usar desde que se marcan bajo Halbert: hilera desde Devium)
+@export var stalag_both_sides_phase2 := true
+@export var stalag_first := 1.8
+@export var stalag_step := 0.2
+@export_group("Rastro helado de la carga")
+## el suelo que recorre la carga queda helado por detras de Devium (resbala como el suelo helado, sin dano)
+@export var charge_trail_time := 10.0
 @export_group("Carga")
 @export var charge_telegraph := 0.9
 @export var charge_speed := 15.0

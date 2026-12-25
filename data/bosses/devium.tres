@@ -21,10 +21,9 @@ status_caps = {
 }
 gap_phase1 = Vector2(1.7, 2.4)
 weights_phase1 = {
-"lances": 3.0,
-"slide": 2.0,
-"stalag": 1.4,
-"walls": 1.5
+"lances": 3.4,
+"slide": 2.2,
+"stalag": 2.2
 }
 weights_phase2 = {
 "charge": 2.0,
@@ -41,6 +40,7 @@ charge_speed = 11.0
 charge_height = 0.7
 charge_telegraph = 1.1
 lance_count_phase2 = 4
+charge_trail_time = 10.0
 lance_spread_deg = 24.0
 lance_speed = 5.5
 lance_damage = 7.0
