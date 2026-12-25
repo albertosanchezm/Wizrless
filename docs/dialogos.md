@@ -105,8 +105,14 @@ su `decide_key()`. Los textos antiguos de `data/bosses/devium.tres` ya no se usa
 
 - El cuadro está siempre abajo, en el pergamino, también en la decisión. Si tapa a alguien, la cámara se recoloca
   al abrirse (un solo movimiento) y no se mueve mientras se habla; si los dos ya se ven encima, no se mueve.
-- A la izquierda va Halbert, mirando a la derecha; a la derecha, con quien habla (mirando a la izquierda). Quien
-  habla está iluminado y un poco adelantado; el otro, apagado. En las opciones, Halbert cuenta como quien habla.
+- **Solo se ve el retrato de quien habla.** Regla para todos los personajes, también los que vengan:
+  - Halbert siempre a la izquierda, mirando a la derecha.
+  - Su interlocutor (Devium aquí, cualquier otro después) siempre a la derecha, mirando a la izquierda.
+  - El que calla no aparece, ni apagado. Una línea sin nombre (narración) no lleva retrato.
+  - En las opciones (la decisión), habla Halbert: su retrato a la izquierda. La línea previa de Devium ("...")
+    lleva el de Devium.
+  - Al cambiar de hablante, el que sale se funde en 0,1 s y el que entra aparece en 0,14 s.
+  - El cuadro no se mueve ni cambia de tamaño: el texto ocupa el hueco del lado sin retrato.
 - El retrato sale del nombre de la línea y de la etiqueta `[#retrato=...]`:
 
 ```
@@ -117,6 +123,10 @@ Devium: ... [#retrato=vencido]                           → devium_vencido.png
   Se busca `assets/ui/retratos/<quien>_<retrato>.png` (en minúsculas); si no existe, `<quien>_normal.png`. Sin
   etiqueta, `normal`. Si solo habla uno, el otro hueco lo ocupa el que se pasa a `Dialogo.start(..., partner)`.
 - Los ojos de Halbert van en `halbert_ojos.png`, en blanco: el juego los tiñe del color de su alma.
+- Con `Ajustes.retratos_hd` (el valor actual) se usan los retratos pintados de `assets/ui/retratos_hd/`, mismos
+  nombres. Los genera `tools/artgen/retratos_hd.py game` desde los elegidos de `art/retratos_hd/` (Halbert
+  `elegidos/halbert_tmp_00015.png`, Devium `elegidos/devium_tmp_00019.png`); `devium_vencido` se deriva del
+  normal (más oscuro, ojos apagados, algo hundido).
 - Los originales editables están en `art/pixel/retratos/` (72x72, a píxel nativo). Se pueden retocar a mano:
   `tools/artgen/pixel/retratos.py` solo los crea si faltan (con `--rehacer` los rehace) y siempre los copia a
   `assets/ui/retratos/`. Hay retratos de `halbert_normal`, `devium_normal` (sereno) y `devium_vencido`.

@@ -25,7 +25,7 @@ const FONT_PATH := "res://assets/ui/fuente_pixel.fnt"
 const PORTRAITS := "res://assets/ui/retratos/"
 const PORTRAITS_HD := "res://assets/ui/retratos_hd/"
 const HD_SCALE := 3.0          # pixeles de pantalla (base 1920x1080) por pixel de juego
-const HD_SIZE := Vector2(240, 330)   # hueco de cada retrato HD, en la base de 1920x1080: asoma sobre el cuadro
+const HD_SIZE := Vector2(270, 330)   # hueco de cada retrato HD, en la base de 1920x1080: asoma sobre el cuadro
 const FONT_SIZE := 11          # la celda de la letra pixel: escala 1
 const GAME := Vector2(640, 360)
 const BOX_W := 600.0           # cuadro, en pixeles de juego
@@ -59,6 +59,8 @@ var _halbert_expr := "normal"
 var _pilot_t := 0.0
 var _frame: Control
 var _box: PanelContainer
+var _sb: StyleBoxFlat
+var _shown_side := ""          # retrato a la vista: "izq" (Halbert), "der" (el otro) o "" (ninguno)
 var _name: Label
 var _text: Label
 var _opts: VBoxContainer
@@ -92,6 +94,7 @@ func _ready() -> void:
 	sb.content_margin_top = 7
 	sb.content_margin_bottom = 4
 	_box.add_theme_stylebox_override("panel", sb)
+	_sb = sb
 	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_frame.add_child(_box)
 	var v := VBoxContainer.new()
@@ -285,25 +288,31 @@ func _show(line: DialogueLine) -> void:
 
 
 func _set_portraits(speaker: String) -> void:
-	## quien habla, a plena luz y 2 px hacia el centro; el otro, atenuado. Las opciones son de Halbert.
+	## solo se ve el retrato de quien habla: Halbert siempre a la izquierda, su interlocutor siempre a la derecha;
+	## el otro no aparece. Las opciones son de Halbert (izquierda). Sin hablante (narracion): ninguno.
+	## El cuadro no cambia de sitio ni de tamano: el texto ocupa el hueco del retrato que no esta.
 	var halbert_talks := speaker == "Halbert" or not _line.responses.is_empty()
+	var partner_talks := not halbert_talks and speaker != "" and speaker == _partner
+	var side := "izq" if halbert_talks else ("der" if partner_talks else "")
+	var hd := Ajustes.retratos_hd and main != null
+	var pw := HD_SIZE.x / HD_SCALE if hd else PORTRAIT       # ancho que ocupa el retrato, en pixeles de juego
+	_sb.content_margin_left = (pw + 12.0) if side == "izq" else 12.0
+	_sb.content_margin_right = (pw + 12.0) if side == "der" else 12.0
+	_text.custom_minimum_size.x = BOX_W - _sb.content_margin_left - _sb.content_margin_right
 	_left.texture = portrait_tex("halbert", _halbert_expr)
 	_left_eyes.texture = portrait_tex("halbert", "ojos")
 	_right.texture = portrait_tex(_partner, _partner_expr) if _partner != "" else null
-	var lit := {_left: halbert_talks, _right: speaker != "" and speaker == _partner and not halbert_talks}
-	for t in [_left, _right]:
-		var on: bool = lit[t]
-		t.modulate = Color.WHITE if on else DIM
-		var base: Vector2 = t.get_meta("base")
-		t.position = base + Vector2((2.0 if t == _left else -2.0) if on else 0.0, 0)
-	_left_eyes.position = _left.position
-	_left_eyes.modulate = Color.WHITE if halbert_talks else DIM
-	var hd := Ajustes.retratos_hd and main != null
 	for w in _wells:
-		w.visible = not hd
+		var left_well: bool = w.position.x < BOX_W * 0.5
+		w.visible = not hd and ((side == "izq") if left_well else (side == "der"))
+	_left.visible = not hd and side == "izq"
+	_left_eyes.visible = _left.visible
+	_right.visible = not hd and side == "der"
 	for t in [_left, _left_eyes, _right]:
-		t.visible = not hd
+		t.modulate = Color.WHITE
+		t.position = t.get_meta("base")
 	if not hd:
+		_shown_side = side
 		return
 	if _hd_layer == null:
 		_hd_build()
@@ -311,17 +320,32 @@ func _set_portraits(speaker: String) -> void:
 	_hd[0].texture = portrait_tex_hd("halbert", _halbert_expr)
 	_hd[1].texture = portrait_tex_hd("halbert", "ojos")
 	_hd[2].texture = portrait_tex_hd(_partner, _partner_expr) if _partner != "" else null
-	var right_on: bool = lit[_right]
+	# cambio de hablante: fundido corto (el que sale se va y el que entra aparece)
+	var want := {0: side == "izq", 1: side == "izq", 2: side == "der"}
 	for i in 3:
-		var on: bool = halbert_talks if i < 2 else right_on
-		_hd[i].modulate = Color.WHITE if on else DIM
-		_hd[i].position = Vector2(((8.0 if i < 2 else -8.0) if on else 0.0), 0.0)
+		var clip: Control = _hd[i].get_parent()
+		var on: bool = want[i]
+		if on:
+			if not clip.visible or _shown_side != side:
+				clip.visible = true
+				clip.modulate.a = 0.0
+			clip.create_tween().tween_property(clip, "modulate:a", 1.0, 0.14)
+		elif clip.visible:
+			var tw := clip.create_tween()
+			tw.tween_property(clip, "modulate:a", 0.0, 0.1)
+			tw.tween_callback(func(): clip.visible = false)
+		_hd[i].modulate = Color.WHITE
+		_hd[i].position = Vector2.ZERO
+	_shown_side = side
 
 
 func _close() -> void:
 	_frame.visible = false
+	_shown_side = ""
 	if _hd_layer:
 		_hd_layer.visible = false
+		for t in _hd:
+			t.get_parent().visible = false
 	main.dialogue_active = false
 	if estado:
 		estado.marcar(_cue)
