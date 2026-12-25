@@ -476,23 +476,25 @@ func _start(kind: String) -> void:
 			var tip := _tip()
 			var aim: Vector2 = (main.halbert.position + Side.height(1.0) - tip).normalized()
 			_dirs.clear()
-			var n := data.lance_count
+			var n := data.lance_count if phase == 1 else data.lance_count_phase2
 			for i in n:
 				var a := deg_to_rad(data.lance_spread_deg) * (i - (n - 1) * 0.5)
-				var d := aim.rotated(a)
-				_dirs.append(d)
-				var l := Line2D.new()
-				l.points = PackedVector2Array([tip, tip + d * 1500.0])
-				l.width = 5.0
-				l.default_color = Color(ICE_COLOR, 0.0)
-				l.material = Vfx.additive()
-				l.z_index = 3
-				add_child(l)
-				_tele.append(l)
-			var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.9), 90.0)
+				_dirs.append(aim.rotated(a))
+			# sin lineas de trayectoria: el aviso es el gesto de lanzar y el brillo del baculo, que crece y late
+			# hasta el disparo, con una punta de hielo formandose en cada direccion
+			var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.9), 120.0)
 			g.position = tip
+			g.set_meta("crece", g.scale)
+			g.scale *= 0.35
 			add_child(g)
 			_tele.append(g)
+			for d in _dirs:
+				var shard := Vfx.glow_sprite(Color(0.85, 0.97, 1.0, 0.0), 44.0)
+				shard.position = tip + d * 96.0
+				shard.set_meta("crece", shard.scale)
+				shard.scale *= 0.35
+				add_child(shard)
+				_tele.append(shard)
 		"slide":
 			_slide_to = _slide_target()
 			boss.sprite.play("float")
@@ -561,9 +563,12 @@ func _pulse_tele(k: float) -> void:
 	for n in _tele:
 		if n is Line2D:
 			n.default_color.a = 0.25 + 0.55 * k * (0.6 + 0.4 * sin(_act_t * 30.0))
+		elif n is Node2D and n.has_meta("crece"):
+			n.scale = n.get_meta("crece") * (0.35 + 0.95 * k)
+			n.modulate.a = (0.35 + 0.65 * k) * (0.75 + 0.25 * sin(_act_t * 30.0))
 
 
-# lanzas en abanico: 3 lineas de aviso (0,7 s) y luego las lanzas por esas lineas
+# lanzas en abanico: aviso de 0,7 s (gesto y brillo del baculo, sin lineas) y luego las lanzas
 func _do_lances() -> void:
 	if _act_t < data.lance_telegraph:
 		_pulse_tele(_act_t / data.lance_telegraph)

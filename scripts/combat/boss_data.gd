@@ -20,7 +20,9 @@ extends EnemyData
 ## veces seguidas que puede repetir el mismo ataque
 @export var max_repeat := 2
 @export_group("Lanzas en abanico")
+## lanzas por lanzamiento en la primera fase y en la segunda
 @export var lance_count := 3
+@export var lance_count_phase2 := 3
 @export var lance_spread_deg := 14.0
 @export var lance_telegraph := 0.7
 @export var lance_damage := 10.0
