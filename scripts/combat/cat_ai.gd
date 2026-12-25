@@ -22,6 +22,8 @@ func _process(delta: float) -> void:
 		e.sprite.position.y = 0.0
 		set_process(false)
 		return
+	if e.arena.dialogue_active:   # dialogo abierto: nadie ataca
+		return
 	if e.status.is_rooted() or (e.sprite.animation == "hit" and e.sprite.is_playing()):
 		e.sprite.position.y = 0.0
 		if state in ["crouch", "pounce", "claw"]:

@@ -79,7 +79,9 @@ var cam_override := Vector2.INF   # vista general del nivel (piloto): camara fij
 var bolts := {"lanzados": 0, "aciertos": 0}
 var frame := 0
 var input_locked := false        # sin ataques (decision del jefe)
-var frozen := false              # sin moverse (cierre del nivel)
+var frozen := false              # sin moverse (cierre del nivel, dialogos)
+var dialogue_active := false     # hay un dialogo abierto: los enemigos no atacan
+var dialogo: Dialogo             # cuadro de dialogo (scenes/ui/dialogo.tscn)
 var abilities := {}              # habilidades conseguidas (p. ej. "paso", aun sin implementar)
 var _look := 0.0
 var _shake := 0.0
@@ -137,6 +139,10 @@ func _ready() -> void:
 	world.add_child(cam)
 	cam.position = halbert.position + Vector2(0, -150)
 	_add_mood()
+	dialogo = preload("res://scenes/ui/dialogo.tscn").instantiate()
+	dialogo.main = self
+	dialogo.estado = DialogoEstado.new(self)
+	add_child(dialogo)
 	hud = preload("res://scripts/hud.gd").new()
 	hud.main = self
 	add_child(hud)

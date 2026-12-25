@@ -390,6 +390,7 @@ func _process(delta: float) -> void:
 	var h: Node2D = main.halbert
 	if main.player_dead:
 		return
+	_check_dialogos(h.position)
 	var n := room_at(h.position)
 	if n != _room_name:
 		_room_name = n
@@ -438,6 +439,34 @@ func _process(delta: float) -> void:
 			main.hud.show_banner("Devium", Color(0.95, 0.35, 0.3))
 		arena_entered.emit()
 		start_boss_fight()
+
+
+## dialogos colocados desde los datos del nivel (docs/dialogos.md):
+##   "dialogos": [{"archivo": "devium", "titulo": "intro", "zona": [x, y, ancho, alto], "una_vez": true}]
+## zona en casillas, como "salas"; se abre al entrar Halbert. archivo = data/dialogos/<archivo>.dialogue
+var _dialogos_hechos := {}
+var _dentro := {}
+
+
+func _check_dialogos(hp: Vector2) -> void:
+	if main.dialogo == null or main.dialogo.is_open():
+		return
+	for i in data.get("dialogos", []).size():
+		var d: Dictionary = data["dialogos"][i]
+		if _dialogos_hechos.has(i):
+			continue
+		var z: Array = d["zona"]
+		if not Rect2(Vector2(z[0], z[1]) * T, Vector2(z[2], z[3]) * T).has_point(hp):
+			_dentro.erase(i)
+			continue
+		if _dentro.has(i):
+			continue   # solo al entrar: se repite al salir y volver a entrar
+		_dentro[i] = true
+		if d.get("una_vez", true):
+			_dialogos_hechos[i] = true
+		var res: DialogueResource = load("res://data/dialogos/%s.dialogue" % d["archivo"])
+		main.dialogo.start(res, d.get("titulo", ""))
+		return
 
 
 func _spawn_wave(i: int) -> void:

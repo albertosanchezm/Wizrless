@@ -108,6 +108,10 @@ func _process(delta: float) -> void:
 		_clear_tele()
 		set_process(false)
 		return
+	if e.arena.dialogue_active:   # dialogo abierto: nadie ataca
+		_clear_tele()
+		_play("idle")
+		return
 	if e.status.is_rooted() or (e.sprite.animation == "hit" and e.sprite.is_playing()):
 		_clear_tele()
 		if state == "tele":

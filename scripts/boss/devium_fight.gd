@@ -34,6 +34,11 @@ var boss: DeviumBoss
 var state := WAIT
 var phase := 1
 var intro_seen := false
+## frases y decision de Devium (Dialogue Manager); los pilotos siguen con los textos de BossData
+var DIALOGO: DialogueResource:   # load (no preload): el importador .dialogue es del addon
+	get:
+		return load("res://data/dialogos/devium.dialogue")
+var _asked := false
 var choice := ""
 var crack_open := false
 var seat := Vector2.ZERO          # pies de Devium sentado en la fuente
@@ -215,6 +220,11 @@ func on_arena_entered() -> void:
 	_line = -1
 	_next_line = 0.0
 	boss.sprite.play("sit_talk")
+	if main.pilot == null:
+		# la intro va en el cuadro de dialogo; al cerrarlo Devium se levanta (la intro no se repite al reintentar)
+		main.dialogo.start(DIALOGO, "intro")
+		main.dialogo.finished.connect(func(_c): _start_rise(true), CONNECT_ONE_SHOT)
+		return
 	main.hud.show_hint("Intro: saltar")
 
 
@@ -306,7 +316,7 @@ func _start_rise(with_line: bool) -> void:
 	_rise_len = 0.9
 	if with_line and data.rise_line != "":
 		_rise_len = data.read_time(data.rise_line) + 0.3
-		_say(data.rise_line, 3.0)
+		_say_cue("levantarse", data.rise_line, 3.0)
 
 
 ## frase de Devium: bocadillo sobre el, el tiempo de leerla (BossData.read_time) y con letra mayor
@@ -314,6 +324,14 @@ func _say(text: String, above: float) -> float:
 	var life := data.read_time(text)
 	Vfx.speech_bubble(_talk, boss.position + Side.height(above), text, life, data.line_font)
 	return life
+
+
+func _say_cue(cue: String, fallback: String, above: float) -> void:
+	## frase corta en pleno combate: bocadillo con el texto de devium.dialogue (no para el juego)
+	if main.pilot:
+		_say(fallback, above)
+		return
+	_say(await Dialogo.line_text(DIALOGO, cue, [main.dialogo.estado]), above)
 
 
 func _skip_pressed() -> bool:
@@ -876,7 +894,7 @@ func _phase_shift() -> void:
 	main.shake(9.0)
 	Vfx.shard_burst(main.fx_parent(), boss.position, 1.2, _shards, 4, ICE_COLOR, 30, Vector2.ZERO, 1.5)
 	main.hud.show_banner("%s · %s" % [data.display_name, data.phase2_name], ICE_COLOR.lightened(0.3))
-	_say(data.phase2_line, 3.0)
+	_say_cue("fase_2", data.phase2_line, 3.0)
 
 
 # ---------------------------------------------------------------- final
@@ -903,10 +921,18 @@ func _on_defeated() -> void:
 	main.input_locked = true
 	main.shake(6.0)
 	_hold = {"spare": 0.0, "kill": 0.0}
+	_asked = false
 
 
 func _decide(delta: float) -> void:
 	if _t < 1.2:
+		return
+	if main.pilot == null:
+		# perdonar o rematar: dos opciones del dialogo que hay que mantener 1 s; el dialogo cambia el alma
+		if not _asked:
+			_asked = true
+			main.dialogo.start(DIALOGO, "decision", [], false)
+			main.dialogo.finished.connect(_on_decision, CONNECT_ONE_SHOT)
 		return
 	main.hud.show_decision(true, _hold["spare"] / data.decide_hold, _hold["kill"] / data.decide_hold)
 	var want := ""
@@ -924,16 +950,25 @@ func _decide(delta: float) -> void:
 			return
 
 
-func _choose(k: String) -> void:
+func _on_decision(_cue: String) -> void:
+	var k: String = main.dialogo.estado.eleccion
+	if k == "":
+		_asked = false   # se cerro sin elegir: se vuelve a preguntar
+		return
+	_choose(k, false)
+
+
+func _choose(k: String, with_soul := true) -> void:
 	choice = k
 	state = DECIDED
 	main.hud.show_decision(false)
 	main.hud.hide_boss()
 	var h: Node2D = main.halbert
 	if k == "spare":
-		main.combat.soul += data.spare_soul
-		Vfx.speech_bubble(main.fx_parent(), boss.position + Side.height(2.2), data.spare_line, data.read_time(data.spare_line),
-				data.line_font)
+		if with_soul:
+			main.combat.soul += data.spare_soul
+		var line := data.spare_line if main.pilot else await Dialogo.line_text(DIALOGO, "perdonado", [main.dialogo.estado])
+		Vfx.speech_bubble(main.fx_parent(), boss.position + Side.height(2.2), line, data.read_time(line), data.line_font)
 		var tw := boss.create_tween()
 		tw.tween_interval(2.2)
 		tw.tween_callback(func(): boss.sprite.play("float"))
@@ -941,7 +976,9 @@ func _choose(k: String) -> void:
 		tw.tween_callback(_remove_boss)
 		get_tree().create_timer(3.8).timeout.connect(_open_crack)
 	else:
-		main.combat.soul += data.kill_soul
+		if with_soul:
+			main.combat.soul += data.kill_soul
+		var kline := data.kill_line if main.pilot else await Dialogo.line_text(DIALOGO, "rematado", [main.dialogo.estado])
 		# Halbert absorbe su escarcha: la luz fria va de Devium a Halbert y la pantalla se oscurece
 		for i in 14:
 			var g := Vfx.glow_sprite(Color(ICE_COLOR, 0.85), 40.0)
@@ -952,7 +989,7 @@ func _choose(k: String) -> void:
 			tw.tween_property(g, "position", h.position + Side.height(1.2), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tw.tween_callback(g.queue_free)
 		main.hud.darken(0.6, 0.8, 2.4)
-		get_tree().create_timer(1.1).timeout.connect(func(): main.hud.show_center_text(data.kill_line, data.read_time(data.kill_line)))
+		get_tree().create_timer(1.1).timeout.connect(func(): main.hud.show_center_text(kline, data.read_time(kline)))
 		get_tree().create_timer(1.0).timeout.connect(func():
 			boss.dead = true
 			boss.ash.start(boss._mat, main.fx_parent(), boss.position))

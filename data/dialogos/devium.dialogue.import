@@ -1,0 +1,16 @@
+[remap]
+
+importer="dialogue_manager"
+importer_version=18
+type="Resource"
+uid="uid://c6847w3rahmrl"
+path="res://.godot/imported/devium.dialogue-e35503134b0d9ba2a3d438580fe3fb9f.tres"
+
+[deps]
+
+source_file="res://data/dialogos/devium.dialogue"
+dest_files=["res://.godot/imported/devium.dialogue-e35503134b0d9ba2a3d438580fe3fb9f.tres"]
+
+[params]
+
+defaults=true

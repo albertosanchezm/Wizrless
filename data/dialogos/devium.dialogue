@@ -1,0 +1,35 @@
+# Devium, el guardian de la fuente (primer nivel). Guia: docs/dialogos.md
+# Lo lanza scripts/boss/devium_fight.gd: "intro" al entrar al patio (solo la primera vez), "levantarse",
+# "fase_2", "perdonado" y "rematado" como bocadillos que no paran el combate, y "decision" al vencerle.
+
+~ intro
+Devium: Me dijeron que no te mirara a los ojos.
+Devium: Llevo diez años durmiendo a tres pasos de ti, Halbert.
+Devium: Si fueras un monstruo, lo sabría... ¿verdad?
+=> END
+
+~ levantarse
+Devium: Lo siento. Tengo que comprobarlo.
+=> END
+
+~ fase_2
+Devium: Ya no dudo.
+=> END
+
+~ decision
+Devium: ...
+- Perdonar [#mantener]
+	set alma += 15
+	set eleccion = "spare"
+- Rematar [#mantener]
+	set alma -= 15
+	set eleccion = "kill"
+=> END
+
+~ perdonado
+Devium: Vete. Diré que te perdí en la niebla.
+=> END
+
+~ rematado
+Devium: Bien.
+=> END

@@ -25,3 +25,6 @@ const texto_avisos_combate := false  # "bloqueado", "¡aturdido!"
 const texto_muerte := false          # "Halbert ha caído" (la reaparicion es automatica)
 const texto_resumen := false         # resumen del cierre del nivel (decision, alma, lo conseguido)
 const texto_depuracion := false      # avisos de depuracion ("aún no en lateral")
+
+## dialogos: nombre de quien habla sobre el cuadro (Alberto no quiere nombres en pantalla)
+const dialogo_nombres := false
