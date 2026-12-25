@@ -76,6 +76,10 @@ static func build_map(d: Dictionary) -> Array:
 		put.call(f[0], f[1], f[2], f[3], "#")
 	for r in d["repisas"]:
 		put.call(r[0], r[1], r[2], r[1] + 1, "=")
+	# repisas del patio: de madera solo sin variante de piedra (las de piedra las monta _build_patio_platforms)
+	if d.has("repisas_patio") and Ajustes.patio_plataformas == "":
+		for r in d["repisas_patio"]:
+			put.call(r[0], r[1], r[2], r[1] + 1, "=")
 	return g
 
 
@@ -125,6 +129,7 @@ func _ready() -> void:
 	_build_sky()
 	_build_decor()
 	_build_muebles()
+	_build_patio_platforms()
 	for g in data["puertas_combate"]:
 		var gate := Gate.new()
 		gate.setup(self, int(g[0]), int(g[1]), int(g[2]))
@@ -322,6 +327,37 @@ func _build_muebles() -> void:
 			var pl := Vfx.point_light(Color(1.0, 0.66, 0.4), cfg[2], cfg[3])
 			pl.position = at
 			add_child(pl)
+
+
+func _build_patio_platforms() -> void:
+	## pisables de piedra del patio (Ajustes.patio_plataformas): repisa de un sentido en la cara de arriba, como las
+	## de madera, y el dibujo (tribuna, arqueria o pedestal, apoyado en el suelo) detras de los personajes
+	if not data.has("repisas_patio") or Ajustes.patio_plataformas == "":
+		return
+	var tex: Texture2D = load(KIT + "plataforma_%s.png" % Ajustes.patio_plataformas)
+	for r in data["repisas_patio"]:
+		var x0 := float(r[0]) * T
+		var x1 := float(r[2]) * T
+		var top := float(r[1]) * T
+		var s := Sprite2D.new()
+		s.texture = tex
+		s.centered = false
+		# la cara pisable del dibujo esta a 48 px de juego del suelo; el suelo, 3 casillas por debajo de la repisa
+		s.position = Vector2((x0 + x1) * 0.5 - tex.get_width() * 0.5, top + 3.0 * T - tex.get_height())
+		s.z_index = -8
+		add_child(s)
+		var body := StaticBody2D.new()
+		body.collision_layer = 2
+		body.collision_mask = 0
+		var cs := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(x1 - x0, 8.0)
+		cs.shape = sh
+		cs.one_way_collision = true
+		cs.position = Vector2((x0 + x1) * 0.5, top + 4.0)
+		body.add_child(cs)
+		add_child(body)
+		main.room.extra_ledges.append(Rect2(x0, top - 2.0, x1 - x0, 12.0))
 
 
 func _table_ledge(foot: Vector2, tb: Array) -> void:

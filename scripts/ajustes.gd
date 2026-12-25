@@ -50,3 +50,8 @@ const magia_antigua := false
 ## (tools/artgen/pixel/fuente_rococo.py). Heladas, con el pilon solido de 8 x 2 casillas: "F1" tres tazas,
 ## "F2" hechicero fundador, "F3" aguja gotica (tools/artgen/pixel/fuente.py); "" = la fuente antigua
 const fuente_variante := "R1"
+
+## pisables del Patio de la Fuente (en lugar de las repisas de madera), mismas posiciones y alturas; repisas de un
+## sentido con el dibujo detras: "P1" tribuna sobre columnas, "P2" arqueria del claustro, "P3" pedestal con mensulas
+## (tools/artgen/pixel/patio_plataformas.py); "" = las repisas de madera de antes
+const patio_plataformas := "P2"

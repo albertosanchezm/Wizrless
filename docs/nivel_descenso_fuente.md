@@ -60,9 +60,15 @@ Usan la IA de `scripts/combat/novice_ai.gd`:
 ## Pendiente
 
 - **Combate con Devium.** Implementado en `scripts/boss/devium_fight.gd` (valores en `data/bosses/devium.tres`).
-  Ataques: lanzas en abanico, deslizamiento, muros de cristal y estalagmitas (fase 1); suelo helado,
-  estalagmitas a los dos lados y carga (fase 2). Las estatuas de cristal (novicios de hielo que disparaban
-  despacio) siguen en el código pero fuera de los pesos.
+  Ataques: lanzas en abanico, deslizamiento y estalagmitas (fase 1); suelo helado, estalagmitas y carga (fase 2).
+  - Estalagmitas: la grieta se marca bajo Halbert, fija, y el grupo entero (3 en fase 1, 5 en fase 2, pegadas a
+    1,125 tiles) brota 1 s después. Nunca sobre otras en pie.
+  - Carga: el suelo que recorre queda helado detrás de Devium 10 s (`charge_trail_time`); resbala como el suelo
+    helado, sin daño, y parpadea el último segundo. Aturde solo al chocar con el borde del patio.
+  - Los muros de cristal y las estatuas de cristal siguen en el código pero fuera de los pesos.
+- **Pisables del patio.** Piedra en lugar de las repisas de madera (`Ajustes.patio_plataformas`, P2 arquería por
+  defecto; `tools/artgen/pixel/patio_plataformas.py`), en las mismas posiciones (`repisas_patio` del json:
+  248-256 y 284-292, a 3 tiles del suelo). Con "" vuelven las de madera.
 - **Fuente del patio.** Rococó y solo decorado (`Ajustes.fuente_variante`, R1 por defecto;
   `tools/artgen/pixel/fuente_rococo.py`): sin colisión, el patio es llano. Devium se sienta en el borde en la
   intro y baja flotando al levantarse. Con F1-F3 o la antigua vuelve el pilón sólido (`solido_fuente` en el json).
