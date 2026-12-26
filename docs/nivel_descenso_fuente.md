@@ -85,9 +85,9 @@ Usan la IA de `scripts/combat/novice_ai.gd`:
   - Suelo helado (fase 2): provisional, hiela medio patio (`ice_fraction` 0,5; 1,0 = todo), el lado de Halbert, o
     el otro si ese ya lo cubre un rastro reciente de la carga.
   - Los muros de cristal y las estatuas de cristal siguen en el código pero fuera de los pesos.
-- **Pisables del patio.** Piedra en lugar de las repisas de madera (`Ajustes.patio_plataformas`, P2 arquería por
-  defecto; `tools/artgen/pixel/patio_plataformas.py`), en las mismas posiciones (`repisas_patio` del json:
-  248-256 y 284-292, a 3 tiles del suelo). Con "" vuelven las de madera.
+- **Pisables del patio.** Piedra en lugar de las repisas de madera (`Ajustes.patio_plataformas`;
+  `tools/artgen/pixel/patio_plataformas.py`), en `repisas_patio` del json. Por defecto B1, un banco de 6 tiles: el
+  respaldo, a 2,25 tiles del suelo, libra de la carga y de las esquirlas; el asiento, a 1, hace de escalón. Con "" vuelven las de madera.
 - **Fuente del patio.** Rococó y solo decorado (`Ajustes.fuente_variante`, R1 por defecto;
   `tools/artgen/pixel/fuente_rococo.py`): sin colisión, el patio es llano. Devium se sienta en el borde en la
   intro y baja flotando al levantarse. Con F1-F3 o la antigua vuelve el pilón sólido (`solido_fuente` en el json).

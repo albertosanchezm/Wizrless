@@ -413,35 +413,41 @@ func _close_initial() -> void:
 			gates[int(x)].close()
 
 
+## caras pisables de cada dibujo del patio, de atras adelante: [alto sobre el suelo, ancho] en px de juego. Todas a
+## mas de 1,5 casillas de alto cuentan como estar a salvo arriba (DeviumFight.halbert_up); el asiento es un escalon
+const PISABLES := {"B1": [[36, 92], [17, 96]], "": [[48, 128]]}
+
+
 func _build_patio_platforms() -> void:
-	## pisables de piedra del patio (Ajustes.patio_plataformas): repisa de un sentido en la cara de arriba, como las
-	## de madera, y el dibujo (tribuna, arqueria o pedestal, apoyado en el suelo) detras de los personajes
+	## pisables de piedra del patio (Ajustes.patio_plataformas): repisas de un sentido en sus caras de arriba, como las
+	## de madera, y el dibujo (banco, tribuna, arqueria o pedestal, apoyado en el suelo) detras de los personajes
 	if not data.has("repisas_patio") or Ajustes.patio_plataformas == "":
 		return
 	var tex: Texture2D = load(KIT + "plataforma_%s.png" % Ajustes.patio_plataformas)
 	for r in data["repisas_patio"]:
-		var x0 := float(r[0]) * T
-		var x1 := float(r[2]) * T
-		var top := float(r[1]) * T
+		var cx := (float(r[0]) + float(r[2])) * 0.5 * T
+		var suelo := (float(r[1]) + 3.0) * T        # las repisas del json estan a 3 casillas del suelo
 		var s := Sprite2D.new()
 		s.texture = tex
 		s.centered = false
-		# la cara pisable del dibujo esta a 48 px de juego del suelo; el suelo, 3 casillas por debajo de la repisa
-		s.position = Vector2((x0 + x1) * 0.5 - tex.get_width() * 0.5, top + 3.0 * T - tex.get_height())
+		s.position = Vector2(cx - tex.get_width() * 0.5, suelo - tex.get_height())
 		s.z_index = -8
 		add_child(s)
-		var body := StaticBody2D.new()
-		body.collision_layer = 2
-		body.collision_mask = 0
-		var cs := CollisionShape2D.new()
-		var sh := RectangleShape2D.new()
-		sh.size = Vector2(x1 - x0, 8.0)
-		cs.shape = sh
-		cs.one_way_collision = true
-		cs.position = Vector2((x0 + x1) * 0.5, top + 4.0)
-		body.add_child(cs)
-		add_child(body)
-		main.room.extra_ledges.append(Rect2(x0, top - 2.0, x1 - x0, 12.0))
+		for cara in PISABLES.get(Ajustes.patio_plataformas, PISABLES[""]):
+			var top := suelo - float(cara[0]) * 4.0
+			var ancho := float(cara[1]) * 4.0
+			var body := StaticBody2D.new()
+			body.collision_layer = 2
+			body.collision_mask = 0
+			var cs := CollisionShape2D.new()
+			var sh := RectangleShape2D.new()
+			sh.size = Vector2(ancho, 8.0)
+			cs.shape = sh
+			cs.one_way_collision = true
+			cs.position = Vector2(cx, top + 4.0)
+			body.add_child(cs)
+			add_child(body)
+			main.room.extra_ledges.append(Rect2(cx - ancho * 0.5, top - 2.0, ancho, 12.0))
 
 
 func _table_ledge(foot: Vector2, tb: Array) -> void:

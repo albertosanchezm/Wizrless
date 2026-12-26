@@ -10,6 +10,9 @@ dibujo va detras de los personajes.
   P2  arqueria del claustro: dos pilares y un arco de medio punto con clave de venera; atico con jarrones
   P3  pedestal central con dos grandes mensulas de voluta que sostienen la losa; naranjos en maceta en los extremos
 
+  B1  banco de piedra (el del juego): 6 casillas de ancho, asiento a 17 px y respaldo de balaustres a 36; se pisan los
+      dos, el asiento de escalon y el canto del respaldo para librarse de la carga y de las esquirlas
+
 Salidas: art/pixel/patio/plataforma_<v>.png (solo si no existe; --rehacer), assets/environment/claustro_px/
 plataforma_<v>.png (x4) y la lamina docs/captures/patio_plataformas.png la compone el juego (capturas).
 
@@ -28,6 +31,7 @@ ART = ROOT / "art" / "pixel" / "patio"
 GAME = ROOT / "assets" / "environment" / "claustro_px"
 W, H = 128, 76
 TOP = H - 48          # cara pisable (3 casillas sobre el suelo)
+BANCO = (36, 17)       # B1: alto del respaldo y del asiento, en px; los mismos que en Level.PISABLES
 FR.W, FR.H, FR.CX = W, H, W // 2
 ST, GOLD = FR.ST, FR.GOLD
 LEAF = [(30, 40, 26), (44, 60, 34), (62, 82, 44), (86, 108, 56), (120, 140, 76)]
@@ -161,12 +165,48 @@ def p3():
     return c
 
 
-def game_version(im):
-    """como en el juego: algo apagada (detras de los personajes) salvo el canto pisable, que queda claro"""
+def b1():
+    c = FR.Canvas()
+    x0, x1, cx = 16, 112, 64
+    seat, back = H - BANCO[1], H - BANCO[0]
+    # respaldo: canto con moldura sobre balaustres, dos pilastras y un medallon con venera en el centro
+    m = np.zeros((H, W), bool)
+    m[seat - 4:seat, x0 + 5:x1 - 5] = True
+    c.part(m, ST, lo=0, hi=3, soft=0.5)
+    for x in range(x0 + 15, x1 - 14, 6):
+        if abs(x - cx) > 12:
+            c.lathe(back + 6, seat - 3, lambda t: 1.1 + 1.5 * np.sin(np.pi * (0.2 + 0.7 * t)) ** 2, ST, cx=x, lo=0)
+    for a, b in ((x0 + 4, x0 + 12), (x1 - 12, x1 - 4), (cx - 11, cx + 11)):
+        m = np.zeros((H, W), bool)
+        m[back + 5:seat, a:b] = True
+        c.part(m, ST, lo=1, hi=4, soft=0.6)
+    slab(c, x0 + 2, x1 - 2, back)
+    FR.shell(c, cx, back + 11, 5, up=False, ramp=GOLD, ribs=5)
+    # patas: dos pies de voluta y uno central, y la sombra bajo el asiento
+    m = np.zeros((H, W), bool)
+    m[seat + 6:seat + 9, x0 + 10:x1 - 10] = True
+    c.rgb[m] = (24, 16, 18)
+    c.a |= m
+    for lx in (x0 + 5, cx - 6, x1 - 17):
+        c.poly([(lx, seat + 7), (lx + 12, seat + 7), (lx + 9, seat + 12), (lx + 12, H - 1), (lx, H - 1),
+                (lx + 3, seat + 12)], ST, lo=1, soft=0.8)
+    # asiento, delante del respaldo
+    slab(c, x0, x1, seat)
+    # brazos: voluta que baja del respaldo al asiento
+    for sx, ax in ((1, x0 + 3), (-1, x1 - 4)):
+        pts = FR.bezier((ax + sx * 5, back + 7), (ax + sx * 1, back + 9), (ax - sx * 1, back + 13), (ax, seat - 1), n=24)
+        c.stroke(pts, lambda t: 1.8 + 0.8 * t, ST, lo=2)
+        c.stroke(FR.spiral(ax + sx * 1, seat - 3, 3, 0.6, 200, 1.0, flip=sx), lambda t: 1.4, ST, lo=2)
+    return c
+
+
+def game_version(im, caras):
+    """como en el juego: algo apagada (detras de los personajes) salvo los cantos pisables, que quedan claros"""
     a = np.asarray(im).astype(np.float32)
     rgb = a[..., :3]
     rgb2 = rgb * 0.85 + NIGHT * 0.15
-    rgb2[TOP:TOP + 2] = rgb[TOP:TOP + 2]           # el canto de arriba a plena luz
+    for y in caras:
+        rgb2[y:y + 2] = rgb[y:y + 2]               # los cantos que se pisan, a plena luz
     a[..., :3] = np.clip(rgb2, 0, 255)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
@@ -174,15 +214,15 @@ def game_version(im):
 def main():
     force = "--rehacer" in sys.argv
     ART.mkdir(parents=True, exist_ok=True)
-    for v, fn in (("P1", p1), ("P2", p2), ("P3", p3)):
+    for v, fn in (("P1", p1), ("P2", p2), ("P3", p3), ("B1", b1)):
         p = ART / f"plataforma_{v}.png"
         if force or not p.exists():
             fn().image().save(p)
             print("escrito", p.relative_to(ROOT))
-        im = game_version(Image.open(p).convert("RGBA"))
+        im = game_version(Image.open(p).convert("RGBA"), [H - h for h in BANCO] if v == "B1" else [TOP])
         im.resize((W * 4, H * 4), Image.NEAREST).save(GAME / f"plataforma_{v}.png")
-    sheet = Image.new("RGBA", (W * 3 + 32, H + 8), (30, 30, 48, 255))
-    for i, v in enumerate(("P1", "P2", "P3")):
+    sheet = Image.new("RGBA", (W * 4 + 40, H + 8), (30, 30, 48, 255))
+    for i, v in enumerate(("P1", "P2", "P3", "B1")):
         sheet.alpha_composite(Image.open(ART / f"plataforma_{v}.png").convert("RGBA"), (8 + i * (W + 8), 4))
     sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST).save(ART / "lamina.png")
 

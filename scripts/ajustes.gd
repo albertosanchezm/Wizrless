@@ -50,10 +50,10 @@ const magia_antigua := false
 ## "F2" hechicero fundador, "F3" aguja gotica (tools/artgen/pixel/fuente.py); "" = la fuente antigua
 const fuente_variante := "R1"
 
-## pisables del Patio de la Fuente (en lugar de las repisas de madera), mismas posiciones y alturas; repisas de un
-## sentido con el dibujo detras: "P1" tribuna sobre columnas, "P2" arqueria del claustro, "P3" pedestal con mensulas
+## pisables del Patio de la Fuente (en lugar de las repisas de madera): repisas de un sentido con el dibujo detras.
+## "B1" banco de piedra (se pisan el asiento y el respaldo). Mas altas y anchas: "P1" tribuna sobre columnas, "P2" arqueria del claustro, "P3" pedestal con mensulas
 ## (tools/artgen/pixel/patio_plataformas.py); "" = las repisas de madera de antes
-const patio_plataformas := "P2"
+const patio_plataformas := "B1"
 
 ## columnas de primer plano que pasan por delante de los personajes en las salas grandes de la escuela
 ## (scripts/escuela_fondos.gd); false = sin ellas
