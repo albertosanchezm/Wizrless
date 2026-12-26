@@ -69,6 +69,7 @@ var _dirs: Array = []
 var _slide_to := 0.0
 var _charge_dir := 1.0
 var _charge_hit := false
+var _charge_off := false            # ya ha arrancado (acabo el aviso)
 var _stun := 0.0
 var _hold := {"spare": 0.0, "kill": 0.0}
 var _rise_len := 0.9
@@ -755,16 +756,8 @@ func _start(kind: String) -> void:
 			boss.shell.visible = true
 			boss.shell.scale = Vector2(0.3, 0.2)
 			boss.shell.create_tween().tween_property(boss.shell, "scale", Vector2(1.05, 0.95), data.charge_telegraph)
-			# flecha en el suelo hacia donde va a cruzar
-			var end := x_max if _charge_dir > 0.0 else x_min
-			var l := Line2D.new()
-			l.points = PackedVector2Array([Vector2(boss.position.x, floor_y - 6.0), Vector2(end, floor_y - 6.0)])
-			l.width = 16.0
-			l.default_color = Color(1.0, 0.45, 0.4, 0.0)
-			l.material = Vfx.additive()
-			l.z_index = 3
-			add_child(l)
-			_tele.append(l)
+			# sin linea en el suelo: el aviso es el gesto y el cristal que le va envolviendo
+			_charge_off = false
 			main.shake(3.0)
 
 
@@ -791,9 +784,7 @@ func _tip() -> Vector2:
 
 func _pulse_tele(k: float) -> void:
 	for n in _tele:
-		if n is Line2D:
-			n.default_color.a = 0.25 + 0.55 * k * (0.6 + 0.4 * sin(_act_t * 30.0))
-		elif n is Node2D and n.has_meta("crece"):
+		if n is Node2D and n.has_meta("crece"):
 			n.scale = n.get_meta("crece") * (0.35 + 0.95 * k)
 			n.modulate.a = (0.35 + 0.65 * k) * (0.75 + 0.25 * sin(_act_t * 30.0))
 
@@ -1162,7 +1153,6 @@ func _do_statues() -> void:
 # carga: aviso de 0,9 s envuelto en cristal; cruza el patio a ras de suelo y se aturde contra la pared
 func _do_charge(delta: float) -> void:
 	if _act_t < data.charge_telegraph:
-		_pulse_tele(_act_t / data.charge_telegraph)
 		return
 	if _stun > 0.0:
 		_stun -= delta
@@ -1170,8 +1160,8 @@ func _do_charge(delta: float) -> void:
 			boss.damage_mult = 1.0
 			_end_act()
 		return
-	if not _tele.is_empty():
-		_clear_tele()
+	if not _charge_off:
+		_charge_off = true
 		_stat("carga", "usos")
 	var sp: float = data.charge_speed * Side.PPU * maxf(boss.status.speed_multiplier(), 0.5)
 	var x := boss.position.x + _charge_dir * sp * delta
@@ -1563,7 +1553,7 @@ class Stalagmite:
 	extends Node2D
 	## estalagmita de hielo: grieta y escarcha en el suelo (aviso), brota de golpe (dana al salir), en pie dana al
 	## tocarla (lados y arriba: no sirve de escalon), para dardos de los dos, se rompe con uno o dos impactos de
-	## Halbert o con la carga sin explotar, y al acabar su tiempo explota en esquirlas (aviso con el radio marcado)
+	## Halbert o con la carga sin explotar, y al acabar su tiempo explota en esquirlas (antes vibra, se agrieta y brilla)
 	var fight: DeviumFight
 	var form := 1
 	var group := 0
@@ -1575,7 +1565,6 @@ class Stalagmite:
 	var _mark: Sprite2D
 	var _glow: Sprite2D
 	var _shade: Sprite2D
-	var _ring: Line2D
 	var _crack: Sprite2D
 	var _t := 0.0
 	var _up := false
@@ -1616,19 +1605,7 @@ class Stalagmite:
 		_glow.scale = Vector2(1.4, 0.55)
 		_glow.z_index = 3
 		add_child(_glow)
-		# aviso de la explosion: cupula con el radio real y grieta sobre la pica
-		_ring = Line2D.new()
-		var r := blast_radius()
-		var pts := PackedVector2Array()
-		for i in 25:
-			var a := PI + PI * i / 24.0
-			pts.append(Vector2(cos(a) * r, sin(a) * r))
-		_ring.points = pts
-		_ring.width = 3.0
-		_ring.default_color = Color(0.85, 0.97, 1.0, 0.0)
-		_ring.material = Vfx.additive()
-		_ring.z_index = 3
-		add_child(_ring)
+		# aviso de la explosion: grieta sobre la pica (sin linea con el radio)
 		_crack = Sprite2D.new()
 		_crack.texture = load(DeviumFight.CRACK_TEX)
 		_crack.rotation = PI * 0.5
@@ -1713,12 +1690,11 @@ class Stalagmite:
 		var left := life_left()
 		var bw: float = fight.data.stalag_blast_warn
 		if left < bw:
-			# aviso de la explosion: vibra, se agrieta, brilla y marca el radio
+			# aviso de la explosion: vibra, se agrieta y brilla
 			var k := 1.0 - left / bw
 			sprite.position.x = sin(_t * 70.0) * (1.0 + 2.0 * k)
 			sprite.modulate = Color(1.0 + 0.8 * k, 1.0 + 0.8 * k, 1.0 + 0.6 * k)
 			_crack.modulate.a = 0.4 + 0.6 * k
-			_ring.default_color.a = (0.3 + 0.5 * k) * (0.7 + 0.3 * absf(sin(_t * 26.0)))
 			_glow.position = Vector2(0, -height * 0.4)
 			_glow.scale = Vector2(0.9, 1.1) * (0.6 + 0.4 * k)
 			_glow.modulate.a = 0.12 + 0.28 * k

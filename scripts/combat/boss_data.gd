@@ -78,7 +78,7 @@ extends EnemyData
 ## en pie dana al tocarla (lados y arriba; zona algo menor que el dibujo: contact_scale de su media anchura)
 @export var stalag_contact_damage := 6.0
 @export var stalag_contact_scale := 0.75
-## al acabar su tiempo explota: aviso (vibra, se agrieta, brilla y marca el radio) y estallido corto
+## al acabar su tiempo explota: aviso (vibra, se agrieta y brilla) y estallido corto
 @export var stalag_blast_warn := 0.6
 @export var stalag_blast_radius := 1.5
 @export var stalag_blast_damage := 8.0

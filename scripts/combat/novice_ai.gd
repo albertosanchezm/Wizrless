@@ -2,11 +2,11 @@ class_name NoviceAI
 extends Node
 ## IA lateral del novicio (nodo IA de su escena, hijo del Enemy). Patrulla su plataforma sin caerse de ella; si ve a Halbert (a menos
 ## de data.aggro unidades, con linea de vision y dentro de la pantalla) se gira, guarda la distancia de
-## data.keep_min..keep_max sin salir de su plataforma y lanza su ataque (data.attack) con aviso: brillo creciente
-## en la mano y una linea tenue hacia donde va a disparar durante attack.telegraph + 0,3 s. Nunca ataca desde
+## data.keep_min..keep_max sin salir de su plataforma y lanza su ataque (data.attack) con aviso: el gesto y un
+## brillo creciente en la mano durante attack.telegraph + 0,3 s, sin lineas que marquen hacia donde va (norma de
+## Alberto para todos los enemigos, salvo que el diga lo contrario). Nunca ataca desde
 ## fuera de pantalla. Lo usa main en el nivel; la sala de pruebas sigue con maniquies.
-## El guardia usa la misma IA con un ataque `crescent`: alza la alabarda (brilla la hoja, y una linea tenue marca
-## el suelo por donde correra el tajo) y al bajarla suelta un Tajo de Sal a ras de suelo hacia donde mira.
+## El guardia usa la misma IA con un ataque `crescent`: alza la alabarda (brilla la hoja) y al bajarla suelta un Tajo de Sal a ras de suelo hacia donde mira.
 
 const SCREEN_MARGIN := 24.0    # px de mundo: el novicio tiene que estar entero dentro de la vista
 const LOSE_TIME := 2.5         # s sin ver a Halbert antes de volver a patrullar
@@ -22,7 +22,6 @@ var _pause := 0.0
 var _lost := 0.0
 var _barked := false
 var _orb: Sprite2D
-var _line: Line2D
 var _aim := Vector2.RIGHT
 
 
@@ -165,12 +164,6 @@ func _process(delta: float) -> void:
 			_orb.position = _hand()
 			_orb.scale = Vector2.ONE * (0.4 + 1.1 * k)
 			_orb.modulate.a = 0.5 + 0.5 * k
-			if _crescent():
-				var g := _slash_point()
-				_line.points = PackedVector2Array([g + Vector2(0, -6), g + Vector2(e.facing * e.data.attack.reach * Side.PPU, -6)])
-			else:
-				_line.points = PackedVector2Array([_hand(), _hand() + _aim * 700.0])
-			_line.default_color = Color(e.data.attack.color, 0.12 + 0.3 * k)
 			if _t <= 0.0:
 				_fire()
 
@@ -184,11 +177,6 @@ func _start_tele() -> void:
 	_orb = Vfx.glow_sprite(Color(e.data.attack.color, 0.9), 46.0)
 	_orb.z_index = 3
 	e.arena.fx_parent().add_child(_orb)
-	_line = Line2D.new()
-	_line.width = 8.0 if _crescent() else 4.0
-	_line.material = Vfx.additive()
-	_line.z_index = 2
-	e.arena.fx_parent().add_child(_line)
 
 
 func _crescent() -> bool:
@@ -219,7 +207,7 @@ func _fire() -> void:
 
 
 func _cancel_tele() -> void:
-	## aviso cortado (golpe, raices, dialogo): fuera el brillo y la linea, y de vuelta a "engage" con algo de espera
+	## aviso cortado (golpe, raices, dialogo): fuera el brillo, y de vuelta a "engage" con algo de espera
 	_clear_tele()
 	if state == "tele":
 		state = "engage"
@@ -229,7 +217,4 @@ func _cancel_tele() -> void:
 func _clear_tele() -> void:
 	if is_instance_valid(_orb):
 		_orb.queue_free()
-	if is_instance_valid(_line):
-		_line.queue_free()
 	_orb = null
-	_line = null
