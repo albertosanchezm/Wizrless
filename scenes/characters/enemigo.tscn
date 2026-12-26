@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy.gd" id="1_nmrhq"]
+[ext_resource type="Shader" path="res://shaders/entity.gdshader" id="2_d020k"]
+[ext_resource type="Script" path="res://scripts/combat/status_effects.gd" id="3_0q1xx"]
+[ext_resource type="Texture2D" path="res://assets/vfx/crystal/crystal_shell.png" id="4_j6l88"]
+[ext_resource type="Script" path="res://scripts/combat/ash_dissolve.gd" id="5_ugqh1"]
+[ext_resource type="Script" path="res://scripts/combat/enemy_bar.gd" id="6_gcogw"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6t255"]
+resource_local_to_scene = true
+shader = ExtResource("2_d020k")
+
+[node name="Enemigo" type="Node2D" unique_id=1187550563]
+z_index = 1
+script = ExtResource("1_nmrhq")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=2127237935]
+material = SubResource("ShaderMaterial_6t255")
+
+[node name="Estados" type="Node" parent="." unique_id=120025933]
+script = ExtResource("3_0q1xx")
+
+[node name="Coraza" type="Sprite2D" parent="." unique_id=1683959458]
+visible = false
+modulate = Color(1, 1, 1, 0.92)
+texture = ExtResource("4_j6l88")
+centered = false
+offset = Vector2(-118, -137.7)
+
+[node name="Cenizas" type="Node" parent="." unique_id=1872635170]
+script = ExtResource("5_ugqh1")
+emit_extents = Vector2(34, 70)
+emit_height = 0.9
+smudge = false
+
+[node name="Barra" type="Node2D" parent="." unique_id=1773151711]
+script = ExtResource("6_gcogw")
+
+[node name="Cuerpo" type="Area2D" parent="." unique_id=541658881]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="Caja" type="CollisionShape2D" parent="Cuerpo" unique_id=265119061]

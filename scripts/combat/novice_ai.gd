@@ -1,6 +1,6 @@
 class_name NoviceAI
 extends Node
-## IA lateral del novicio (hijo del Enemy). Patrulla su plataforma sin caerse de ella; si ve a Halbert (a menos
+## IA lateral del novicio (nodo IA de su escena, hijo del Enemy). Patrulla su plataforma sin caerse de ella; si ve a Halbert (a menos
 ## de data.aggro unidades, con linea de vision y dentro de la pantalla) se gira, guarda la distancia de
 ## data.keep_min..keep_max sin salir de su plataforma y lanza su ataque (data.attack) con aviso: brillo creciente
 ## en la mano y una linea tenue hacia donde va a disparar durante attack.telegraph + 0,3 s. Nunca ataca desde
@@ -11,7 +11,7 @@ extends Node
 const SCREEN_MARGIN := 24.0    # px de mundo: el novicio tiene que estar entero dentro de la vista
 const LOSE_TIME := 2.5         # s sin ver a Halbert antes de volver a patrullar
 
-var e: Enemy
+var e: Enemy                   # el enemigo que lleva: su nodo padre
 var lo := 0.0                  # limites de la plataforma (x de mundo de los pies)
 var hi := 0.0
 var state := "patrol"
@@ -26,11 +26,8 @@ var _line: Line2D
 var _aim := Vector2.RIGHT
 
 
-func _init(enemy: Enemy) -> void:
-	e = enemy
-
-
 func _ready() -> void:
+	e = get_parent()
 	var room: Room = e.arena.room
 	var ty := int(round(e.position.y / Room.TILE))       # fila del suelo que pisa
 	var tx := int(floor(e.position.x / Room.TILE))

@@ -48,10 +48,14 @@ Motor: **Godot 4.8**.
 ```
 project.godot            Wizardless lateral (1920x1080 lógico, ventana 1280x720)
 scenes/main.tscn         sala de prueba del Claustro
+scenes/characters/       un personaje, una escena: halbert, devium, novicio, acolito, guardia, gato, estatua_cristal. Los
+                         enemigos heredan de enemigo.tscn (Sprite, Cuerpo/Caja donde recibe golpes, PuntaVarita, IA...);
+                         vida, velocidad y ataque siguen en data/enemies y data/bosses
 scripts/main.gd          SubViewport pixel, sala por mapa de texto, cámara, armas, entrada, interfaz para el combate
 scripts/halbert.gd       movimiento (CharacterBody2D propio), apuntado, cuerpo + brazo que gira
 scripts/room.gd          TileMapLayer (piedra sólida, repisas one-way), consultas de suelo y paralaje
-scripts/side_frames.gd   carga hojas de perfil (*_side.json) a SpriteFrames
+tools/godot/hojas_a_tres.gd  tras regenerar unas hojas (*_side.json + png): rehace el SpriteFrames <nombre>.tres de la
+                         escena, respetando la velocidad y el bucle de cada animacion ajustados en el editor
 scripts/demo_pilot.gd    piloto automático de la demo
 scripts/hud.gd           HUD (del iso)
 scripts/combat/          del iso sin cambios salvo Iso -> Side: AttackData, WeaponData, StatusData + StatusEffects,

@@ -12,7 +12,6 @@ status_tint_scale = 0.4
 rim_light = 0.55
 max_hp = 600.0
 speed = 1.0
-radius = 0.5
 poise = true
 root_resist = 4.0
 root_immunity = 10.0

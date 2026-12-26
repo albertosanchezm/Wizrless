@@ -2,10 +2,13 @@ class_name DeviumBoss
 extends Enemy
 ## Cuerpo de Devium en el combate: un Enemy (golpes, estados, coraza de cristal al quedar inmovil) que no muere:
 ## al llegar a 0 cae de rodillas y avisa (defeated). La barra va en el HUD, no sobre la cabeza. La conducta la
-## lleva DeviumFight.
+## lleva DeviumFight. Escena: scenes/characters/devium.tscn.
 
 signal defeated
 signal damaged(amount: float)
+
+## en la fase 2 el hielo le crece: mismas animaciones con otro dibujo
+@export var phase2_frames: SpriteFrames
 
 var invulnerable := true
 var damage_mult := 1.0
@@ -14,8 +17,6 @@ var damage_mult := 1.0
 func _ready() -> void:
 	super._ready()
 	bar.visible = false
-	for an in ["rise", "cast", "summon", "hit"]:
-		sprite.sprite_frames.set_animation_loop(an, false)
 	sprite.play("sit")
 
 

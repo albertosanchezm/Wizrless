@@ -80,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		if e.dead:
 			continue
 		var cd: float = _touch.get(e, 0.0) - delta
-		if _dist_units(e.center()) < TOUCH + e.data.radius and cd <= 0.0:
+		if _dist_units(e.center()) < TOUCH + e.radius and cd <= 0.0:
 			e.status.apply(attack.status, 1, attack.id, false, -1.0, arena.is_power_attack(attack))
 			cd = TOUCH_EVERY
 		_touch[e] = cd

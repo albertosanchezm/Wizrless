@@ -11,7 +11,6 @@ extends Resource
 @export_group("Aspecto")
 ## carpeta del personaje en assets/characters/ (hoja <id>.tres + <id>_sheets.json)
 @export var sprite_id := "soldier"
-@export var tint := Color(1, 1, 1, 1)
 @export var sprite_scale := 1.0
 ## fuerza del tinte de los estados (Cristalizado, ...) sobre el sprite: 1 = normal; los jefes lo llevan mas suave
 ## para que se les siga reconociendo
@@ -28,7 +27,6 @@ extends Resource
 @export var speed := 1.5
 ## avance del pie por ciclo walk a velocidad 1 (u/s), para que no patine
 @export var stride := 3.33
-@export var radius := 0.35
 ## distancia a la que ve a Halbert (con linea de vision)
 @export var aggro := 9.0
 ## banda de distancia que intenta mantener con Halbert

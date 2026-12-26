@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/enemigo.tscn" id="base"]
+[ext_resource type="Resource" path="res://data/enemies/gato.tres" id="2_7tuxe"]
+[ext_resource type="Script" path="res://scripts/combat/cat_ai.gd" id="3_2mvnm"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/gato/gato.tres" id="5_ah383"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_at3ni"]
+size = Vector2(57.6, 156)
+
+[node name="Gato" instance=ExtResource("base")]
+data = ExtResource("2_7tuxe")
+
+[node name="IA" type="Node" parent="." index="0"]
+script = ExtResource("3_2mvnm")
+
+[node name="Sprite" parent="." index="1"]
+sprite_frames = ExtResource("5_ah383")
+animation = &"idle"
+offset = Vector2(0, -108)
+
+[node name="Barra" parent="." index="5"]
+position = Vector2(0, -187.5)
+
+[node name="Caja" parent="Cuerpo" index="0"]
+position = Vector2(0, -78)
+shape = SubResource("RectangleShape2D_at3ni")

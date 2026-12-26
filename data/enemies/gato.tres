@@ -11,7 +11,6 @@ show_label = false
 sprite_id = "gato"
 max_hp = 14.0
 speed = 2.8
-radius = 0.32
 aggro = 8.0
 keep_min = 0.0
 keep_max = 1.0

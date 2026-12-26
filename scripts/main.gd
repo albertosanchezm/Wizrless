@@ -35,18 +35,16 @@ var PLAYER_HP := 100.0         # vida maxima; sube con los fragmentos de vida (s
 ## (pilotos: MAGIA_ANTIGUA=1 en el entorno hace lo mismo sin tocar Ajustes)
 var MAGIC: MagicData = load("res://data/player/magia_antigua.tres" if Ajustes.magia_antigua \
 		or OS.get_environment("MAGIA_ANTIGUA") != "" else "res://data/player/magia.tres")
-## novicio encapuchado C (tools/artgen/pixel/novice_c_anims.py; el anterior, assets/characters/novicio/, queda sin
-## usar); el aviso (fotogramas 0-3 de "attack") dura lo que el
-## telegraph + 0,3 s de la Chispa de Sal, asi que la chispa sale en el fotograma 4, el de la varita adelantada
-const NOVICE_FPS := {"idle": 7.0, "run": 11.0, "attack": 5.7, "hit": 12.0, "death": 10.0}
-## guardia G3 (tools/artgen/pixel/guard_anims.py, desde art/pixel/guardia/guardia_ref.png): andar pesado; el aviso
-## (fotogramas 0-3 de "attack", la alabarda en alto) dura 0,8 s = telegraph + 0,3 del Tajo de Sal, y el tajo sale
-## en el fotograma 4, el de la alabarda abajo
-const GUARD_FPS := {"idle": 6.0, "run": 8.0, "attack": 5.0, "hit": 12.0, "death": 9.0}
+## escenas de los personajes: se abren y se editan en scenes/characters/. Velocidad de cada animacion, en su
+## SpriteFrames: la de "attack" va a juego con el aviso (telegraph + 0,3 s = fotogramas 0-3; el ataque sale en el 4)
+const HALBERT := preload("res://scenes/characters/halbert.tscn")
+const ENEMIES := {
+	&"novice": preload("res://scenes/characters/novicio.tscn"),
+	&"guard": preload("res://scenes/characters/guardia.tscn"),
+	&"cat": preload("res://scenes/characters/gato.tscn"),
+	&"acolyte": preload("res://scenes/characters/acolito.tscn"),
+}
 const GUARD_DUMMY := Vector2(2560, 1408)   # guardia de la sala de pruebas (sin IA)
-## hojas de Alberto (tools/artgen/pixel/alberto_sheets.py): gato malvado y acolito; sala de pruebas
-const CAT_FPS := {"idle": 8.0, "walk": 10.0, "run": 14.0, "crouch": 1.0, "pounce": 8.0, "attack": 14.0, "hit": 12.0, "death": 5.0}
-const ACOLYTE_FPS := {"idle": 6.0, "run": 10.0, "attack": 5.5, "hit": 12.0, "death": 10.0}
 const CAT_DUMMY := Vector2(2300, 1408)
 const ACOLYTE_DUMMY := Vector2(860, 1024)  # repisa media: el acolito busca sitios altos
 const INVULN := 0.9            # s sin recibir dano tras un golpe
@@ -66,8 +64,6 @@ var barriers: Array = []
 var equipped: Array = []
 var owned: Array = []            # armas conseguidas, en orden: la tecla 1 es la primera
 var cooldowns := {}
-var shell_tex: Texture2D
-var shell_pivot: Vector2
 var demo := false
 ## nivel que monta esta escena (scenes/escuela.tscn: data/levels/escuela_fase1.json); vacio = sala de pruebas
 @export_file("*.json") var level_path := ""
@@ -127,16 +123,12 @@ func _ready() -> void:
 	else:
 		room.setup(build_map())
 	world.add_child(room)
-	var vmeta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VFX + "vfx.json"))
-	shell_tex = load(VFX + "crystal_shell.png")
-	shell_pivot = Vector2(vmeta["shell"]["pivot"][0], vmeta["shell"]["pivot"][1])
 	combat = Combat.new()
 	combat.arena = self
 	world.add_child(combat)
-	halbert = Halbert.new()
+	halbert = HALBERT.instantiate()
 	halbert.main = self
 	halbert.position = level.checkpoint if level else START
-	halbert.z_index = 2
 	world.add_child(halbert)
 	fx = Node2D.new()
 	fx.z_index = 3
@@ -280,15 +272,13 @@ func _sync_aura_view() -> void:
 		_glow.set_shader_parameter("radius", halbert.aura_radius)
 
 
-func enemy_look(kind: StringName) -> Array:
-	## datos y fotogramas de un tipo de enemigo lateral: novicio (por defecto) o guardia
-	if kind == &"guard":
-		return [load("res://data/enemies/guard.tres"), SideFrames.load_char(CHARS + "guardia/", "guardia", GUARD_FPS)]
-	if kind == &"cat":
-		return [load("res://data/enemies/gato.tres"), SideFrames.load_char(CHARS + "gato/", "gato", CAT_FPS)]
-	if kind == &"acolyte" or (kind == &"novice" and Ajustes.acolito_sustituye_novicio):
-		return [load("res://data/enemies/acolito.tres"), SideFrames.load_char(CHARS + "acolito/", "acolito", ACOLYTE_FPS)]
-	return [load("res://data/enemies/novice.tres"), SideFrames.load_char(CHARS + "novicio_c/", "novicio_c", NOVICE_FPS)]
+func _new_enemy(p: Vector2, kind: StringName) -> Enemy:
+	## instancia la escena de un tipo de enemigo, sin anadirla aun al mundo
+	if kind == &"novice" and Ajustes.acolito_sustituye_novicio:
+		kind = &"acolyte"
+	var e: Enemy = ENEMIES[kind].instantiate()
+	e.setup(self, p)
+	return e
 
 
 func is_power_attack(a: AttackData) -> bool:
@@ -300,12 +290,10 @@ func is_power_attack(a: AttackData) -> bool:
 
 
 func spawn_dummy(p: Vector2, kind: StringName = &"novice") -> Enemy:
-	var e := Enemy.new()
-	var look := enemy_look(kind)
-	e.setup(self, look[0], look[1], p, shell_tex, shell_pivot)
+	var e := _new_enemy(p, kind)
+	e.get_node("IA").free()   # quieto
 	# maniqui de prueba: aguanta lo bastante para ver la cristalizacion
 	e.max_hp = {&"novice": 60.0, &"cat": 40.0, &"acolyte": 90.0}.get(kind, 150.0)
-	e.z_index = 1
 	e.set_meta("spawn", p)
 	e.set_meta("kind", kind)
 	world.add_child(e)
@@ -314,14 +302,11 @@ func spawn_dummy(p: Vector2, kind: StringName = &"novice") -> Enemy:
 
 
 func spawn_enemy(p: Vector2, ai := true, kind: StringName = &"novice") -> Enemy:
-	## enemigo del nivel (novicio o guardia), con IA de plataforma
-	var e := Enemy.new()
-	var look := enemy_look(kind)
-	e.setup(self, look[0], look[1], p, shell_tex, shell_pivot)
-	e.z_index = 1
+	## enemigo del nivel (novicio o guardia), con la IA de su escena
+	var e := _new_enemy(p, kind)
+	if not ai:
+		e.get_node("IA").free()
 	e.set_meta("spawn", p)
-	if ai:
-		e.add_child(CatAI.new(e) if kind == &"cat" else NoviceAI.new(e))
 	world.add_child(e)
 	enemies.append(e)
 	return e

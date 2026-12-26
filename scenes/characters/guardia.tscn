@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/enemigo.tscn" id="base"]
+[ext_resource type="Resource" path="res://data/enemies/guard.tres" id="2_7brrc"]
+[ext_resource type="Script" path="res://scripts/combat/novice_ai.gd" id="3_wcl0d"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/guardia/guardia.tres" id="5_bx5fv"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kaooa"]
+size = Vector2(75.6, 204)
+
+[node name="Guardia" instance=ExtResource("base")]
+data = ExtResource("2_7brrc")
+
+[node name="IA" type="Node" parent="." index="0"]
+script = ExtResource("3_wcl0d")
+
+[node name="Sprite" parent="." index="1"]
+sprite_frames = ExtResource("5_bx5fv")
+animation = &"idle"
+offset = Vector2(2, -216)
+
+[node name="Barra" parent="." index="5"]
+position = Vector2(0, -235.5)
+
+[node name="Caja" parent="Cuerpo" index="0"]
+position = Vector2(0, -102)
+shape = SubResource("RectangleShape2D_kaooa")
+
+[node name="PuntaVarita" type="Marker2D" parent="." index="7"]
+position = Vector2(-98, -240)
+
+[node name="Tajo" type="Marker2D" parent="." index="8"]
+position = Vector2(186, 0)

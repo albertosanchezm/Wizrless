@@ -11,7 +11,6 @@ label_color = Color(0.95, 0.7, 0.6, 1)
 sprite_id = "acolito"
 max_hp = 30.0
 speed = 0.9
-radius = 0.36
 aggro = 10.0
 keep_min = 3.8
 keep_max = 5.2

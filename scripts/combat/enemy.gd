@@ -1,16 +1,21 @@
 class_name Enemy
 extends Node2D
-## Enemigo de la Orden en lateral. Por ahora (M1 lateral) solo el cuerpo: vida, golpes, estados alterados con su
-## coraza de cristal, escudo frontal y muerte en cenizas; la IA de plataformas llega en el siguiente hito.
+## Enemigo de la Orden en lateral: vida, golpes, estados alterados con su coraza de cristal, escudo frontal y muerte
+## en cenizas. Cada tipo es una escena de scenes/characters/ heredada de enemigo.tscn, con sus nodos a la vista:
+##   Sprite       animaciones (SpriteFrames .tres de assets/characters/)
+##   Cuerpo/Caja  rectangulo donde recibe los golpes (de ahi salen body_h y radius)
+##   PuntaVarita  de donde sale su magia; Tajo: de donde nace el tajo del guardia (mirando a la derecha)
+##   IA           su conducta (NoviceAI, CatAI); sin ese nodo se queda quieto
+## Vida, velocidad, ataque... siguen en `data` (data/enemies/*.tres).
 ## Interfaz que usa Combat: dead, role, data, status, blocks_from, shield_block_fx, break_shield, take_damage, push.
 
-const BAR_W := 70.0
 const SHARDS := "res://assets/vfx/crystal/crystal_shards.png"
-const BODY_H := 1.95          # alto del cuerpo por defecto (unidades) para los golpes
 
-var data: EnemyData
+@export var data: EnemyData
+
 var role: StringName
-var body_h := BODY_H          # alto del cuerpo (unidades): del json del sprite ("height") si lo trae
+var body_h := 1.95            # alto del cuerpo (unidades): el de Cuerpo/Caja
+var radius := 0.35            # medio ancho del cuerpo (unidades): el de Cuerpo/Caja
 var cast_tip := Vector2(46, -128)   # de los pies a la punta de la varita al lanzar, mirando a la derecha (mundo)
 var slash_from := Vector2(120, 0)   # de los pies al punto del suelo donde nace el tajo del guardia (mundo)
 var max_hp := 40.0
@@ -18,84 +23,57 @@ var hp := 40.0
 var dead := false
 var facing := -1.0
 var arena: Node
-var sprite: AnimatedSprite2D
-var status: StatusEffects
-var shell: Sprite2D
-var bar: Node2D
 var shield_up := false
-var ash: AshDissolve
+@onready var sprite: AnimatedSprite2D = $Sprite
+@onready var status: StatusEffects = $Estados
+@onready var shell: Sprite2D = $Coraza
+@onready var ash: AshDissolve = $Cenizas
+@onready var bar: EnemyBar = $Barra
 var _mat: ShaderMaterial
 var _flash := 0.0
 var _push_v := 0.0
 var _fx := {}
 var _order := []
-var _shell_tex: Texture2D
-var _shell_pivot := Vector2.ZERO
 var _first_hit_f := -1      # fotograma de fisica (60/s) del primer golpe
 
 
-func setup(ar: Node, d: EnemyData, ch: Dictionary, pos: Vector2, shell_tex: Texture2D, shell_pivot: Vector2) -> void:
+func setup(ar: Node, pos: Vector2) -> void:
+	## al crear la escena, antes de anadirla al mundo
 	arena = ar
-	data = d
-	role = d.id
-	max_hp = d.max_hp
+	role = data.id
+	max_hp = data.max_hp
 	position = pos
-	sprite = AnimatedSprite2D.new()
-	sprite.sprite_frames = ch["frames"]
-	sprite.offset = ch["offset"]
-	sprite.self_modulate = d.tint
-	var meta: Dictionary = ch.get("meta", {})
-	if meta.has("height"):
-		body_h = float(meta["height"]) / Side.PPU
-	if meta.has("cast_tip"):
-		cast_tip = Vector2(meta["cast_tip"][0], meta["cast_tip"][1])
-	if meta.has("slash_from"):
-		slash_from = Vector2(meta["slash_from"][0], meta["slash_from"][1])
-	_shell_tex = shell_tex
-	_shell_pivot = shell_pivot
+	var box: CollisionShape2D = $Cuerpo/Caja
+	var size := (box.shape as RectangleShape2D).size
+	body_h = (size.y * 0.5 - box.position.y) / Side.PPU
+	radius = size.x * 0.5 / Side.PPU
+	if has_node("PuntaVarita"):
+		cast_tip = $PuntaVarita.position
+	if has_node("Tajo"):
+		slash_from = $Tajo.position
 
 
 func _ready() -> void:
 	hp = max_hp
-	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://shaders/entity.gdshader")
-	sprite.material = _mat
+	_mat = sprite.material     # propio de cada uno (local a la escena)
 	if data.rim_light > 0.0:
 		_mat.set_shader_parameter("rim_amount", data.rim_light)
 		_mat.set_shader_parameter("rim_color", data.rim_color)
 	sprite.flip_h = facing < 0.0
-	add_child(sprite)
 	sprite.play("idle")
 	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("idle")
 	sprite.animation_finished.connect(_on_anim_finished)
-	status = StatusEffects.new()
 	status.root_resist = data.root_resist
 	status.root_immunity = data.root_immunity
 	status.stack_caps = data.status_caps
-	add_child(status)
 	status.applied.connect(_on_status_applied)
 	status.expired.connect(_on_status_expired)
 	status.root_started.connect(_on_root_started)
 	status.root_ended.connect(_on_root_ended)
 	status.ticked.connect(_on_status_ticked)
-	shell = Sprite2D.new()
-	shell.texture = _shell_tex
-	shell.centered = false
-	shell.offset = -_shell_pivot
-	shell.visible = false
-	shell.modulate = Color(1, 1, 1, 0.92)
-	add_child(shell)
-	ash = AshDissolve.new()
-	ash.emit_height = 0.9
-	ash.emit_extents = Vector2(34, 70)
-	ash.smudge = false
-	add_child(ash)
 	ash.finished.connect(_vanish)
-	bar = _HealthBar.new()
 	bar.enemy = self
-	bar.position = Side.height(body_h + 0.35)
 	bar.visible = false        # barra y rotulo solo tras el primer golpe o estado: asi los rotulos no se pisan en grupo
-	add_child(bar)
 	shield_up = data.shield
 	if data.permanent_status:
 		status.apply(data.permanent_status, 1, data.id, true)
@@ -110,7 +88,7 @@ func center() -> Vector2:
 func hit_test(p: Vector2, r_px: float) -> bool:
 	## caja del cuerpo (pies en el origen) ampliada con el radio del golpe
 	var rel := p - position
-	var hw := data.radius * Side.PPU + r_px
+	var hw := radius * Side.PPU + r_px
 	return absf(rel.x) <= hw and rel.y <= r_px and rel.y >= -body_h * Side.PPU - r_px
 
 
@@ -254,31 +232,7 @@ func _process(delta: float) -> void:
 		_mat.set_shader_parameter("flash", _flash)
 	if absf(_push_v) > 1.0:
 		var step := _push_v * delta
-		var ahead := position + Vector2(signf(step) * (data.radius * Side.PPU + 4.0), -20.0)
+		var ahead := position + Vector2(signf(step) * (radius * Side.PPU + 4.0), -20.0)
 		if not arena.room.solid_at(ahead) and arena.room.surface_below(position + Vector2(step, -4.0), 12.0) != null:
 			position.x += step
 		_push_v = move_toward(_push_v, 0.0, 600.0 * delta)
-
-
-class _HealthBar:
-	extends Node2D
-	var enemy: Enemy
-
-	func _draw() -> void:
-		var w := Enemy.BAR_W
-		draw_rect(Rect2(-w / 2 - 2, -2, w + 4, 12), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(-w / 2, 0, w * enemy.hp / enemy.max_hp, 8), Color(0.85, 0.18, 0.15))
-		var row := 0
-		for st in enemy.status.active():
-			var d: StatusData = st["data"]
-			for i in int(st["stacks"]):
-				var c := Vector2(-14 + i * 14, -14 - row * 14)
-				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -6), c + Vector2(5, 0), c + Vector2(0, 6),
-						c + Vector2(-5, 0)]), d.tint)
-			row += 1
-		if enemy.data.show_label and Ajustes.mostrar_nombres:
-			var font := ThemeDB.fallback_font
-			draw_string_outline(font, Vector2(-150, 4), enemy.data.display_name, HORIZONTAL_ALIGNMENT_CENTER, 300, 40, 8,
-					Color(0, 0, 0, 0.8))
-			draw_string(font, Vector2(-150, 4), enemy.data.display_name, HORIZONTAL_ALIGNMENT_CENTER, 300, 40,
-					enemy.data.label_color)

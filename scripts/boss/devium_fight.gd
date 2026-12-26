@@ -16,13 +16,10 @@ enum {WAIT, INTRO, RISE, FIGHT, SHIFT, DEFEATED, DECIDED, ENDED}
 const DATA := "res://data/bosses/devium.tres"
 const LANCE_TEX := "res://assets/vfx/crystal/crystal_lance.png"
 const SHARDS := "res://assets/vfx/crystal/crystal_shards.png"
-const FPS := {"idle": 5.0, "sit": 4.0, "sit_talk": 5.0, "float": 7.0, "cast": 10.0, "summon": 7.0, "rise": 6.0,
-		"charge": 10.0, "stunned": 6.0, "kneel": 3.0, "hit": 10.0}
+## Devium y las estatuas son escenas (scenes/characters/)
+const BOSS := preload("res://scenes/characters/devium.tscn")
+const STATUE := preload("res://scenes/characters/estatua_cristal.tscn")
 const ICE_COLOR := Color(0.55, 0.85, 1.0)
-## Devium de hielo (tools/artgen/pixel/devium_hielo.py); en la fase 2 el hielo le crece (devium_hielo2)
-const ICE_CHAR := "res://assets/characters/devium_hielo/"
-const ICE_CHAR2 := "res://assets/characters/devium_hielo2/"
-const AURA_COLD := Color(0.42, 0.55, 1.0, 0.35)
 const T := 64.0
 ## nombre de cada ataque en el informe
 const NAMES := {"lances": "lanzas", "slide": "deslizar", "walls": "muros", "ice": "hielo", "statues": "estatuas",
@@ -77,7 +74,6 @@ var _hold := {"spare": 0.0, "kill": 0.0}
 var _rise_len := 0.9
 var _aura: Sprite2D
 var _frames1: SpriteFrames
-var _frames2: SpriteFrames
 var _breath: CPUParticles2D
 var _breath_t := 0.0
 var _brng := RandomNumberGenerator.new()   # el aliento no toca el azar del combate (pilotos)
@@ -121,61 +117,15 @@ func _ready() -> void:
 
 
 func _spawn_boss() -> void:
-	var ch := SideFrames.load_char(ICE_CHAR, "devium_hielo", FPS)
-	_frames1 = ch["frames"]
-	_frames2 = SideFrames.load_char(ICE_CHAR2, "devium_hielo2", FPS)["frames"]
-	for an in ["rise", "cast", "summon", "hit"]:
-		_frames2.set_animation_loop(an, false)
-	boss = DeviumBoss.new()
-	boss.setup(main, data, ch, seat, main.shell_tex, main.shell_pivot)
-	boss.facing = -1.0
-	boss.z_index = 1
+	boss = BOSS.instantiate()
+	boss.setup(main, seat)
 	main.world.add_child(boss)
 	main.enemies.append(boss)
 	boss.defeated.connect(_on_defeated)
-	_aura = Vfx.glow_sprite(AURA_COLD, 320.0)
-	_aura.position = Vector2(0, -110)
-	_aura.z_index = -1
-	boss.add_child(_aura)
-	_mist = CPUParticles2D.new()
-	_mist.amount = 26
-	_mist.lifetime = 1.6
-	_mist.texture = Vfx.radial()
-	_mist.material = Vfx.additive()
-	_mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_mist.emission_rect_extents = Vector2(70, 20)
-	_mist.position = Vector2(0, -20)
-	_mist.direction = Vector2(0, -1)
-	_mist.spread = 25.0
-	_mist.gravity = Vector2.ZERO
-	_mist.initial_velocity_min = 40.0
-	_mist.initial_velocity_max = 90.0
-	_mist.scale_amount_min = 0.08
-	_mist.scale_amount_max = 0.16
-	_mist.color = Color(ICE_COLOR, 0.55)
-	_mist.emitting = false
-	boss.add_child(_mist)
-	# aliento frio: bocanadas cortas delante de la capucha
-	_breath = CPUParticles2D.new()
-	_breath.amount = 10
-	_breath.lifetime = 0.9
-	_breath.one_shot = true
-	_breath.explosiveness = 0.6
-	_breath.texture = Vfx.radial()
-	_breath.material = Vfx.additive()
-	_breath.direction = Vector2(1, -0.15)
-	_breath.spread = 18.0
-	_breath.gravity = Vector2(0, -10)
-	_breath.initial_velocity_min = 30.0
-	_breath.initial_velocity_max = 60.0
-	_breath.damping_min = 30.0
-	_breath.damping_max = 50.0
-	_breath.scale_amount_min = 0.06
-	_breath.scale_amount_max = 0.12
-	_breath.color = Color(0.8, 0.92, 1.0, 0.35)
-	_breath.emitting = false
-	_breath.z_index = 1
-	boss.add_child(_breath)
+	_frames1 = boss.sprite.sprite_frames
+	_aura = boss.get_node("Aura")
+	_mist = boss.get_node("Niebla")
+	_breath = boss.get_node("Aliento")   # aliento frio: bocanadas cortas delante de la capucha
 
 
 # ---------------------------------------------------------------- consultas
@@ -473,7 +423,7 @@ func reset() -> void:
 	boss.damage_mult = 1.0
 	boss.position = seat
 	boss.facing = -1.0
-	boss.sprite.self_modulate = data.tint
+	boss.sprite.self_modulate = Color.WHITE
 	boss.sprite.position = Vector2.ZERO
 	_set_frames(_frames1)
 	boss.sprite.play("sit")
@@ -1192,15 +1142,12 @@ func _do_statues() -> void:
 			n.modulate.a = 0.4 + 0.6 * absf(sin(_act_t * 16.0))
 		return
 	if not _tele.is_empty():
-		var look: Array = main.enemy_look(&"novice")
-		var sd: EnemyData = load("res://data/enemies/ice_statue.tres")
 		var i := 0
 		for n in _tele:
 			var x: float = n.get_meta("x")
-			var e := Enemy.new()
-			e.setup(main, sd, look[1], Vector2(x, ground_y(x)), main.shell_tex, main.shell_pivot)
+			var e: Enemy = STATUE.instantiate()
+			e.setup(main, Vector2(x, ground_y(x)))
 			e.max_hp = data.statue_hp
-			e.z_index = 1
 			e.add_child(StatueAI.new(self, e, i))
 			main.world.add_child(e)
 			main.enemies.append(e)
@@ -1308,7 +1255,7 @@ func _phase_shift() -> void:
 		if is_instance_valid(st):
 			st.shatter()
 	stalags.clear()
-	_set_frames(_frames2)   # el hielo le crece
+	_set_frames(boss.phase2_frames)   # el hielo le crece
 	boss.sprite.play("summon")
 	boss.sprite.self_modulate = Color(0.92, 0.97, 1.0)
 	var tw := _aura.create_tween()

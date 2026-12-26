@@ -24,4 +24,6 @@ Esa referencia está fijada en 4.6: las novedades de 4.7 y 4.8 no están documen
   paleta de `tools/comfyui/palette.py` (art bible del 2D).
 - Personajes de perfil mirando a la derecha (Godot voltea); anims en `<nombre>_side.json`; pivote en los pies:
   `offset` = `godot_offset`. El brazo de Halbert es una pieza aparte que gira al ángulo exacto.
+- Cada personaje es una escena en `scenes/characters/` con sus nodos a la vista (los enemigos heredan de `enemigo.tscn`);
+  nada de montar personajes por código. Animaciones en `assets/characters/<nombre>/<nombre>.tres`.
 - `art/`, `tools/` y `old/` llevan `.gdignore`: Godot no los importa.

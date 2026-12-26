@@ -94,7 +94,7 @@ func area(center: Vector2, radius_units: float, attack: AttackData, opts := {}) 
 	## golpe en area (mina, explosion): cada alcanzado pasa por hit() (puede reaccionar)
 	var hit_list := []
 	for e in arena.enemies.duplicate():
-		if not e.dead and Side.dist_units(center, e.position) <= radius_units + e.data.radius:
+		if not e.dead and Side.dist_units(center, e.position) <= radius_units + e.radius:
 			hit_list.append(e)
 	for e in hit_list:
 		var o := opts.duplicate()
@@ -149,7 +149,7 @@ func _powder(r: ReactionData, source: Enemy, attack: AttackData, chain: int) -> 
 	arena.shake(10.0 + 4.0 * chain)
 	var next := []
 	for e in arena.enemies.duplicate():
-		if e == source or e.dead or Side.dist_units(center, e.position) > r.radius + e.data.radius:
+		if e == source or e.dead or Side.dist_units(center, e.position) > r.radius + e.radius:
 			continue
 		var d := Side.to_world(e.position - center)
 		var dirw := d.normalized() if d.length() > 1.0 else Vector2.DOWN

@@ -4,6 +4,8 @@ extends CharacterBody2D
 ## en cualquier angulo (el cuerpo mira hacia donde apunta y el brazo con el baculo, una pieza de pixel art aparte,
 ## gira hasta el angulo exacto; al pintarse en el SubViewport de 640x360 gira sobre la rejilla de pixeles) y lanzar
 ## andando o en el aire (breve suspension al lanzar en el aire).
+## Escena: scenes/characters/halbert.tscn (choque, cuerpo, brazo y capas del alma). La posicion del nodo Brazo es el
+## hombro. AuraCuerpo y AuraBrazo son las siluetas que solo ve la vista del resplandor (capa de visibilidad 2).
 ## La entrada llega de main.read_input() (teclado/raton/mando o el piloto de la demo).
 
 const CHARS := "res://assets/characters/"
@@ -26,8 +28,6 @@ const DROP_TIME := 0.25            # bajar de una repisa: sin chocar con las atr
 @export var back_margin := 20.0
 
 var main: Node
-var body: AnimatedSprite2D
-var arm: Sprite2D
 var gravity := 2.0 * JUMP_H / (T_APEX * T_APEX)
 var jump_v := 2.0 * JUMP_H / T_APEX
 var facing := 1.0
@@ -46,13 +46,7 @@ var soul := 15.0                   # valor del Alma (combat.soul), lo pone main 
 @export var aura_radius := 6.0      # alcance del resplandor en pixeles de juego
 var aura_color := Color.WHITE       # lo leen main y el shader del resplandor
 var aura_alpha := 0.0
-var _aura_body: AnimatedSprite2D
-var _aura_arm: Sprite2D
-var _aura_mat: ShaderMaterial
 var _eyes_mat: ShaderMaterial
-var _soul_eyes: AnimatedSprite2D
-var _soul_cracks: AnimatedSprite2D
-var _shadow: AnimatedSprite2D
 var _l_prev := false
 var _forced := ""
 var _forced_t := 0.0
@@ -66,72 +60,24 @@ var _landing := 0.0
 var _kick := 0.0
 var _jump_held := false
 var _over := 0.0                   # grados que el cursor pasa de la vertical por detras (0 = dentro del rango)
+@onready var body: AnimatedSprite2D = $Cuerpo
+@onready var arm: Sprite2D = $Brazo
+@onready var _aura_body: AnimatedSprite2D = $AuraCuerpo
+@onready var _aura_arm: Sprite2D = $AuraBrazo
+@onready var _soul_eyes: AnimatedSprite2D = $Ojos
+@onready var _soul_cracks: AnimatedSprite2D = $Grietas
+@onready var _shadow: AnimatedSprite2D = $Sombra
 
 
 func _ready() -> void:
-	collision_layer = 4
-	collision_mask = 1 | 2
-	floor_snap_length = 8.0
-	var shape := CollisionShape2D.new()
-	var cap := CapsuleShape2D.new()
-	cap.radius = 24.0
-	cap.height = 176.0
-	shape.shape = cap
-	shape.position = Vector2(0, -88)
-	add_child(shape)
-	# hojas del pipeline por piezas (tools/artgen/pixel/halbert_anims.py): SpriteFrames + datos del brazo
+	# datos del brazo del pipeline por piezas (tools/artgen/pixel/halbert_anims.py); lo demas, en la escena
 	_meta = JSON.parse_string(FileAccess.get_file_as_string(CHARS + "halbert/halbert_side.json"))
-	body = AnimatedSprite2D.new()
-	body.sprite_frames = load(CHARS + "halbert/halbert.tres")
-	body.offset = Vector2(_meta["godot_offset"][0], _meta["godot_offset"][1])
-	body.material = _entity_material()
-	add_child(body)
-	body.play("idle")
-	arm = Sprite2D.new()
-	arm.texture = load(CHARS + "halbert/" + String(_meta["arm"]["file"]))
 	_angles = _meta["arm"]["angles"]
-	arm.hframes = _angles.size()  # celdas centradas en el hombro, una por angulo (giradas con RotSprite)
 	_staff = float(_meta["arm"]["length"])
 	_arm_anims = _meta["arm_layer"]
-	var soul: SpriteFrames = load(CHARS + "halbert/halbert_soul.tres")
-	_shadow = AnimatedSprite2D.new()
-	_shadow.sprite_frames = body.sprite_frames
-	_shadow.offset = body.offset
-	_shadow.modulate = Color(0.16, 0.04, 0.24, 0.55)
-	_shadow.z_index = -2  # detras del aura
-	_soul_eyes = AnimatedSprite2D.new()
-	_soul_cracks = AnimatedSprite2D.new()
-	for l in [_soul_cracks, _soul_eyes]:
-		l.sprite_frames = soul
-		l.offset = body.offset
-		l.z_index = 1
-	_eyes_mat = ShaderMaterial.new()
-	_eyes_mat.shader = load("res://shaders/soul_eyes.gdshader")
-	_soul_eyes.material = _eyes_mat
-	for l in [_shadow, _soul_cracks, _soul_eyes]:
-		l.visible = false
-		add_child(l)
-	# aura del alma: siluetas del cuerpo y del brazo que solo ve la vista del resplandor (capa de visibilidad 2)
-	visibility_layer = 3
-	_aura_mat = ShaderMaterial.new()
-	_aura_mat.shader = load("res://shaders/soul_silhouette.gdshader")
-	_aura_body = AnimatedSprite2D.new()
-	_aura_body.sprite_frames = body.sprite_frames
-	_aura_body.offset = body.offset
-	_aura_body.material = _aura_mat
-	_aura_body.visibility_layer = 2
-	add_child(_aura_body)
-	move_child(_aura_body, 0)
-	arm.material = body.material
-	arm.z_index = -1  # el brazo del baculo va por detras del cuerpo (la sombra del Legado, mas atras: -2)
-	add_child(arm)
-	_aura_arm = Sprite2D.new()
-	_aura_arm.texture = arm.texture
-	_aura_arm.hframes = arm.hframes
-	_aura_arm.material = _aura_mat
-	_aura_arm.visibility_layer = 2
-	add_child(_aura_arm)
-	_shoulder = Vector2(_meta["arm"]["shoulder"][0], _meta["arm"]["shoulder"][1])
+	_shoulder = arm.position
+	_eyes_mat = _soul_eyes.material
+	body.play("idle")
 
 
 func show_anim(anim: String, secs: float) -> void:
@@ -193,12 +139,6 @@ func _sync_aura_arm() -> void:
 	_aura_arm.frame = arm.frame
 	_aura_arm.flip_h = arm.flip_h
 	_aura_arm.position = arm.position
-
-
-func _entity_material() -> ShaderMaterial:
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/entity.gdshader")
-	return m
 
 
 func aim_in_range() -> bool:

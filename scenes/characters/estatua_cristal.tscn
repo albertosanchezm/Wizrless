@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/enemigo.tscn" id="base"]
+[ext_resource type="Resource" path="res://data/enemies/ice_statue.tres" id="2_bhxmp"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/novicio_c/novicio_c.tres" id="4_g6p7w"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_a2808"]
+size = Vector2(64.8, 204)
+
+[node name="EstatuaCristal" instance=ExtResource("base")]
+data = ExtResource("2_bhxmp")
+
+[node name="Sprite" parent="." index="0"]
+self_modulate = Color(0.62, 0.86, 1, 1)
+sprite_frames = ExtResource("4_g6p7w")
+animation = &"idle"
+offset = Vector2(2, -128)
+
+[node name="Barra" parent="." index="4"]
+position = Vector2(0, -235.5)
+
+[node name="Caja" parent="Cuerpo" index="0"]
+position = Vector2(0, -102)
+shape = SubResource("RectangleShape2D_a2808")
