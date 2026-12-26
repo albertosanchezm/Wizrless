@@ -791,7 +791,7 @@ func _process(delta: float) -> void:
 		if level.in_arena(halbert.position):
 			# arena: encuadre casi fijo, centrado en la fuente, que solo acompana un poco a Halbert
 			var a := level.arena_rect()
-			var c := Vector2(level.feet(level.data["devium"]).x, a.end.y - Vector2(GAME_RES).y * PX * 0.5 + 128.0)
+			var c := Vector2(level.feet(level.data["devium"]).x, a.end.y - Vector2(GAME_RES).y * PX * 0.5 + Room.SUELO_VISTO * Room.TILE)
 			var fx_: float = level.fight.focus_x(halbert.position.x) if level.fight else NAN
 			cam.position = Vector2(lerpf(c.x, halbert.position.x, 0.3) if is_nan(fx_) else fx_, c.y)
 	room.update_parallax(cam.get_screen_center_position(), Vector2(GAME_RES) * PX, region, delta)
@@ -811,9 +811,16 @@ func _frame_room(r: Rect2) -> void:
 
 
 func room_limits(r: Rect2) -> Rect2:
-	## limites de la camara en una sala: la sala con un tile de muro alrededor, y al menos lo que mide la vista
+	## limites de la camara en una sala: la sala con muro alrededor (debajo, Room.SUELO_VISTO tiles de suelo, o hasta
+	## la sala que tenga justo debajo, para no ensenarla), y al menos lo que mide la vista
 	var view := Vector2(GAME_RES) * PX
-	var g := r.grow_individual(Room.TILE * 3, Room.TILE, Room.TILE * 3, Room.TILE)   # los pasos miden 3 tiles
+	var under := Room.SUELO_VISTO * Room.TILE
+	if level:
+		for n in level.rooms:
+			var o: Rect2 = level.region_px(n)
+			if o.position.y >= r.end.y and o.position.x < r.end.x and o.end.x > r.position.x:
+				under = minf(under, o.position.y - r.end.y)
+	var g := r.grow_individual(Room.TILE * 3, Room.TILE, Room.TILE * 3, under)   # los pasos miden 3 tiles
 	if g.size.x < view.x:
 		g = Rect2(g.get_center().x - view.x * 0.5, g.position.y, view.x, g.size.y)
 	if g.size.y < view.y:

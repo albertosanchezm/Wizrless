@@ -90,7 +90,7 @@ func _build_frente(tex: Texture2D, sala: Rect2) -> void:
 		var s := _sprite(tex, FRENTE_Z, TONO_FRENTE)
 		s.light_mask = 0        # a contraluz: las antorchas no la iluminan
 		s.modulate.a = 0.0
-		s.position.y = sala.end.y + 1.2 * T - tex.get_height() * PX
+		s.position.y = sala.end.y + (Room.SUELO_VISTO + 0.2) * T - tex.get_height() * PX
 		cols.append(s)
 		xs.append(sala.get_center().x + (i - (n - 1) * 0.5) * FRENTE_CADA * T)
 	_frentes.append({"sala": sala, "cols": cols, "x": xs, "a": 0.0})

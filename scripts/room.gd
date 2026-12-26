@@ -8,6 +8,7 @@ const KIT := "res://assets/environment/claustro_px/"
 const MUROS := "res://assets/environment/castillo_px/"   # tools/artgen/pixel/muros.py
 const PANO := 8              # casillas de lado del paño de piedra (casa consigo mismo)
 const Fondos := preload("res://scripts/escuela_fondos.gd")
+const SUELO_VISTO := 3.0     # tiles de suelo que ensena la camara bajo cada sala (deja sitio a la barra del jefe)
 const TILE := 64
 
 var map: PackedStringArray

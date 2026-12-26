@@ -6,7 +6,7 @@ class_name Ajustes
 const mostrar_nombres := false
 
 ## nombre del jefe sobre su barra de vida (scripts/hud.gd)
-const nombre_jefe := false
+const nombre_jefe := true
 
 ## DEPURACION, temporal: Halbert empieza (y reaparece) en la escalinata del patio trasero, a un paso del combate con
 ## Devium ("inicio_en_arena" del json), sin emboscada en el gran salon. false = el nivel normal, desde la celda

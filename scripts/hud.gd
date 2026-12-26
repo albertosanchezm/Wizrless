@@ -181,8 +181,8 @@ func _ensure_boss_ui() -> void:
 	boss_bar.anchor_bottom = 1.0
 	boss_bar.offset_left = -640
 	boss_bar.offset_right = 640
-	boss_bar.offset_top = -26
-	boss_bar.offset_bottom = -12
+	boss_bar.offset_top = -66
+	boss_bar.offset_bottom = -52
 	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_bar.visible = false
 	add_child(boss_bar)

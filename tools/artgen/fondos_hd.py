@@ -118,7 +118,8 @@ LUZ_DE = {"patio": 48, "t2": 50, "t1": 50, "a6": 40, "k2": 36, "g3_g4": 40, "n5"
 COLORES = 40
 TRAMA = 14          # fuerza de la trama ordenada, en niveles de 0 a 255
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - 0.47
-MARGEN, CIELO_F, FRENTE_ALTO = 1.14, 0.25, 1.12     # los mismos que en scripts/escuela_fondos.gd
+MARGEN, CIELO_F = 1.14, 0.25     # los mismos que en scripts/escuela_fondos.gd
+FRENTE_MAS = 3.6     # tiles que la columna pasa de la sala: Room.SUELO_VISTO + 0,2 por debajo y un poco sobre el techo
 # sala del nivel: (imagen, material de sus muros en castillo_px/muros.png, columna de primer plano)
 NIVEL = {
     "N1 Celda": ("n1", "mamposteria"),
@@ -262,7 +263,7 @@ def anchos():
         x0, y0, x1, y1 = nivel["salas"][sala]
         out[v[0]] = (math.ceil((x1 - x0) * 16 * MARGEN), (y1 - y0) * 16)
         if len(v) > 2:
-            frentes[f"frente_{v[0]}"] = (v[2], round((y1 - y0) * 16 * FRENTE_ALTO))
+            frentes[f"frente_{v[0]}"] = (v[2], round((y1 - y0 + FRENTE_MAS) * 16))
     a, b = nivel["cielo_abierto"], nivel["salas"][nivel["cielo"]]
     w = max(a[2], b[2]) - min(a[0], b[0])
     h = max(a[3], b[3]) - min(a[1], b[1])

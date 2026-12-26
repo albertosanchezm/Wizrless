@@ -122,7 +122,7 @@ func _update_targets() -> void:
 	if lv and lv.in_arena(h.position):
 		_limits["arena"] = _limits[n]
 		var a: Rect2 = lv.arena_rect()
-		var y := a.end.y - VIEW.y * 0.5 + 128.0
+		var y := a.end.y - VIEW.y * 0.5 + Room.SUELO_VISTO * Room.TILE
 		var fx_: float = lv.fight.focus_x(h.position.x) if lv.fight else NAN
 		var x := lerpf(lv.feet(lv.data["devium"]).x, h.position.x, D.arena_acompanar) if is_nan(fx_) else fx_
 		if is_nan(_arena_x):
