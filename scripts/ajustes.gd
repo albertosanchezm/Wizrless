@@ -1,9 +1,12 @@
 class_name Ajustes
 ## Ajustes de presentacion compartidos por el HUD y los personajes.
 
-## rotulos de nombre de los personajes (sobre ellos, en la barra del jefe y el titulo al entrar en la arena).
+## rotulos de nombre de los personajes (sobre ellos y el titulo al entrar en la arena).
 ## Los nombres siguen en los datos (display_name); esto solo decide si se pintan.
 const mostrar_nombres := false
+
+## nombre del jefe sobre su barra de vida (scripts/hud.gd)
+const nombre_jefe := false
 
 ## DEPURACION, temporal: Halbert empieza (y reaparece) en la escalinata del patio trasero, a un paso del combate con
 ## Devium ("inicio_en_arena" del json), sin emboscada en el gran salon. false = el nivel normal, desde la celda

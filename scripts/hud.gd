@@ -179,10 +179,11 @@ func _ensure_boss_ui() -> void:
 	boss_bar.anchor_right = 0.5
 	boss_bar.anchor_top = 1.0
 	boss_bar.anchor_bottom = 1.0
-	boss_bar.offset_left = -420
-	boss_bar.offset_right = 420
-	boss_bar.offset_top = -30
-	boss_bar.offset_bottom = -10
+	boss_bar.offset_left = -640
+	boss_bar.offset_right = 640
+	boss_bar.offset_top = -26
+	boss_bar.offset_bottom = -12
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_bar.visible = false
 	add_child(boss_bar)
 	hint_label = _ui_label(16, Color(1, 1, 1, 0.75))
@@ -221,17 +222,16 @@ func _ensure_boss_ui() -> void:
 	add_child(center_label)
 
 
-func show_boss(boss_name: String, mark: float) -> void:
+func show_boss(boss_name: String, _mark := 0.0) -> void:
 	_ensure_boss_ui()
-	boss_bar.boss_name = boss_name if Ajustes.mostrar_nombres else ""
-	boss_bar.mark = mark
+	boss_bar.boss_name = boss_name if Ajustes.nombre_jefe else ""
 	boss_bar.visible = true
+	boss_bar.reset()
 
 
 func set_boss(frac: float) -> void:
 	if boss_bar and not is_equal_approx(boss_bar.value, frac):
-		boss_bar.value = frac
-		boss_bar.queue_redraw()
+		boss_bar.set_value(frac)
 
 
 func hide_boss() -> void:
@@ -304,21 +304,71 @@ func show_level_end(title: String, lines: Array) -> void:
 
 class _BossBar:
 	extends Control
+	## vida del jefe: linea roja larga y fina, sin marco. Al quitarle vida, el tramo perdido queda un momento en
+	## marfil y luego se recoge hacia el rojo; en reposo queda solo la punta. El hueco es un velo oscuro
+	const H := 14.0
+	const TIP := 6.0             # punta de marfil en reposo (px)
+	const TRAIL_WAIT := 0.45     # s que aguanta el tramo perdido tras el ultimo golpe
+	const TRAIL_SPEED := 0.22    # fraccion de la barra por segundo
 	var boss_name := ""
 	var value := 1.0
-	var mark := 0.6
+	var trail := 1.0
+	var _wait := 0.0
+
+	func reset() -> void:
+		value = 1.0
+		trail = 1.0
+		_wait = 0.0
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.6)
+		queue_redraw()
+
+	func set_value(v: float) -> void:
+		v = clampf(v, 0.0, 1.0)
+		if v < value:
+			_wait = TRAIL_WAIT
+		value = v
+		trail = maxf(trail, v)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not visible or trail <= value:
+			return
+		_wait -= delta
+		if _wait <= 0.0:
+			trail = move_toward(trail, value, TRAIL_SPEED * (3.0 if value <= 0.0 else 1.0) * delta)
+			queue_redraw()
+			if trail <= 0.0:
+				create_tween().tween_property(self, "modulate:a", 0.0, 0.4)   # derrotado: no tapa la decision
+
+	func _band(x0: float, x1: float, y0: float, y1: float, top: Color, bottom: Color) -> void:
+		if x1 > x0:
+			draw_polygon([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)],
+					[top, top, bottom, bottom])
 
 	func _draw() -> void:
 		var w := size.x
-		var font := ThemeDB.fallback_font
-		draw_string_outline(font, Vector2(0, -8), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.85))
-		draw_string(font, Vector2(0, -8), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.95, 0.85, 0.8))
-		draw_rect(Rect2(-3, 3, w + 6, 14), Color(0, 0, 0, 0.75))
-		draw_rect(Rect2(0, 6, w, 8), Color(0.25, 0.08, 0.1, 0.9))
-		draw_rect(Rect2(0, 6, w * clampf(value, 0.0, 1.0), 8),
-				Color(0.85, 0.2, 0.22) if value > mark else Color(0.45, 0.8, 1.0))
-		var mx := w * mark
-		draw_rect(Rect2(mx - 1.5, 1, 3, 18), Color(0.95, 0.92, 0.85, 0.9))
+		if boss_name != "":
+			var font := ThemeDB.fallback_font
+			draw_string(font, Vector2(-8, -12), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0, 0, 0, 0.6))
+			draw_string(font, Vector2(-10, -14), boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(0.88, 0.89, 0.92))
+		# sombra suave alrededor, para que se lea sobre cualquier fondo
+		_band(-2, w + 2, -7, 0, Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.55))
+		_band(-2, w + 2, H, H + 7, Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.0))
+		# hueco: velo oscuro con un filo claro abajo y un remate a la derecha
+		_band(0, w, 0, H, Color(0.03, 0.02, 0.04, 0.86), Color(0.1, 0.08, 0.09, 0.86))
+		draw_rect(Rect2(0, H - 1, w, 1), Color(0.55, 0.48, 0.45, 0.45))
+		draw_rect(Rect2(w - 2, -1, 2, H + 2), Color(0.5, 0.44, 0.42, 0.55))
+		# vida
+		var x := w * value
+		_band(0, x, 0, H * 0.4, Color(0.4, 0.03, 0.06), Color(0.66, 0.03, 0.06))
+		_band(0, x, H * 0.4, H, Color(0.66, 0.03, 0.06), Color(0.24, 0.01, 0.03))
+		# tramo recien perdido, o la punta
+		if value > 0.0 or trail > 0.0:
+			var x1 := minf(maxf(w * trail, x + (TIP if value > 0.0 else 0.0)), w)
+			var x0 := minf(x, w - TIP) if value > 0.0 else 0.0
+			_band(x0, x1, -1, H * 0.45, Color(0.72, 0.7, 0.68), Color(0.93, 0.91, 0.86))
+			_band(x0, x1, H * 0.45, H + 1, Color(0.93, 0.91, 0.86), Color(0.58, 0.55, 0.53))
 
 
 class _HoldBox:
