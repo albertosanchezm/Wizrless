@@ -105,17 +105,15 @@ func _process(delta: float) -> void:
 		_clear_tele()
 		set_process(false)
 		return
-	if e.arena.dialogue_active:   # dialogo abierto: nadie ataca
-		_clear_tele()
+	if e.arena.dialogue_active:   # dialogo abierto: nadie ataca, y el aviso en curso se cancela (al cerrarse,
+		_cancel_tele()            # vuelve a empezar desde "engage": seguir en "tele" sin su brillo fallaba)
 		_play("idle")
 		return
 	if e.status.is_rooted() or (e.sprite.animation == "hit" and e.sprite.is_playing()):
-		_clear_tele()
 		if state == "tele":
-			state = "engage"
-			cd = 0.8
 			var k := "interrumpidos_" + String(e.data.id)    # aviso cortado (informe de los pilotos)
 			e.arena.bolts[k] = int(e.arena.bolts.get(k, 0)) + 1
+		_cancel_tele()
 		return
 	var sees := sees_halbert()
 	var spd := e.data.speed * Side.PPU
@@ -218,6 +216,14 @@ func _fire() -> void:
 	_clear_tele()
 	state = "engage"
 	cd = e.data.attack.cooldown + randf_range(0.2, 1.0)
+
+
+func _cancel_tele() -> void:
+	## aviso cortado (golpe, raices, dialogo): fuera el brillo y la linea, y de vuelta a "engage" con algo de espera
+	_clear_tele()
+	if state == "tele":
+		state = "engage"
+		cd = 0.8
 
 
 func _clear_tele() -> void:
