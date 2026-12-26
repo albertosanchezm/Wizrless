@@ -88,10 +88,38 @@ func _clamp(n: String, p: Vector2, free_bottom := false) -> Vector2:
 	return p
 
 
+## caja de Halbert (respecto a sus pies) y margen que siempre quedan dentro de la vista, por encima de los limites
+## de sala: en un paso entre salas o en una transicion, la camara nunca lo deja fuera ni cortado
+const CAJA := Rect2(-48, -240, 96, 248)
+const CAJA_MARGEN := 48.0
+
+
+static func keep_in(center: Vector2, feet: Vector2) -> Vector2:
+	var b := Rect2(feet + CAJA.position, CAJA.size).grow(CAJA_MARGEN)
+	var half := VIEW * 0.5
+	center.x = clampf(center.x, b.end.x - half.x, b.position.x + half.x)
+	center.y = clampf(center.y, b.end.y - half.y, b.position.y + half.y)
+	return center
+
+
 func _smooth(n: String, want: Vector2, tau: float, dt: float, snap := false) -> void:
 	var t: Node2D = _targets[n]
 	var goal := _clamp(n, want)
 	t.position = goal if snap or tau <= 0.0 else t.position.lerp(goal, 1.0 - exp(-dt / tau))
+	# Halbert dentro, despues del suavizado: entre dos puntos que lo contienen, la transicion tambien lo contiene
+	t.position = keep_in(t.position, main.halbert.position)
+
+
+func view_center(feet: Vector2, facing: float, keep := true) -> Vector2:
+	## donde se queda la camara con Halbert quieto en feet (para la comprobacion de encuadre del piloto)
+	var lv = main.level
+	var c := feet + Vector2(facing * D.adelanto, -D.altura)
+	if lv:
+		var r: Rect2 = main.room_limits(lv.region_px(lv.room_at(feet)))
+		var half := VIEW * 0.5
+		c.x = r.get_center().x if r.size.x <= VIEW.x else clampf(c.x, r.position.x + half.x, r.end.x - half.x)
+		c.y = r.get_center().y if r.size.y <= VIEW.y else clampf(c.y, r.position.y + half.y, r.end.y - half.y)
+	return keep_in(c, feet) if keep else c
 
 
 func _update_targets() -> void:
@@ -113,7 +141,7 @@ func _update_targets() -> void:
 		_region = Rect2(Vector2.ZERO, main.room.size_px())
 	if not _cams.has(n):
 		_limits[n] = main.room_limits(_region)
-		_make(n, D.transicion_sala, _clamp(n, follow))
+		_make(n, D.transicion_sala, keep_in(_clamp(n, follow), h.position))
 	_room = n
 	for r in _limits:
 		if not r in ["arena", "dialogo"]:

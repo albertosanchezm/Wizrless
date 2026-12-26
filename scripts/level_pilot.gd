@@ -754,6 +754,60 @@ func _romper_test(s: Dictionary, delta: float) -> bool:
 	return false
 
 
+func _encuadre_check() -> void:
+	## para cada casilla donde Halbert puede estar (de pie en suelo o repisa, y hasta 3 casillas por encima en el
+	## salto), mirando a los dos lados: cabe entera su caja en la vista? Sin y con keep_in (la camara de ahora).
+	## Fuera de toda sala (pasos), la camara es la de la sala de la que viene: se prueban todas las vecinas
+	var lv = main.level
+	var cam: CamaraJuego = main.get("camara")
+	if lv == null or cam == null:
+		_log("encuadre: sin nivel o sin camara fantasma")
+		return
+	var map: Array = main.room.map
+	var fallos := [0, 0]
+	var total := 0
+	var donde := {}
+	var saved: String = lv._room_name
+	for y in range(1, map.size() - 1):
+		var row: String = map[y]
+		for x in range(1, row.length() - 1):
+			if row[x] == "#" or not (map[y + 1][x] == "#" or map[y + 1][x] == "="):
+				continue
+			for k in 4:
+				var ty := y - k
+				if ty < 0 or map[ty][x] == "#":
+					break
+				var feet := Vector2(x * T + T * 0.5, (y + 1 - k) * T)
+				var tile := Vector2i(x, ty)
+				var vecinas := []
+				for n in lv.rooms:
+					if lv.rooms[n].grow(1).has_point(tile):
+						vecinas = [n]
+						break
+				if vecinas.is_empty():
+					for n in lv.rooms:
+						if lv.rooms[n].grow(5).has_point(tile):
+							vecinas.append(n)
+				total += 1
+				for keep in [false, true]:
+					var bad := false
+					for n in vecinas:
+						lv._room_name = n
+						for f in [-1.0, 1.0]:
+							var c: Vector2 = cam.view_center(feet, f, keep)
+							var v := Rect2(c - CamaraJuego.VIEW * 0.5, CamaraJuego.VIEW)
+							if not v.encloses(Rect2(feet + CamaraJuego.CAJA.position, CamaraJuego.CAJA.size)):
+								bad = true
+					if bad:
+						fallos[1 if keep else 0] += 1
+						if not keep:
+							var key: String = vecinas[0] if vecinas.size() == 1 else "paso entre " + ", ".join(vecinas)
+							donde[key] = donde.get(key, 0) + 1
+	lv._room_name = saved
+	report["encuadre"] = {"casillas": total, "fallaban_antes": fallos[0], "fallan_ahora": fallos[1], "donde_antes": donde}
+	_log("encuadre: %s" % JSON.stringify(report["encuadre"]))
+
+
 func _esquirlas_test(s: Dictionary, delta: float) -> bool:
 	## Halbert quieto sobre un rastro de esquirlas ya armado: un disparo al suelo delante; cuenta casillas limpias
 	var f: DeviumFight = main.level.fight
@@ -1045,6 +1099,11 @@ func step(delta: float) -> void:
 		main.level.fight.restart_for_test()
 		main.heal_player()
 		main.cooldowns.clear()
+		i += 1
+		t = 0.0
+		return
+	if s.has("encuadre"):
+		_encuadre_check()
 		i += 1
 		t = 0.0
 		return

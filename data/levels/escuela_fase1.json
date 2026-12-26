@@ -24,7 +24,8 @@
   "S2 Túnel de carros": [309, 110, 344, 127],
   "T1 Huerto": [308, 82, 356, 106],
   "T2 Claustro": [356, 82, 404, 106],
-  "T3-T4 Patio de la fuente": [407, 82, 458, 106]
+  "T3-T4 Patio de la fuente": [407, 82, 458, 106],
+  "S2b Boca del t\u00fanel": [344, 106, 356, 115]
  },
  "pasos": [
   [88, 23, 91, 28],
@@ -332,6 +333,8 @@
   ["bancal", 335, 106],
   ["farol", 341, 106],
   ["farol", 357, 106],
+  ["boca_tunel", 349, 115],
+  ["boca_tunel_brocal", 350, 106],
   ["seto", 361, 106],
   ["bancal", 368, 106],
   ["farol", 374, 106],

@@ -175,6 +175,10 @@ func _ready() -> void:
 	_build_decor()
 	_build_muebles()
 	_build_piezas()
+	if data.has("fondos"):
+		var marcos := EscuelaMarcos.new()
+		add_child(marcos)
+		marcos.build(self)
 	_build_patio_platforms()
 	for g in data["puertas_combate"]:
 		var gate := Gate.new()
@@ -401,6 +405,11 @@ func _build_piezas() -> void:
 			var l := Vfx.point_light(Color(1.0, 0.6, 0.35), 380.0, 0.6)
 			l.position = foot + Vector2(0, -70)
 			add_child(l)
+		if it[0] == "boca_tunel":
+			# luz calida que sale del tunel por la boca
+			var lb := Vfx.point_light(Color(1.0, 0.68, 0.42), 520.0, 0.55)
+			lb.position = foot + Vector2(-4.0 * T, -2.0 * T)
+			add_child(lb)
 		if it[0] == "farol":
 			var lf := Vfx.point_light(Color(1.0, 0.74, 0.45), 520.0, 0.7)
 			lf.position = foot + Vector2(0, -230)
