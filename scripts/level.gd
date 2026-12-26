@@ -125,10 +125,11 @@ func setup(m: Node, d: Dictionary) -> void:
 
 
 func debug_start() -> bool:
-	## inicio junto a la arena (Ajustes.inicio_en_arena), en el punto "inicio_en_arena" del json. Los recorridos del
+	## inicio junto a la arena (Ajustes.inicio_en_arena o "-- --arena"), en el punto "inicio_en_arena" del json. Los recorridos del
 	## piloto (--demo-nivel) empiezan siempre en la celda, con todos los enemigos
-	return Ajustes.inicio_en_arena and data.has("inicio_en_arena") \
-			and not OS.get_cmdline_user_args().has("--demo-nivel")
+	var args := OS.get_cmdline_user_args()
+	return (Ajustes.inicio_en_arena or args.has("--arena")) and data.has("inicio_en_arena") \
+			and not args.has("--demo-nivel")
 
 
 func arena_gate() -> int:
