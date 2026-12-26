@@ -419,6 +419,10 @@ func _build_piezas() -> void:
 			add_child(lf)
 
 
+const CHIMENEA_TONO := Color(0.8, 0.78, 0.8)
+const CHIMENEA_LUZ := 2            # capa de luz propia: las luces de la sala no tinen la chimenea
+
+
 static func chimenea_variante() -> String:
 	## Ajustes.chimenea; para comparar sin tocarlo, CHIMENEA=C1|C2|C3|- en el entorno ("-" = el horno antiguo)
 	var e := OS.get_environment("CHIMENEA")
@@ -438,7 +442,10 @@ func _chimenea(it: Array, lit: bool) -> void:
 	var org := foot - Vector2(roundf(size.x * 0.5 / 4.0) * 4.0, size.y)
 	body.position = org
 	body.z_index = -8
-	body.modulate = MUEBLES_TONO
+	# piedra gris parda, como en la lamina: sin el tinte de los muebles y sin las luces calidas de la sala; solo la
+	# luz de su propio fuego (capa 2) le da en la boca del hogar
+	body.modulate = CHIMENEA_TONO
+	body.light_mask = CHIMENEA_LUZ
 	add_child(body)
 	# tiro: de lo alto del cuerpo al techo (la primera casilla de roca por encima)
 	var tx := int(floor((foot.x) / T))
@@ -457,7 +464,8 @@ func _chimenea(it: Array, lit: bool) -> void:
 		f.region_rect = Rect2(0, fh - fmod(h, fh), f.texture.get_width(), h)
 		f.position = Vector2(org.x + float(meta["tiro_x"]) * 4.0, org.y + 4.0 - h)
 		f.z_index = -9
-		f.modulate = MUEBLES_TONO
+		f.modulate = CHIMENEA_TONO
+		f.light_mask = CHIMENEA_LUZ
 		add_child(f)
 	if not lit:
 		return
@@ -480,8 +488,9 @@ func _chimenea(it: Array, lit: bool) -> void:
 	fire.play()
 	add_child(fire)
 	# luz calida, suave y discreta, que parpadea sobre el hogar y el suelo
-	var l := Vfx.point_light(Color(1.0, 0.6, 0.32), 420.0, 0.55)
-	l.position = fire.position + Vector2(fw * 0.5, float(fu[3]) * 2.0)
+	var l := Vfx.point_light(Color(1.0, 0.6, 0.32), 230.0, 0.55)
+	l.position = fire.position + Vector2(fw * 0.5, float(fu[3]) * 3.0)
+	l.range_item_cull_mask = 1 | CHIMENEA_LUZ     # el suelo y los personajes cercanos, y la boca del hogar
 	add_child(l)
 	var tw := l.create_tween().set_loops()
 	for e in [0.62, 0.48, 0.58, 0.44, 0.6, 0.5]:
