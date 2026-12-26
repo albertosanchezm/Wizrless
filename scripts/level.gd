@@ -390,6 +390,9 @@ func _build_piezas() -> void:
 	## piezas de la escuela (tools/artgen/pixel/escuela_piezas.py): "piezas": [[nombre, x, y], ...], decorado con
 	## los pies en el suelo del tile y
 	for it in data.get("piezas", []):
+		if String(it[0]).begins_with("horno") and chimenea_variante() != "":
+			_chimenea(it, it[0] == "horno")
+			continue
 		var s := Sprite2D.new()
 		s.texture = load(PIEZAS + String(it[0]) + ".png")
 		s.centered = false
@@ -414,6 +417,75 @@ func _build_piezas() -> void:
 			var lf := Vfx.point_light(Color(1.0, 0.74, 0.45), 520.0, 0.7)
 			lf.position = foot + Vector2(0, -230)
 			add_child(lf)
+
+
+static func chimenea_variante() -> String:
+	## Ajustes.chimenea; para comparar sin tocarlo, CHIMENEA=C1|C2|C3|- en el entorno ("-" = el horno antiguo)
+	var e := OS.get_environment("CHIMENEA")
+	return Ajustes.chimenea if e == "" else ("" if e == "-" else e)
+
+
+func _chimenea(it: Array, lit: bool) -> void:
+	## chimenea (Ajustes.chimenea) en el sitio de un horno: cuerpo apoyado en el suelo, tiro repetido hasta el techo,
+	## fuego animado y una luz calida que parpadea. Decorado detras de los personajes: no dana ni choca
+	var v := chimenea_variante()
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PIEZAS + "chimenea.json"))[v]
+	var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
+	var body := Sprite2D.new()
+	body.texture = load(PIEZAS + "chimenea_%s%s.png" % [v, "" if lit else "_apagada"])
+	body.centered = false
+	var size := body.texture.get_size()
+	var org := foot - Vector2(roundf(size.x * 0.5 / 4.0) * 4.0, size.y)
+	body.position = org
+	body.z_index = -8
+	body.modulate = MUEBLES_TONO
+	add_child(body)
+	# tiro: de lo alto del cuerpo al techo (la primera casilla de roca por encima)
+	var tx := int(floor((foot.x) / T))
+	var ty := int(floor((org.y - 1.0) / T))
+	while ty > 0 and not main.room.solid_at(Vector2(tx * T + T * 0.5, ty * T + T * 0.5)):
+		ty -= 1
+	var top := float(ty + 1) * T
+	if top < org.y:
+		var f := Sprite2D.new()
+		f.texture = load(PIEZAS + "chimenea_%s_tiro.png" % v)
+		f.centered = false
+		f.region_enabled = true
+		f.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		var fh := f.texture.get_height()
+		var h := ceilf((org.y - top) / fh) * fh + 4.0
+		f.region_rect = Rect2(0, fh - fmod(h, fh), f.texture.get_width(), h)
+		f.position = Vector2(org.x + float(meta["tiro_x"]) * 4.0, org.y + 4.0 - h)
+		f.z_index = -9
+		f.modulate = MUEBLES_TONO
+		add_child(f)
+	if not lit:
+		return
+	var fu: Array = meta["fuego"]
+	var fire := AnimatedSprite2D.new()
+	var frames := SpriteFrames.new()
+	var sheet: Texture2D = load(PIEZAS + "chimenea_%s_fuego.png" % v)
+	var fw := float(fu[2]) * 4.0
+	for k in int(meta["fotogramas"]):
+		var at := AtlasTexture.new()
+		at.atlas = sheet
+		at.region = Rect2(k * fw, 0, fw, float(fu[3]) * 4.0)
+		frames.add_frame(&"default", at)
+	frames.set_animation_speed(&"default", 10.0)
+	fire.sprite_frames = frames
+	fire.centered = false
+	fire.position = org + Vector2(float(fu[0]), float(fu[1])) * 4.0
+	fire.z_index = -7
+	fire.frame = randi() % int(meta["fotogramas"])
+	fire.play()
+	add_child(fire)
+	# luz calida, suave y discreta, que parpadea sobre el hogar y el suelo
+	var l := Vfx.point_light(Color(1.0, 0.6, 0.32), 420.0, 0.55)
+	l.position = fire.position + Vector2(fw * 0.5, float(fu[3]) * 2.0)
+	add_child(l)
+	var tw := l.create_tween().set_loops()
+	for e in [0.62, 0.48, 0.58, 0.44, 0.6, 0.5]:
+		tw.tween_property(l, "energy", e, randf_range(0.09, 0.2))
 
 
 func _close_initial() -> void:

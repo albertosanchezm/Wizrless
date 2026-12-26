@@ -13,6 +13,10 @@ const nombre_jefe := true
 ## activa sin tocar esto arrancando con "-- --arena" (Godot --path . -- --arena)
 const inicio_en_arena := false
 
+## chimeneas de la escuela en lugar de los hornos provisionales (tools/artgen/pixel/chimeneas.py): "C1" gotica de
+## piedra, "C2" senorial con el escudo de la Escuela, "C3" de cocina con caldero; "" = el horno antiguo
+const chimenea := "C3"
+
 ## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
 const camara_fantasma := true
 
