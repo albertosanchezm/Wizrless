@@ -394,7 +394,7 @@ func _build_piezas() -> void:
 			_chimenea(it, it[0] == "horno")
 			continue
 		var s := Sprite2D.new()
-		s.texture = load(PIEZAS + String(it[0]) + ".png")
+		s.texture = load(PIEZAS + _pieza_dibujo(String(it[0]), int(it[1]), int(it[2])) + ".png")
 		s.centered = false
 		var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
 		var solid: bool = it[0] == "tonel" and main.room.solid_at(foot + Vector2(0, -T))   # apilados: son la escalera
@@ -417,6 +417,19 @@ func _build_piezas() -> void:
 			var lf := Vfx.point_light(Color(1.0, 0.74, 0.45), 520.0, 0.7)
 			lf.position = foot + Vector2(0, -230)
 			add_child(lf)
+
+
+func _pieza_dibujo(n: String, x: int, y: int) -> String:
+	## el dibujo nuevo de la pieza (<n>_v2.png; donde se repite, tambien _v2_b y _v2_c, alternados por sitio)
+	## salvo que este en Ajustes.piezas_antiguas; si no lo hay, el antiguo
+	if n in Ajustes.piezas_antiguas or OS.get_environment("PIEZAS_ANTIGUAS") != "" \
+			or not ResourceLoader.exists(PIEZAS + n + "_v2.png"):
+		return n
+	var vs: Array[String] = [n + "_v2"]
+	for suf in ["_b", "_c"]:
+		if ResourceLoader.exists(PIEZAS + n + "_v2" + suf + ".png"):
+			vs.append(n + "_v2" + suf)
+	return vs[posmod(x * 5 + y / 3, vs.size())]   # los apilados (cada 4 x 3 casillas) no repiten vecino
 
 
 const CHIMENEA_TONO := Color(0.8, 0.78, 0.8)

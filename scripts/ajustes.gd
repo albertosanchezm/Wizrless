@@ -17,6 +17,11 @@ const inicio_en_arena := false
 ## piedra, "C2" senorial con el escudo de la Escuela, "C3" de cocina con caldero; "" = el horno antiguo
 const chimenea := "C3"
 
+## piezas de la escuela redibujadas (tools/artgen/pixel/piezas_castillo.py): sale el dibujo nuevo (<pieza>_v2*.png)
+## de cada pieza que lo tenga; las que se pongan aqui vuelven al antiguo, p. ej. ["tonel", "seto"].
+## PIEZAS_ANTIGUAS=1 en el entorno las vuelve todas al antiguo, para comparar
+const piezas_antiguas: Array[String] = []
+
 ## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
 const camara_fantasma := true
 
