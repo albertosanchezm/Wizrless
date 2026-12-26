@@ -26,8 +26,8 @@ func _init(m: Node) -> void:
 
 func _traslada() -> void:
 	## los pasos del combate con Devium (level_pilot.gd) estan en las casillas del nivel retirado, cuya arena era igual:
-	## puerta en 238 y suelo en 42. Se llevan a la de la escuela
-	var dx := float(main.level.data["puerta_arena"]) - 238.0
+	## Devium en 270 y suelo en 42. Se llevan a la de la escuela
+	var dx := float(main.level.data["devium"][0]) - 270.0
 	var dy := float(main.level.data["devium"][1]) - 42.0
 	for s in steps:
 		for k in ["go", "jump_at"]:

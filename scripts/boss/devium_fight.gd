@@ -99,7 +99,7 @@ func _ready() -> void:
 	_shards = load(SHARDS)
 	var arena := level.arena_rect()
 	floor_y = arena.end.y
-	x_min = arena.position.x + 8.5 * T        # tras los escalones de la entrada
+	x_min = arena.position.x + 0.9 * T        # los escalones quedan fuera, al otro lado del muro y su puerta
 	x_max = arena.end.x - 0.9 * T
 	_plats.clear()
 	for r in level.data.get("repisas_patio", []):
@@ -187,7 +187,7 @@ func grip_at(p: Vector2) -> float:
 	## agarre del suelo para Halbert: el hielo solo cubre el suelo del patio (las repisas, a salvo); el rastro de la
 	## carga, solo sus tramos
 	if absf(p.y - floor_y) < 6.0:
-		if ice_t > 0.0 and p.x > x_min - 2.0 * T and p.x >= _ice_lo and p.x <= _ice_hi:
+		if ice_t > 0.0 and p.x > x_min - 0.9 * T and p.x >= _ice_lo and p.x <= _ice_hi:
 			return data.ice_grip
 	return 1.0
 
@@ -1013,7 +1013,7 @@ func _build_ice(lo := -INF, hi := INF) -> void:
 	for n in _ice_layer.get_children():
 		n.queue_free()
 	_ice_tiles.clear()
-	var a := int(floor(maxf(x_min - 1.5 * T, lo) / TRAIL_CELL))
+	var a := int(floor(maxf(x_min - 0.9 * T, lo) / TRAIL_CELL))
 	var b := int(floor(minf(x_max + T, hi) / TRAIL_CELL))
 	var cells := []
 	for c in range(a, b + 1):
@@ -1036,7 +1036,7 @@ var trail_total := 0.0
 func _pick_ice_span() -> void:
 	## suelo helado: solo una parte del patio (ice_fraction; 1 = todo), pegada al lado donde esta Halbert. Si ese
 	## lado ya esta muy helado por un rastro reciente de la carga, el otro, para que el rastro siga contando
-	var a := x_min - 1.5 * T
+	var a := x_min - 0.9 * T
 	var b := x_max + T
 	var w := (b - a) * clampf(data.ice_fraction, 0.0, 1.0)
 	if w >= b - a - 1.0:
@@ -1089,10 +1089,14 @@ func _stalag_spots() -> Array:
 	var shift := 0.0
 	if pocket > 0.0 and pocket < data.stalag_blast_radius * T + 64.0:
 		shift = lim_r - right_end         # sin hueco: la del extremo, pegada a la pared
+	var left_end := hx - (n - 1) * 0.5 * sp
+	pocket = left_end - (x_min - 0.9 * T)
+	if pocket > 0.0 and pocket < data.stalag_blast_radius * T + 64.0:
+		shift = x_min + 0.3 * T - left_end         # lo mismo junto al muro de la entrada
 	var out := []
 	for i in n:
 		var x: float = hx + shift + (float(i) - (n - 1) * 0.5) * sp
-		if x < x_min - 6.0 * T or x > lim_r + 1.0:
+		if x < x_min + 0.3 * T - 1.0 or x > lim_r + 1.0:
 			continue
 		if walls.any(func(w): return is_instance_valid(w) and absf(w.position.x - x) < 1.2 * T):
 			continue
@@ -1124,7 +1128,7 @@ func _chain_plan(spots: Array) -> void:
 	var toward := signf(boss.position.x - main.halbert.position.x)
 	var near := float(spots.max()) + 0.9 * T if toward > 0.0 else float(spots.min()) - 0.9 * T
 	for x in [near, near + toward * 1.5 * T]:
-		if x < x_min - 7.0 * T or x > x_max + 0.5 * T:
+		if x < x_min - 0.5 * T or x > x_max + 0.5 * T:
 			continue
 		var target := Vector2(x, floor_y) + Side.height(1.0)
 		var d := target - tip
