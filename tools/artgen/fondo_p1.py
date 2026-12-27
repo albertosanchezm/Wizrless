@@ -388,13 +388,14 @@ def banco(d, x0, x1, suelo):
 
 
 def ventanuco(d, cx, top, ancho=18, alto=22):
-    """ventanuco de celda: derrame en sombra, cristal apagado y reja; no da mas luz que una vela"""
+    """ventanuco alto: derrame en sombra, cristal apagado emplomado con un parteluz de piedra (sin reja: la escuela
+    no es una carcel); no da mas luz que una vela"""
     ocupa(cx - ancho // 2 - 4, top - 4, cx + ancho // 2 + 4, top + alto + 4, "ventana")
     d.rectangle((cx - ancho // 2 - 4, top - 4, cx + ancho // 2 + 4, top + alto + 4), fill=(30, 24, 24), outline=CONTORNO)
     d.rectangle((cx - ancho // 2, top, cx + ancho // 2, top + alto), fill=(34, 40, 52), outline=CONTORNO)
-    for x in range(cx - ancho // 2 + 4, cx + ancho // 2, 5):
-        d.line((x, top, x, top + alto), fill=(22, 20, 22))
-    d.line((cx - ancho // 2, top + alto // 2, cx + ancho // 2, top + alto // 2), fill=(22, 20, 22))
+    for y in range(top + 4, top + alto, 5):                        # emplomado fino en rombo
+        d.line((cx - ancho // 2 + 1, y, cx + ancho // 2 - 1, y), fill=(28, 32, 42))
+    d.rectangle((cx - 1, top, cx + 1, top + alto), fill=(78, 66, 60), outline=CONTORNO)       # parteluz
     d.line((cx - ancho // 2 - 4, top + alto + 4, cx + ancho // 2 + 4, top + alto + 4), fill=(96, 82, 72))
 
 
@@ -526,23 +527,100 @@ def acabado(s, img):
     return sombra_contacto(s, jerarquia(img, BRILLO.get(s.clave, 0.95)))
 
 
+def boveda_canon(s, img, arranque, flecha, borde=12):
+    """boveda de canon rebajada vista de frente, de muro a muro: arco de dovelas que arranca a la altura arranque
+    (px desde arriba) sobre impostas, con flecha px de subida; las enjutas de las esquinas de arriba son la misma
+    piedra del nivel en sombra (la masa del techo), asi el techo real se lee curvo y no hay costura con la
+    silleria de encima. Debajo del arco, la pared se oscurece hacia la clave (la boveda le hace sombra)"""
+    a = s.w / 2
+    R = (a * a + flecha * flecha) / (2 * flecha)
+    cy = arranque - flecha + R
+    xs = np.arange(s.w)
+    curva = cy - np.sqrt(np.maximum(R * R - (xs - a) ** 2, 0))           # intrados: y por columna
+    yy = np.mgrid[0:s.h, 0:s.w][0]
+    enjuta = yy < curva[None, :] - borde
+    banda = (yy >= curva[None, :] - borde) & (yy < curva[None, :])
+    bajo = (yy >= curva[None, :]) & (yy < curva[None, :] + 40)
+    a_img = np.asarray(img, dtype=np.float32).copy()
+    masa = np.asarray(piedra(s, 0.62, 0.1, 0.0, (0, 0)), dtype=np.float32)          # la silleria del techo
+    a_img[enjuta] = masa[enjuta] * (0.8 + 0.2 * np.clip(yy[enjuta] / max(arranque, 1), 0, 1))[:, None]
+    dovela = np.asarray(piedra(s, 0.85, 0.12, 0.0, (8, 4)), dtype=np.float32)
+    a_img[banda] = dovela[banda]
+    k = 0.5 + 0.5 * np.clip((yy - curva[None, :]) / 40.0, 0, 1)
+    a_img[bajo] *= k[bajo][:, None]
+    img.paste(Image.fromarray(a_img.clip(0, 255).astype(np.uint8)))
+    d = ImageDraw.Draw(img)
+    # contornos del arco y juntas radiales de las dovelas
+    pts_i = [(x, curva[x]) for x in range(0, s.w, 2)]
+    pts_e = [(x, curva[x] - borde) for x in range(0, s.w, 2)]
+    d.line(pts_i, fill=CONTORNO)
+    d.line([(x, y + 1) for x, y in pts_i], fill=(60, 48, 44))
+    d.line(pts_e, fill=CONTORNO)
+    d.line([(x, y + 1) for x, y in pts_e], fill=(112, 96, 84))
+    ang0 = math.asin(min(1.0, a / R))
+    n = 26
+    for k in range(1, n):
+        t = -ang0 + 2 * ang0 * k / n
+        xi, yi = a + R * math.sin(t), cy - R * math.cos(t)
+        xe, ye = a + (R + borde) * math.sin(t), cy - (R + borde) * math.cos(t)
+        d.line((xi, yi, xe, ye), fill=CONTORNO)
+    # impostas: molduras de arranque en cada muro
+    for x0, x1 in ((0, 14), (s.w - 15, s.w - 1)):
+        d.rectangle((x0, arranque - 2, x1, arranque + 4), fill=(78, 66, 60), outline=CONTORNO)
+        d.line((x0 + 1, arranque - 1, x1 - 1, arranque - 1), fill=(118, 100, 88))
+    ocupa(0, 0, s.w, arranque + 4, "boveda")
+    return curva
+
+
+def jofaina(d, cx, y):
+    """jarra y jofaina de barro sobre una balda (y = cara de arriba de la balda)"""
+    d.ellipse((cx - 8, y - 5, cx + 8, y + 1), fill=(150, 112, 80), outline=CONTORNO)        # jofaina
+    d.line((cx - 6, y - 4, cx + 6, y - 4), fill=(186, 150, 112))
+    jx = cx + 13
+    d.polygon([(jx - 3, y - 14), (jx + 3, y - 14), (jx + 5, y - 8), (jx + 4, y), (jx - 4, y), (jx - 5, y - 8)],
+              fill=(140, 100, 70), outline=CONTORNO)                                         # jarra
+    d.line((jx - 2, y - 12, jx - 3, y - 4), fill=(176, 138, 100))
+    d.arc((jx + 3, y - 12, jx + 9, y - 5), 270, 90, fill=CONTORNO)
+
+
+def apunte(d, x0, y0, rng):
+    """hoja de apuntes de hechizos clavada en la pared: renglones y un circulo con su glifo"""
+    d.polygon([(x0, y0), (x0 + 15, y0 + 1), (x0 + 16, y0 + 20), (x0 + 1, y0 + 19)], fill=(196, 178, 140),
+              outline=CONTORNO)
+    d.point((x0 + 8, y0 + 2), fill=(60, 50, 44))                                           # clavo
+    for y in range(y0 + 5, y0 + 11, 2):
+        d.line((x0 + 3, y, x0 + rng.randint(8, 13), y), fill=(120, 100, 80))
+    d.ellipse((x0 + 4, y0 + 11, x0 + 12, y0 + 18), outline=(110, 70, 60))
+    d.point((x0 + 8, y0 + 14), fill=(110, 70, 60))
+
+
 def n1():
-    """celda del novicio: pared desnuda de mamposteria, ventanuco alto con reja, perchero con la capa, argolla con
-    cadena y la cuenta de dias rayada; mucha pared de descanso"""
+    """dormitorio del novicio (celda monastica, no prision), abovedado: canon rebajado de muro a muro sobre
+    impostas, ventanuco alto emplomado, perchero con el habito, balda con libros, jarra y jofaina, apuntes de
+    hechizos clavados y un rebaje de piedra sobre la cama"""
     s = Sala("N1")
     rng = random.Random(1)
     img = piedra(s, 0.62)
-    cornisa(s, img)
     zocalo(s, img)
     d = ImageDraw.Draw(img)
-    ventanuco(d, s.u(79.5), 34)
+    ventanuco(d, s.u(79.5), 40)
     perchero(d, s.u(81.2), s.u(85.0), s.v(21.6))
-    argolla(d, s.u(75.0), s.v(23.0))
-    rayas(d, s.u(73.2), s.v(21.0))
-    # el muro tiene un rebaje de piedra sobre el camastro: la cama esta metida en un arco bajo
-    hornacina(s, img, s.u(69.0), s.u(74.0), 54, 0.3)          # centrada en el catre del juego (1A en 71)
+    # balda de pared entre la cama y la mesa: libros a un lado, jarra y jofaina al otro
+    by = s.v(21.4)
+    caja(d, (s.u(73.0), by, s.u(76.6), by + 3), NOGAL[2], NOGAL[3], NOGAL[0])
+    for cx in (s.u(73.5), s.u(76.1)):
+        mensula(d, cx, by - 5)
+    libros(d, s.u(73.2), s.u(74.6), by, rng, (8, 12))
+    jofaina(d, s.u(75.2), by)
+    apunte(d, s.u(77.0), s.v(20.4), rng)
+    # rebaje de piedra sobre la cama 1D (pies en 70: de 68,4 a 72,6)
+    hornacina(s, img, s.u(68.7), s.u(72.9), 50, 0.3)
     medios_pilares(s, img, izq=(0, s.v(23)), der=(0, s.v(23)))
-    return s, acabado(s, img)
+    img = acabado(s, img)
+    # la boveda va despues del acabado: sus enjutas son la silleria del techo del juego (sin el ajuste de plano de
+    # fondo), y asi el techo y la boveda son una misma masa, sin costura
+    boveda_canon(s, img, s.v(20.2), 58)
+    return s, img
 
 
 def n6():
@@ -1266,29 +1344,24 @@ def s2():
 
 # ------------------------------------------------------------------------------------------------ tanda 5
 def puerta_celda(d, cx, suelo, n, ancho=30, alto=58):
-    """puerta de celda cerrada, hundida en un derrame hondo y en sombra: tablas oscuras, ventanuco con reja,
-    cerrojo echado con candado y el numero tallado en el dintel; sin luz, para que no se lea como un paso"""
+    """puerta de dormitorio de novicio, cerrada: hoja de tablas de madera oscura metida en un derrame hondo y en
+    sombra, dos bisagras, tirador de anilla y el numero tallado en el dintel. Sobria, sin reja ni cerrojo, y sin
+    luz, para que no se lea como un paso"""
     x0, x1, top = cx - ancho // 2, cx + ancho // 2, suelo - alto
     ocupa(x0 - 8, top - 14, x1 + 8, suelo, "puerta")
     d.rectangle((x0 - 7, top - 7, x1 + 7, suelo - 1), fill=(24, 19, 20), outline=CONTORNO)       # derrame hondo
     d.rectangle((x0 - 3, top - 3, x1 + 3, suelo - 1), fill=(14, 11, 12))                         # sombra del hueco
-    for k in range(3):                                                                            # dovelas del dintel
+    for k in range(3):                                                                            # dintel
         d.line((x0 - 6 + k, top - 6 + k, x1 + 6 - k, top - 6 + k), fill=(40, 33, 33))
     d.rectangle((x0, top + 2, x1, suelo - 1), fill=NOGAL[2], outline=CONTORNO)                    # hoja, metida
     for x in range(x0 + 6, x1 - 2, 6):
         d.line((x, top + 3, x, suelo - 2), fill=NOGAL[0])
     d.line((x0 + 1, top + 3, x0 + 1, suelo - 2), fill=(12, 9, 10))                               # sombra del derrame
     d.line((x0 + 2, top + 3, x1 - 1, top + 3), fill=(12, 9, 10))
-    for y in (top + 12, suelo - 14):                                                              # herrajes
-        d.rectangle((x0 + 1, y, x1 - 1, y + 2), fill=(48, 46, 50))
-    d.rectangle((cx - 7, top + 18, cx + 7, top + 28), fill=(10, 8, 9), outline=(40, 38, 42))       # ventanuco con reja
-    for x in (cx - 3, cx + 1, cx + 5):
-        d.line((x, top + 18, x, top + 28), fill=(58, 56, 60))
-    d.line((cx - 7, top + 23, cx + 7, top + 23), fill=(58, 56, 60))
-    yb = top + alto // 2 + 4                                                                      # cerrojo echado
-    d.rectangle((x1 - 14, yb, x1 + 5, yb + 2), fill=(56, 54, 58), outline=(20, 18, 20))
-    d.rectangle((x1 + 1, yb + 3, x1 + 6, yb + 9), fill=(62, 54, 40), outline=(20, 18, 20))        # candado
-    d.point((x1 + 3, yb + 6), fill=(20, 18, 20))
+    d.line((x0 + 2, top + 24, x1 - 2, top + 30), fill=NOGAL[1])                                  # travesano en Z
+    for y in (top + 10, suelo - 12):                                                              # bisagras
+        d.rectangle((x0 + 1, y, x0 + 10, y + 2), fill=(48, 46, 50))
+    d.ellipse((x1 - 8, top + alto // 2, x1 - 3, top + alto // 2 + 5), outline=(70, 66, 62))       # anilla
     d.rectangle((cx - 8, top - 15, cx + 8, top - 8), fill=(58, 50, 46), outline=CONTORNO)        # numero
     for k in range(n):
         d.line((cx - 5 + k * 3, top - 13, cx - 5 + k * 3, top - 10), fill=(96, 84, 76))
