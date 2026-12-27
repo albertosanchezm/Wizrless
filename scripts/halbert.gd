@@ -79,7 +79,8 @@ func _ready() -> void:
 	_eyes_mat = _soul_eyes.material
 	body.play("idle")
 	# luz local tenue que le separa del fondo (Ajustes.luz_halbert o LUZ_HALBERT=1; apagada por defecto)
-	$LuzLocal.enabled = Ajustes.luz_halbert or OS.get_environment("LUZ_HALBERT") != ""
+	var luz_env := OS.get_environment("LUZ_HALBERT")   # "1" la enciende, "0" la apaga (pruebas)
+	$LuzLocal.enabled = luz_env == "1" or (Ajustes.luz_halbert and luz_env != "0")
 
 
 func show_anim(anim: String, secs: float) -> void:
