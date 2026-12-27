@@ -158,6 +158,7 @@ func configure_room(room: Room) -> void:
 		room.salas = rooms
 		room.exterior = sky
 		room.materiales = Room.Fondos.materiales(room.fondos_dir, rooms)
+		room.plataformas = Room.plataformas_de(room.fondos_dir, rooms)
 	if data.has("secreto"):
 		room.no_props.append(_rect_i(data["secreto"]))
 
