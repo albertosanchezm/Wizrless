@@ -11,6 +11,8 @@ var _leg_at := Vector2.ZERO
 var _tries := 0
 var _drops := 0
 var _pelea := 0.0             # s peleando en el paso actual
+## null: los altares y las puertas se usan al pasar (recorridos antiguos); el paso {"interact": false/true} lo fija
+var interact = null
 
 
 func _init(m: Node) -> void:
@@ -220,6 +222,25 @@ func step(delta: float) -> void:
 					_log("luces: %d alcanzan un trozo de fondo en %s %s %s" % [n, main.level.room_at(r.get_center()), str(r), it.texture.resource_path])
 			_log("luces: como mucho %d sobre un trozo de fondo" % peor)
 			_log("luces: %d en total" % luces.size())
+			i += 1
+			return
+		if s.has("empuja"):       # anda hacia un lado N segundos y apunta donde se queda (puertas, muros)
+			t += delta
+			move = signf(float(s.get("dir", 1.0)))
+			if t > float(s["empuja"]):
+				move = 0.0
+				_log("empuja: Halbert en %s" % str((main.halbert.position / T).snapped(Vector2(0.01, 0.01))))
+				i += 1
+				t = 0.0
+			return
+		if s.has("interact"):
+			interact = s["interact"]
+			i += 1
+			return
+		if s.has("abre_puerta"):  # abre esa puerta como si Halbert pulsara interactuar
+			for p in main.level.puertas:
+				if p.id == s["abre_puerta"]:
+					p.abre()
 			i += 1
 			return
 		if s.has("cruce"):         # luz de una zona fija del mundo mientras Halbert cruza: ver _cruce

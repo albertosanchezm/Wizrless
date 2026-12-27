@@ -216,7 +216,7 @@
  "devium": [428, 106],
  "grieta": [458, 101, 462, 106],
  "muebles": [
-  ["1A", 71, 28],
+  ["1D", 70, 28],
   ["2C", 80, 28],
   ["4A", 85, 28],
   ["3A", 100, 28],
@@ -363,6 +363,7 @@
   "puertas": [103, 142]
  },
  "cerradas_al_empezar": [142],
+ "puertas": [{"id": "N1-N2", "pos": [88, 28], "abierta": false}],
  "puerta_arena": 405,
  "armas_iniciales": ["novicio"],
  "cielo": "T3-T4 Patio de la fuente",
