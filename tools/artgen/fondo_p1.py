@@ -805,7 +805,219 @@ def k1():
     return s, acabado(s, img)
 
 
-SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3}
+# ------------------------------------------------------------------------------------------------ tanda 3
+def grada(s, img, x0, x1, top, rng):
+    """grada de madera bajo una repisa (la repisa es su asiento): frente de tablas hasta el suelo, con el banco"""
+    ocupa(x0, top, x1, s.h, "grada")
+    d = ImageDraw.Draw(img)
+    d.rectangle((x0, top + 6, x1, s.h - 1), fill=PINO[0], outline=CONTORNO)
+    for x in range(x0 + 12, x1 - 4, 12):
+        d.line((x, top + 7, x, s.h - 2), fill=NOGAL[1])
+    for y in range(top + 22, s.h - 6, 26):
+        d.line((x0 + 1, y, x1 - 1, y), fill=PINO[1])                      # travesanos
+    d.line((x0 + 1, top + 7, x1 - 1, top + 7), fill=PINO[2])
+
+
+def catedra(s, img, x0, x1, top):
+    """catedra del maestro: el estrado (repisa del juego) sobre un frente tallado y, encima, un dosel de pano rojo"""
+    ocupa(x0, 40, x1, s.h, "catedra")
+    d = ImageDraw.Draw(img)
+    d.rectangle((x0, top + 6, x1, s.h - 1), fill=NOGAL[3], outline=CONTORNO)
+    for k, px in enumerate(range(x0 + 8, x1 - 30, 36)):
+        caja(d, (px, top + 18, px + 28, s.h - 14), NOGAL[1], PINO[1])
+        d.arc((px + 4, top + 22, px + 24, top + 42), 180, 360, fill=NOGAL[3])
+    cx = (x0 + x1) // 2
+    # respaldo alto y dosel con flecos: nada plano por arriba que parezca una repisa
+    d.rectangle((cx - 26, top - 70, cx + 26, top - 2), fill=NOGAL[1], outline=CONTORNO)
+    d.rectangle((cx - 20, top - 64, cx + 20, top - 8), fill=(70, 34, 34), outline=NOGAL[0])
+    d.polygon([(cx - 40, top - 92), (cx + 40, top - 92), (cx + 34, top - 74), (cx - 34, top - 74)], fill=(84, 36, 36),
+              outline=CONTORNO)
+    for x in range(cx - 36, cx + 36, 6):
+        d.polygon([(x, top - 75), (x + 6, top - 75), (x + 3, top - 69)], fill=(110, 86, 48))
+    d.polygon([(cx - 10, top - 92), (cx, top - 104), (cx + 10, top - 92)], fill=NOGAL[2], outline=CONTORNO)
+
+
+def g3_columna(n, h):
+    """columna de primer plano de fondo_frontal (otro trabajo) para una sala con frente: se genera aparte y se copia"""
+    import tempfile
+    ff = _ff()
+    viejo = ff.GAME
+    with tempfile.TemporaryDirectory() as t:
+        ff.GAME = Path(t)
+        try:
+            ff.columna(n, h)
+            Image.open(Path(t) / f"frente_{n}_v2.webp").save(GAME / f"frente_{n}_p1.webp", lossless=True, method=6)
+        finally:
+            ff.GAME = viejo
+
+
+def a2():
+    """aula magna: gradas de madera a los lados (sus asientos son las repisas del juego) y la catedra del maestro en
+    el centro, con dosel; ventanales altos apagados de noche entre pilastras; pizarras y pupitres son del juego"""
+    ff = _ff()
+    s = Sala("A2-A3")
+    rng = random.Random(23)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    centro = s.w // 2 // 16 * 16
+    pil = [centro - 128 - 256, centro - 128, centro + 128, centro + 128 + 256]
+    for i, (a, b) in enumerate(zip([0] + pil, pil + [s.w])):
+        if a < centro < b:
+            continue
+        vidriera_noche(s, img, ff, (a + b) // 2, 22, 108, i)
+    for x in pil:
+        pilar(s, img, x)
+    rep = sorted(s.repisas(), key=lambda r: r[0])
+    alta = min(rep, key=lambda r: r[2])
+    for x0, x1, y in rep:
+        if (x0, x1, y) == alta:
+            catedra(s, img, x0, x1, y)
+        else:
+            grada(s, img, x0, x1, y, rng)
+    medios_pilares(s, img, izq=(0, None), der=(0, s.v(44)))
+    g3_columna("a2_a3", s.h)
+    return s, acabado(s, img)
+
+
+def circulo_runico(d, cx, cy, r):
+    ocupa(cx - r - 4, cy - r - 4, cx + r + 4, cy + r + 4, "circulo")
+    for rr, c in ((r, (104, 92, 84)), (r - 4, (44, 36, 34)), (r - 14, (104, 92, 84))):
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=c)
+    sig = list(GLIFOS)
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        glifo(d, round(cx + (r - 9) * math.cos(a)) - 4, round(cy + (r - 9) * math.sin(a)) - 4, sig[k % len(sig)])
+    pts = [(cx + (r - 14) * math.cos(2 * math.pi * k / 5 - math.pi / 2),
+            cy + (r - 14) * math.sin(2 * math.pi * k / 5 - math.pi / 2)) for k in range(5)]
+    for k in range(5):
+        d.line((pts[k], pts[(k + 2) % 5]), fill=(96, 84, 76))
+
+
+def losa_runas(d, x0, y0, w, h, rng):
+    """lapida de piedra empotrada con runas talladas en filas"""
+    ocupa(x0 - 2, y0 - 2, x0 + w + 2, y0 + h + 2, "losa")
+    d.rectangle((x0, y0, x0 + w, y0 + h), fill=(70, 62, 60), outline=CONTORNO)
+    d.line((x0 + 1, y0 + 1, x0 + w - 1, y0 + 1), fill=(104, 92, 84))
+    sig = list(GLIFOS)
+    for y in range(y0 + 6, y0 + h - 10, 13):
+        for x in range(x0 + 5, x0 + w - 10, 12):
+            glifo(d, x, y, rng.choice(sig))
+
+
+def a4():
+    """aula de runas, de mamposteria: circulo runico tallado en el muro y dos losas de runas; la escala de repisas de
+    la izquierda (bajada desde el aula magna) sobre mensulas de piedra"""
+    s = Sala("A4")
+    rng = random.Random(4)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    d = ImageDraw.Draw(img)
+    circulo_runico(d, s.u(55.5), 70, 40)
+    losa_runas(d, s.u(43.6), 80, 56, 84, rng)
+    losa_runas(d, s.u(58.8), 30, 50, 78, rng)
+    for x0, x1, y in s.repisas():
+        if y > 4:
+            for m in (x0 + 10, x1 - 11):
+                mensula(d, m, y)
+    medios_pilares(s, img, izq=(0, None), der=(0, s.v(65)))
+    return s, acabado(s, img)
+
+
+def diana(d, cx, cy, r):
+    ocupa(cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 8, "diana")
+    d.line((cx, cy - r - 3, cx, cy - r), fill=(40, 36, 40))
+    for k, c in enumerate(((150, 130, 88), (110, 52, 40), (150, 130, 88), (110, 52, 40), (170, 150, 104))):
+        rr = r - k * r // 5
+        d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=c, outline=CONTORNO if k == 0 else None)
+    for a in (0.4, 2.1, 4.0):                     # quemaduras de hechizos fallidos alrededor
+        x, y = cx + (r + 8) * math.cos(a), cy + (r + 8) * math.sin(a)
+        d.ellipse((x - 5, y - 4, x + 5, y + 4), fill=(30, 24, 24))
+
+
+def armero(d, x0, x1, suelo):
+    """armero de baculos de practica, de madera, contra la pared"""
+    ocupa(x0 - 2, suelo - 100, x1 + 2, suelo, "armero")
+    for y in (suelo - 80, suelo - 30):
+        d.rectangle((x0, y, x1, y + 5), fill=PINO[1], outline=CONTORNO)
+    for k, x in enumerate(range(x0 + 6, x1 - 4, 10)):
+        top = suelo - 96 + (k % 3) * 4
+        d.line((x, top, x, suelo - 2), fill=PINO[2 if k % 2 else 3], width=2)
+        d.ellipse((x - 3, top - 4, x + 3, top + 2), fill=(70, 60, 80) if k % 2 else (90, 70, 44), outline=CONTORNO)
+
+
+def monigote(d, cx, suelo):
+    """muneco de paja para practicar: poste, travesano y saco"""
+    ocupa(cx - 22, suelo - 70, cx + 22, suelo, "monigote")
+    d.rectangle((cx - 2, suelo - 64, cx + 2, suelo), fill=PINO[1], outline=CONTORNO)
+    d.rectangle((cx - 20, suelo - 50, cx + 20, suelo - 46), fill=PINO[1], outline=CONTORNO)
+    d.ellipse((cx - 12, suelo - 52, cx + 12, suelo - 20), fill=(150, 126, 76), outline=CONTORNO)
+    d.ellipse((cx - 7, suelo - 66, cx + 7, suelo - 52), fill=(160, 136, 84), outline=CONTORNO)
+    for y in (suelo - 44, suelo - 34):
+        d.line((cx - 10, y, cx + 10, y), fill=(100, 80, 46))
+    d.ellipse((cx - 4, suelo - 40, cx + 4, suelo - 32), fill=(30, 24, 24))           # quemadura
+
+
+def a5():
+    """sala de practicas: dianas con quemaduras de hechizos, armero de baculos, un muneco de paja; sillar con una
+    pilastra; las repisas sobre mensulas de piedra"""
+    s = Sala("A5")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    pilar(s, img, s.u(95.0))
+    d = ImageDraw.Draw(img)
+    diana(d, s.u(79.0), 96, 22)
+    diana(d, s.u(99.5), 80, 26)
+    armero(d, s.u(70.2), s.u(74.6), s.h - 12)
+    monigote(d, s.u(84.2), s.h - 12)
+    for x0, x1, y in s.repisas():
+        for m in (x0 + 10, x1 - 11):
+            mensula(d, m, y)
+    medios_pilares(s, img, izq=(0, s.v(65)), der=(0, s.v(65)))
+    return s, acabado(s, img)
+
+
+ROPAS = [(52, 44, 82), (78, 36, 36), (40, 60, 50), (70, 58, 40), (50, 50, 56)]
+
+
+def retrato(d, cx, top, w, h, k):
+    """retrato de un maestro antiguo: marco dorado apagado, fondo oscuro, busto con capucha o barba y su placa"""
+    x0, x1 = cx - w // 2, cx + w // 2
+    ocupa(x0 - 3, top - 3, x1 + 3, top + h + 12, "retrato")
+    d.rectangle((x0 - 3, top - 3, x1 + 3, top + h + 3), fill=(98, 78, 44), outline=CONTORNO)
+    d.rectangle((x0, top, x1, top + h), fill=(30, 26, 28), outline=(70, 54, 32))
+    ropa = ROPAS[k % len(ROPAS)]
+    d.polygon([(cx - 16, top + h), (cx + 16, top + h), (cx + 10, top + h * 0.5), (cx - 10, top + h * 0.5)],
+              fill=ropa, outline=CONTORNO)
+    d.ellipse((cx - 7, top + h * 0.26, cx + 7, top + h * 0.5), fill=(120, 96, 78), outline=CONTORNO)
+    if k % 2:
+        d.polygon([(cx - 10, top + h * 0.44), (cx, top + h * 0.18), (cx + 10, top + h * 0.44)], outline=ropa,
+                  fill=None)                                                    # capucha
+        d.pieslice((cx - 11, top + h * 0.2, cx + 11, top + h * 0.56), 180, 360, fill=ropa)
+    else:
+        d.polygon([(cx - 5, top + h * 0.42), (cx + 5, top + h * 0.42), (cx, top + h * 0.62)], fill=(150, 146, 136))
+    d.rectangle((cx - 10, top + h + 5, cx + 10, top + h + 10), fill=(98, 78, 44), outline=CONTORNO)
+
+
+def a6():
+    """galeria de maestros: retratos de los maestros antiguos en fila sobre un friso de madera; sillar; pocas cosas"""
+    ff = _ff()
+    s = Sala("A6")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    ocupa(16, s.h - 76, s.w - 16, s.h, "friso")
+    ff.friso_madera(img, 16, s.w - 16, s.h)
+    d = ImageDraw.Draw(img)
+    for k, cx in enumerate(range(72, s.w - 40, 108)):
+        retrato(d, cx, 44, 44, 64, k)
+    medios_pilares(s, img, izq=(0, s.v(65)), der=(0, None))
+    return s, acabado(s, img)
+
+
+SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6}
 
 
 def main():
