@@ -26,7 +26,7 @@ const piezas_antiguas: Array[String] = []
 ## Por sala: "v1" imagen de FLUX sobre maqueta plana, "v2" sillares del juego con elementos, "v3" v2 con arcos y otra
 ## sala detras con parallax. Sin la sala aqui, su fondo de antes. FONDO_FRONTAL=v1|v2|v3|- en el entorno los cambia
 ## todos a la vez ("-" = los de antes), para comparar
-const fondo_frontal := {"K1 Comedor de servicio": "v2"}
+const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2"}
 
 ## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
 const camara_fantasma := true
