@@ -1029,7 +1029,242 @@ def a6():
     return s, acabado(s, img)
 
 
-SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6}
+# ------------------------------------------------------------------------------------------------ tanda 4
+def medios_auto(s, img):
+    """medio pilar a cada lado, hasta el hueco de paso mas alto de ese lateral (del nivel)"""
+    sol, m = s.solidos()
+    lados = []
+    for col in (m - 8, m + s.w + 8):
+        aire = [y - m for y in range(m, m + s.h) if not sol[y, col]]
+        if aire and min(aire) < 24:
+            lados.append((None, None))            # hueco desde arriba: sin medio pilar
+        else:
+            lados.append((0, min(aire) - 2 if aire else None))
+    medios_pilares(s, img, izq=lados[0], der=lados[1])
+
+
+def tizne(img, x0, x1, top, bot, k=0.55):
+    """hollin que sube de una boca de fuego: oscurece hacia arriba, mas en el centro"""
+    a = np.asarray(img, dtype=np.float32).copy()
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    cx, r = (x0 + x1) / 2, (x1 - x0) / 2
+    f = np.clip(1 - np.abs(xx - cx) / r, 0, 1) * np.clip((yy - top) / max(1, bot - top), 0, 1) * (yy <= bot)
+    a[..., :3] *= (1 - k * f ** 0.7)[..., None]
+    img.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+
+
+def pala_horno(d, x, y, largo=70):
+    """pala de panadero colgada de un clavo, de canto: mango largo y pala ancha abajo"""
+    ocupa(x - 9, y - 2, x + 9, y + largo + 2, "pala")
+    d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(40, 36, 40), outline=CONTORNO)
+    d.rectangle((x - 1, y + 2, x + 1, y + largo - 22), fill=PINO[2], outline=CONTORNO)
+    d.rounded_rectangle((x - 8, y + largo - 24, x + 8, y + largo), 3, fill=PINO[1], outline=CONTORNO)
+    d.line((x - 6, y + largo - 21, x - 6, y + largo - 3), fill=PINO[3])
+
+
+def panes(d, x0, x1, y, rng):
+    for x in range(x0 + 6, x1 - 6, 11):
+        if rng.random() < 0.8:
+            d.ellipse((x - 5, y - 7, x + 5, y - 1), fill=(150, 104, 58), outline=CONTORNO)
+            d.line((x - 2, y - 5, x + 2, y - 5), fill=(186, 140, 84))
+
+
+def sacos(d, x0, suelo, n, rng):
+    """sacos de harina amontonados contra la pared"""
+    ocupa(x0 - 2, suelo - 30, x0 + n * 15 + 4, suelo, "sacos")
+    for k in range(n):
+        x = x0 + k * 15
+        d.rounded_rectangle((x, suelo - 22, x + 18, suelo - 1), 5, fill=(140, 124, 96), outline=CONTORNO)
+        d.line((x + 4, suelo - 22, x + 9, suelo - 27), fill=(110, 96, 72))
+        d.line((x + 3, suelo - 15, x + 15, suelo - 15), fill=(118, 104, 80))
+    for k in range(n - 1):
+        x = x0 + 8 + k * 15
+        d.rounded_rectangle((x, suelo - 38, x + 16, suelo - 20), 5, fill=(150, 134, 104), outline=CONTORNO)
+
+
+def k3():
+    """hornos: tras cada horno del juego, su boca de ladrillo en arco con el tiro tiznado hasta la cornisa; palas
+    colgadas entre los dos, una balda con panes y sacos de harina contra la pared; la mesa del juego delante"""
+    s = Sala("K3")
+    rng = random.Random(3)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    for x in (238.0, 257.0):
+        cx = s.u(x)
+        tizne(img, cx - 34, cx + 34, 8, s.h - 60, 0.5)
+        hornacina(s, img, cx - 40, cx + 40, 104, 0.3)
+    d = ImageDraw.Draw(img)
+    for k, x in enumerate(range(s.u(243.2), s.u(250.5), 22)):
+        pala_horno(d, x, 46 + (k % 2) * 6)
+    estanteria_pared(d, s.u(245.0), s.u(254.0), [s.h - 92], rng, panes)
+    ocupa(s.u(245.0), s.h - 104, s.u(254.0), s.h - 82, "balda")
+    sacos(d, s.u(231.5), s.h - 12, 3, rng)
+    ristras(d, s.u(260.0), s.u(262.5), 34, rng)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def jamones(d, x0, x1, y, rng):
+    """viga de madera con jamones y embutidos colgados"""
+    ocupa(x0 - 4, y - 2, x1 + 4, y + 40, "viga")
+    caja(d, (x0, y, x1, y + 6), NOGAL[2], NOGAL[3])
+    for x in range(x0 + 12, x1 - 10, 20):
+        d.line((x, y + 6, x, y + 10), fill=(110, 96, 70))
+        if rng.random() < 0.55:
+            d.polygon([(x - 4, y + 10), (x + 4, y + 10), (x + 9, y + 30), (x + 3, y + 38), (x - 6, y + 32)],
+                      fill=(122, 60, 46), outline=CONTORNO)
+            d.line((x - 2, y + 14, x + 4, y + 32), fill=(156, 92, 70))
+        else:
+            for j in range(2):
+                d.rounded_rectangle((x - 4 + j * 5, y + 10, x + j * 5, y + 30 - j * 4), 2, fill=(108, 46, 38),
+                                    outline=CONTORNO)
+
+
+def toneletes(d, x0, suelo, n):
+    """barriles pequenos de pie contra la pared"""
+    ocupa(x0 - 2, suelo - 26, x0 + n * 20 + 2, suelo, "barriles")
+    for k in range(n):
+        x = x0 + k * 20
+        d.rounded_rectangle((x, suelo - 24, x + 18, suelo - 1), 4, fill=(96, 64, 40), outline=CONTORNO)
+        for y in (suelo - 19, suelo - 6):
+            d.line((x + 1, y, x + 17, y), fill=(50, 46, 48))
+        d.line((x + 4, suelo - 22, x + 4, suelo - 3), fill=(124, 86, 56))
+
+
+def k4():
+    """despensa: ladrillo; viga alta con jamones y embutidos, estanteria de pared con tarros y quesos, ristras,
+    barriles pequenos y sacos contra el muro; ventanuco de ventilacion; los armarios y cofres del juego delante"""
+    s = Sala("K4")
+    rng = random.Random(4)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    d = ImageDraw.Draw(img)
+    jamones(d, s.u(274.5), s.u(291.5), 26, rng)
+    estanteria_pared(d, s.u(276.5), s.u(282.0), [s.h - 92, s.h - 66], rng, tarros)
+    ocupa(s.u(276.5), s.h - 106, s.u(282.0), s.h - 56, "estanteria")
+    ristras(d, s.u(287.0), s.u(291.0), s.h - 100, rng)
+    ventanuco(d, s.u(298.0), 30)
+    toneletes(d, s.u(286.6), s.h - 12, 2)
+    sacos(d, s.u(296.5), s.h - 12, 2, rng)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def cano(d, cx, top, suelo):
+    """fuente de pared sobre una pila: placa de piedra con mascaron, cano de bronce y el chorro que cae a la pila"""
+    ocupa(cx - 16, top - 4, cx + 16, suelo, "cano")
+    d.rectangle((cx - 14, top, cx + 14, top + 30), fill=(78, 68, 62), outline=CONTORNO)
+    d.line((cx - 13, top + 1, cx + 13, top + 1), fill=(110, 96, 86))
+    d.polygon([(cx - 14, top), (cx, top - 8), (cx + 14, top)], fill=(78, 68, 62), outline=CONTORNO)
+    d.ellipse((cx - 8, top + 6, cx + 8, top + 24), fill=(96, 84, 76), outline=CONTORNO)        # mascaron
+    d.point((cx - 3, top + 12), fill=CONTORNO)
+    d.point((cx + 3, top + 12), fill=CONTORNO)
+    d.rectangle((cx - 2, top + 18, cx + 2, top + 24), fill=(140, 104, 52), outline=CONTORNO)    # cano
+    d.rectangle((cx - 1, top + 25, cx + 1, suelo - 30), fill=(112, 140, 156))                  # chorro
+    d.line((cx, top + 25, cx, suelo - 30), fill=(170, 196, 208))
+
+
+def humedad(img, x0, x1, top, bot):
+    a = np.asarray(img, dtype=np.float32).copy()
+    a[top:bot, x0:x1, :3] *= np.array([0.86, 0.9, 0.95])
+    img.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+
+
+def toallero(d, x0, x1, y, rng):
+    """barra de madera con panos de lino colgados"""
+    ocupa(x0 - 2, y - 2, x1 + 2, y + 34, "toallero")
+    d.rectangle((x0, y, x1, y + 3), fill=PINO[1], outline=CONTORNO)
+    for x in range(x0 + 4, x1 - 14, 16):
+        l = rng.randint(22, 30)
+        d.rectangle((x, y + 3, x + 12, y + 3 + l), fill=(150, 146, 132), outline=CONTORNO)
+        d.line((x + 2, y + 5, x + 2, y + 1 + l), fill=(176, 172, 158))
+        d.line((x + 1, y + l - 1, x + 11, y + l - 1), fill=(110, 92, 70))
+
+
+def n5():
+    """lavatorio: sillar con pilastras; sobre cada pila del juego, un cano de agua con mascaron y la mancha de
+    humedad; panos de lino colgados, un espejo de laton y un ventanuco alto"""
+    s = Sala("N5")
+    rng = random.Random(5)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    for x in (191.0, 200.0):
+        cx = s.u(x)
+        humedad(img, cx - 12, cx + 12, 60, s.h - 12)
+    pilar(s, img, s.u(195.5))
+    pilar(s, img, s.u(213.0))
+    d = ImageDraw.Draw(img)
+    for x in (191.0, 200.0):
+        cano(d, s.u(x), 62, s.h - 12)
+    toallero(d, s.u(203.5), s.u(208.5), s.h - 104, rng)
+    cx = s.u(210.5)
+    ocupa(cx - 12, 70, cx + 12, 104, "espejo")
+    d.ellipse((cx - 11, 70, cx + 11, 102), fill=(150, 118, 62), outline=CONTORNO)
+    d.ellipse((cx - 8, 73, cx + 8, 99), fill=(70, 74, 80))
+    d.line((cx - 4, 78, cx - 6, 90), fill=(110, 116, 124))
+    ventanuco(d, s.u(218.5), 32)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def boveda(s, img, x0, x1, top):
+    """arco rebajado de un tunel: la rosca de dovelas sobre el muro, la pared de dentro algo mas honda"""
+    d = ImageDraw.Draw(img)
+    r = (x1 - x0) // 2
+    ocupa(x0 - 8, top - 8, x1 + 8, top + r // 2 + 8, "boveda")
+    for k in range(13):
+        a0, a1 = math.pi + k * math.pi / 13, math.pi + (k + 1) * math.pi / 13
+        cx, cy = (x0 + x1) / 2, top + r * 0.55
+        pts = [(cx + (r + 8) * math.cos(a0), cy + (r * 0.55 + 8) * math.sin(a0)),
+               (cx + (r + 8) * math.cos(a1), cy + (r * 0.55 + 8) * math.sin(a1)),
+               (cx + r * math.cos(a1), cy + r * 0.55 * math.sin(a1)),
+               (cx + r * math.cos(a0), cy + r * 0.55 * math.sin(a0))]
+        d.polygon(pts, fill=(74, 64, 58) if k % 2 else (64, 54, 50), outline=CONTORNO)
+
+
+def rueda(d, cx, cy, r):
+    """rueda de carro apoyada en la pared"""
+    ocupa(cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2, "rueda")
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=CONTORNO, width=4)
+    d.ellipse((cx - r + 1, cy - r + 1, cx + r - 1, cy + r - 1), outline=PINO[2], width=2)
+    for k in range(8):
+        a = k * math.pi / 4
+        d.line((cx, cy, cx + (r - 2) * math.cos(a), cy + (r - 2) * math.sin(a)), fill=PINO[1], width=2)
+    d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=(50, 46, 48), outline=CONTORNO)
+
+
+def s2():
+    """tunel de carros: mamposteria con arcos rebajados de dovelas a lo largo, ruedas de carro apoyadas, argollas
+    de atar mulas y un yugo colgado; los toneles del juego se apilan contra el arco de la derecha"""
+    s = Sala("S2")
+    rng = random.Random(12)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    for x0, x1 in ((s.u(310.5), s.u(321.5)), (s.u(323.0), s.u(334.0))):
+        boveda(s, img, x0, x1, 18)
+    d = ImageDraw.Draw(img)
+    rueda(d, s.u(316.5), s.h - 12 - 26, 26)
+    rueda(d, s.u(319.3), s.h - 12 - 22, 22)
+    for x in (s.u(322.3), s.u(326.0)):
+        argolla(d, x, s.h - 96, 12)
+    # yugo de madera colgado de dos clavos
+    yx, yy = s.u(324.2), s.h - 140
+    ocupa(yx - 30, yy - 4, yx + 30, yy + 16, "yugo")
+    for x in (yx - 20, yx + 20):
+        d.rectangle((x - 1, yy - 3, x + 1, yy - 1), fill=(40, 36, 40))
+    d.arc((yx - 28, yy - 6, yx - 2, yy + 18), 0, 180, fill=PINO[2], width=3)
+    d.arc((yx + 2, yy - 6, yx + 28, yy + 18), 0, 180, fill=PINO[2], width=3)
+    d.rectangle((yx - 30, yy - 1, yx + 30, yy + 3), fill=PINO[1], outline=CONTORNO)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6, "k3": k3, "k4": k4, "n5": n5, "s2": s2}
 
 
 def main():
