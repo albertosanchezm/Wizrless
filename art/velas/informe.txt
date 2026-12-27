@@ -40,7 +40,7 @@ SIN APOYO ANTES:
   A2-A3 Aula magna           ( 95.5,  43.5)  sin pared: flota sobre el fondo pintado
   N5 Lavatorio               (193.5,  43.5)  sin pared: flota sobre el fondo pintado
   N5 Lavatorio               (219.5,  43.5)  sin pared: flota sobre el fondo pintado
-  A1 Primeras letras         (119.5,  44.5)  delante de mueble 2C
+  A1 Primeras letras         (119.5,  44.5)  delante de pizarra
   -                          ( 21.5,  46.5)  fuera de las salas, sin pared
   A2-A3 Aula magna           ( 40.5,  46.5)  sin pared: flota sobre el fondo pintado
   A2-A3 Aula magna           ( 47.5,  46.5)  sin pared: flota sobre el fondo pintado
@@ -51,10 +51,9 @@ SIN APOYO ANTES:
   A2-A3 Aula magna           (102.5,  46.5)  sin pared: flota sobre el fondo pintado
   A1 Primeras letras         (109.5,  46.5)  delante de altar de guardado
   A1 Primeras letras         (140.5,  46.5)  delante de mueble 3A
-  N6 Sala de estudio         (147.5,  46.5)  delante de mueble 3A
+  N6 Sala de estudio         (147.5,  46.5)  sobre atril del fondo
   N6 Sala de estudio         (166.5,  46.5)  sobre libreria del fondo
   N6 Sala de estudio         (173.5,  46.5)  sobre libreria del fondo
-  N6 Sala de estudio         (180.5,  46.5)  delante de mueble 3A
   N5 Lavatorio               (187.5,  46.5)  delante de mueble 5B
   N5 Lavatorio               (204.5,  46.5)  sin pared: flota sobre el fondo pintado
   N5 Lavatorio               (211.5,  46.5)  sin pared: flota sobre el fondo pintado
@@ -153,26 +152,25 @@ SIN APOYO ANTES:
   -                          (307.5, 124.5)  fuera de las salas, sin pared
   S2 Túnel de carros         (314.5, 124.5)  sin pared: flota sobre el fondo pintado
   S2 Túnel de carros         (321.5, 124.5)  sin pared: flota sobre el fondo pintado
-  total 152 de 169
+  total 151 de 169
 
-MOVIDAS 39:
+MOVIDAS 38:
   N3 Galería de los ventanales (175.5,  16.5) -> (181.7,  16.5)  era: sin pared: flota sobre el fondo pintado
   N2 Corredor de celdas      ( 99.5,  22.5) -> ( 91.3,  22.5)  era: sin pared: flota sobre el fondo pintado
   N3 Galería de los ventanales (152.5,  22.5) -> (145.3,  22.5)  era: sin pared: flota sobre el fondo pintado
-  N1 Celda                   ( 72.5,  25.5) -> ( 74.5,  26.5)  era: sobre hornacina del fondo
+  N1 Celda                   ( 72.5,  25.5) -> ( 75.5,  26.5)  era: sobre hornacina del fondo
   N1 Celda                   ( 79.5,  25.5) -> ( 79.5,  24.5)  era: delante de mueble 2C
   N5 Lavatorio               (215.5,  34.5) -> (223.7,  36.5)  era: sin pared: flota sobre el fondo pintado
   N5 Lavatorio               (216.5,  40.5) -> (223.7,  39.5)  era: sin pared: flota sobre el fondo pintado
   A2-A3 Aula magna           ( 95.5,  43.5) -> (102.7,  43.5)  era: sin pared: flota sobre el fondo pintado
   N5 Lavatorio               (193.5,  43.5) -> (185.3,  43.5)  era: sin pared: flota sobre el fondo pintado
   N5 Lavatorio               (219.5,  43.5) -> (223.7,  43.5)  era: sin pared: flota sobre el fondo pintado
-  A1 Primeras letras         (119.5,  44.5) -> (119.5,  43.5)  era: delante de mueble 2C
+  A1 Primeras letras         (119.5,  44.5) -> (119.5,  43.5)  era: delante de pizarra
   A1 Primeras letras         (109.5,  46.5) -> (109.5,  45.5)  era: delante de altar de guardado
   A1 Primeras letras         (140.5,  46.5) -> (136.5,  46.5)  era: delante de mueble 3A
-  N6 Sala de estudio         (147.5,  46.5) -> (145.5,  46.5)  era: delante de mueble 3A
+  N6 Sala de estudio         (147.5,  46.5) -> (148.5,  46.5)  era: sobre atril del fondo
   N6 Sala de estudio         (166.5,  46.5) -> (164.5,  44.5)  era: sobre libreria del fondo
   N6 Sala de estudio         (173.5,  46.5) -> (175.5,  46.5)  era: sobre libreria del fondo
-  N6 Sala de estudio         (180.5,  46.5) -> (176.5,  44.5)  era: delante de mueble 3A
   A4 Aula de runas           ( 29.5,  58.5) -> ( 26.3,  58.5)  era: sin pared: flota sobre el fondo pintado
   A4 Aula de runas           ( 57.5,  61.5) -> ( 62.7,  61.5)  era: sin pared: flota sobre el fondo pintado
   A4 Aula de runas           ( 31.5,  64.5) -> ( 26.3,  64.5)  era: sin pared: flota sobre el fondo pintado
