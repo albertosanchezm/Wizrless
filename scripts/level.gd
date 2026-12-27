@@ -52,6 +52,13 @@ var _room_name := ""
 
 
 static func load_data(path: String) -> Dictionary:
+	## la escuela sale de sus escenas (scenes/nivel_escuela.tscn, NivelEscena); el json esta archivado en
+	## data/archivo/ y solo se lee con Ajustes.nivel_escenas = false o NIVEL=json
+	if path == NivelEscena.JSON_ANTIGUO or path == NivelEscena.JSON_ARCHIVADO:
+		if NivelEscena.activo():
+			return NivelEscena.cargar()
+		if not FileAccess.file_exists(path):
+			path = NivelEscena.JSON_ARCHIVADO
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
@@ -76,14 +83,17 @@ static func build_map(d: Dictionary) -> Array:
 	if d.has("cielo_abierto"):
 		var c: Array = d["cielo_abierto"]
 		put.call(c[0], c[1], c[2], c[3], ".")
-	for r in d["solidos"]:
+	for r in d.get("solidos", []):
 		put.call(r[0], r[1], r[2], r[3], "#")
+	for r in d.get("repisas", []):
+		put.call(r[0], r[1], r[2], r[1] + 1, "=")
+	# interior y borde de cada sala, tal como esta pintado en su escena (Muros y Plataformas)
+	if d.has("_celdas"):
+		NivelEscena.pon_celdas(g, d["_celdas"])
 	# pilon de la fuente: solido con la antigua y F1-F3; las rococo (R1-R3) son solo decorado y el patio queda llano
 	if d.has("solido_fuente") and not fountain_ornamental():
 		var f: Array = d["solido_fuente"]
 		put.call(f[0], f[1], f[2], f[3], "#")
-	for r in d["repisas"]:
-		put.call(r[0], r[1], r[2], r[1] + 1, "=")
 	# repisas del patio: de madera solo sin variante de piedra (las de piedra las monta _build_patio_platforms)
 	if d.has("repisas_patio") and Ajustes.patio_plataformas == "":
 		for r in d["repisas_patio"]:
@@ -108,13 +118,7 @@ static func feet(p: Array) -> Vector2:
 func setup(m: Node, d: Dictionary) -> void:
 	main = m
 	data = d
-	var escena: Node = load(NivelEscena.ESCENA).instantiate() if NivelEscena.activo() and d.get("fondos") == "escuela_hd" else null
-	if escena:
-		NivelEscena.aplica_datos(d, escena)          # las salas convertidas a escena mandan en lo suyo
 	map = build_map(d)
-	if escena:
-		NivelEscena.aplica_mapa(map, escena)
-		escena.free()
 	for n in d["salas"]:
 		var r: Array = d["salas"][n]
 		rooms[n] = Rect2i(r[0], r[1], r[2] - r[0], r[3] - r[1])
