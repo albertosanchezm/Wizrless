@@ -18,7 +18,8 @@ CAST = ROOT / "assets" / "props" / "castillo"
 ESC = ROOT / "assets" / "props" / "escuela"
 MUEBLES = ["1A", "1B", "1C", "2A", "2B", "2C", "3A", "3B", "3C", "4A", "4B", "4C", "5A", "5B", "5C"]
 SOLIDOS = ["2A", "2B", "2C", "5A", "5B", "5C"]
-PIEZAS = ["tonel_v2", "tonel_v2_b", "tonel_v2_c", "pizarra_v2", "tapiz_v2", "pila_v2"]
+PIEZAS = ["tonel_v2", "tonel_v2_b", "tonel_v2_c", "pizarra_v2", "tapiz_v2", "pila_v2",
+          "bancal_v2", "bancal_v2_b", "bancal_v2_c", "seto_v2", "seto_v2_b", "farol_v2"]
 
 
 def color(r, g, b):
