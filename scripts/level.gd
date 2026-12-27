@@ -182,6 +182,7 @@ func _ready() -> void:
 		var marcos := EscuelaMarcos.new()
 		add_child(marcos)
 		marcos.build(self)
+	_build_puertas()
 	_build_patio_platforms()
 	for g in data["puertas_combate"]:
 		var gate := Gate.new()
@@ -664,6 +665,22 @@ func _chimenea(it: Array, lit: bool) -> void:
 		tw.tween_property(l, "energy", e, randf_range(0.09, 0.2))
 
 
+## puertas que abre Halbert (scenes/props/puerta.tscn): "puertas": [{id, pos: [x, y] (pie izquierdo del marco, en
+## el suelo del paso), abierta}]
+const PUERTA := preload("res://scenes/props/puerta.tscn")
+var puertas: Array[Puerta] = []
+
+
+func _build_puertas() -> void:
+	for d in data.get("puertas", []):
+		var p: Puerta = PUERTA.instantiate()
+		p.id = String(d["id"])
+		p.abierta = bool(d.get("abierta", false))
+		p.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		add_child(p)
+		puertas.append(p)
+
+
 func _close_initial() -> void:
 	## puertas que empiezan cerradas hasta que acaba la emboscada
 	if waves_state != 3:
@@ -837,7 +854,7 @@ func _build_heal() -> void:
 # ---------------------------------------------------------------- partida (la escribe altar_set)
 func save_state() -> Dictionary:
 	return {"curaciones": _heals.map(func(h): return [h[0].position.x, h[1]]), "dialogos": _dialogos_hechos.keys(),
-			"secretos": secrets.save_state()}
+			"secretos": secrets.save_state(), "puertas": puertas.filter(func(p): return p.abierta).map(func(p): return p.id)}
 
 
 func load_state(d: Dictionary) -> void:
@@ -848,6 +865,9 @@ func load_state(d: Dictionary) -> void:
 	for i in d["dialogos"]:
 		_dialogos_hechos[int(i)] = true
 	secrets.load_state(d["secretos"])
+	for p in puertas:
+		if p.id in d.get("puertas", []):
+			p.abre(false)
 
 
 # ---------------------------------------------------------------- consultas
