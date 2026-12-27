@@ -38,6 +38,92 @@ func _traslada() -> void:
 			s["tp"] = Vector2(s["tp"].x + dx, s["tp"].y + dy)
 
 
+var _horno := 0               # 0 nada, 1 horneando, 2 hecho
+
+
+func _hornea(con_velas: bool) -> void:
+	## cada sala tal como se ve en el juego (fondos, muros, plataformas, muebles), sin personajes, sin llamas ni luces
+	## y a pleno brillo, a 1 pixel de juego por pixel, con una vista aparte que comparte el mundo y una camara en el
+	## centro de la sala. Sin velas (la referencia del editor) o con sus solidos (con_velas: comprobar al pixel)
+	var tree := main.get_tree()
+	var carpeta := "res://tools/velas_ref/" + ("con_velas/" if con_velas else "")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(carpeta))
+	var antes: Array = []        # [nodo, propiedad, valor] para dejarlo como estaba
+	var pon := func(n: Object, prop: String, v: Variant) -> void:
+		antes.append([n, prop, n.get(prop)])
+		n.set(prop, v)
+	pon.call(main.halbert, "visible", false)
+	for e in main.enemies:
+		if is_instance_valid(e):
+			pon.call(e, "visible", false)
+	if main.dialogo:
+		pon.call(main.dialogo, "visible", false)
+	for n in tree.get_nodes_in_group("llamas"):
+		pon.call(n, "visible", false)
+	if not con_velas:
+		for n in tree.get_nodes_in_group("velas_juego"):
+			pon.call(n, "visible", false)
+	for n in main.world.find_children("*", "Light2D", true, false):
+		pon.call(n, "enabled", false)
+	for n in main.world.find_children("*", "CanvasModulate", true, false):
+		pon.call(n, "color", Color.WHITE)
+	for n in main.world.find_children("*", "Sprite2D", true, false):
+		if n.light_mask == 0 and n.z_index > 0:          # columnas de primer plano (escuela_fondos): fuera de la vista
+			pon.call(n, "visibility_layer", 1 << 19)
+	var ind := {"firma": preload("res://scripts/velas_escuela.gd").firma(), "horneado": int(Time.get_unix_time_from_system()),
+			"nivel_px": [main.room.cols * 16, main.room.rows * 16], "salas": {}}
+	for n in main.level.rooms:
+		var r: Rect2i = main.level.rooms[n]
+		var centro := (Vector2(r.position) + Vector2(r.size) * 0.5) * T
+		main.halbert.position = centro
+		main.halbert.velocity = Vector2.ZERO
+		await tree.create_timer(0.25).timeout
+		for c in main.enemies:                    # novicios y enemigos que aparezcan al entrar en la sala
+			if is_instance_valid(c) and c.visible:
+				pon.call(c, "visible", false)
+		var vp := SubViewport.new()
+		vp.size = r.size * 16
+		vp.world_2d = main.view.world_2d
+		vp.snap_2d_transforms_to_pixel = true
+		vp.snap_2d_vertices_to_pixel = true
+		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+		vp.canvas_cull_mask = 1
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var cam := Camera2D.new()
+		cam.zoom = Vector2(0.25, 0.25)
+		cam.position = centro
+		vp.add_child(cam)
+		main.add_child(vp)
+		cam.make_current()
+		for k in 3:
+			await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		var archivo := String(n).split(" ")[0] + ".png"
+		if con_velas:           # para comprobar al pixel: con los solidos de las velas y sin ellas, sin aclarar
+			img.save_png(ProjectSettings.globalize_path(carpeta + archivo))
+			for v in tree.get_nodes_in_group("velas_juego"):
+				v.visible = false
+			for k in 3:
+				await RenderingServer.frame_post_draw
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(carpeta + "sin/"))
+			vp.get_texture().get_image().save_png(ProjectSettings.globalize_path(carpeta + "sin/" + archivo))
+			for v in tree.get_nodes_in_group("velas_juego"):
+				v.visible = true
+		else:
+			img.adjust_bcs(1.45, 1.0, 1.0)        # mas claro que en el juego: que se lea sobre que cae cada vela
+			img.save_png(ProjectSettings.globalize_path(carpeta + archivo))
+		vp.queue_free()
+		ind["salas"][n] = {"archivo": archivo, "rect_px": [r.position.x * 16, r.position.y * 16, r.size.x * 16, r.size.y * 16]}
+	var f := FileAccess.open(ProjectSettings.globalize_path(carpeta + "indice.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(ind, " "))
+	f.close()
+	for a in antes:
+		if is_instance_valid(a[0]):
+			a[0].set(a[1], a[2])
+	_log("referencia de velas horneada: %d salas en %s" % [ind["salas"].size(), carpeta])
+	_horno = 2
+
+
 func _enemy_in_sight() -> Enemy:
 	## si tras 6 s no lo ha tumbado (a cubierto tras una repisa o un muro), sigue la ruta
 	return super() if _pelea < 6.0 else null
@@ -107,6 +193,15 @@ func step(delta: float) -> void:
 			if main.level.secrets.walls.has(s["abre"]):
 				main.level.secrets.open_wall(main.level.secrets.walls[s["abre"]])
 			i += 1
+			return
+		if s.has("hornear_velas"):  # referencia de scenes/velas_escuela.tscn (tools/velas_ref/): ver _hornea
+			move = 0.0
+			if _horno == 0:
+				_horno = 1
+				_hornea(bool(s.get("con_velas", false)))
+			elif _horno == 2:
+				_horno = 0
+				i += 1
 			return
 		if s.has("medir"):         # fps y tiempo de fotograma durante N segundos (con --disable-vsync)
 			if _medida.is_empty():

@@ -1,4 +1,12 @@
-"""Sitios de las velas de pared de la escuela: cada vela anclada a un apoyo valido, nunca flotando.
+"""COMPROBADOR de las velas de la escuela: avisa de las que no tienen apoyo; nunca mueve ni escribe ninguna.
+
+Las velas las coloca Alberto a mano en scenes/velas_escuela.tscn (docs/editar_velas.md); esa escena es suya, como sus
+dibujos: ningun script la sobrescribe. El reparto de partida salio de tools/artgen/velas_escena.py. Lo de abajo es
+la historia de velas.json, que queda solo como punto de partida.
+
+  python tools/artgen/velas_sitios.py        lista las velas sin apoyo en art/velas/informe.txt
+
+Antes: sitios de las velas de pared de la escuela: cada vela anclada a un apoyo valido, nunca flotando.
 
 Antes el juego colgaba una vela cada siete huecos de pared con aire debajo (Room._build_props), y caian sobre
 hornacinas, librerias, mapas o arcos pintados. Ahora las declara assets/environment/escuela_hd/velas.json, que sale
@@ -141,7 +149,7 @@ class Escuela:
         k = self.clave(s)
         if k in self.ocup:
             for o in self.ocup[k]:
-                if corta(cv, o):
+                if o[4] != "pilar" and corta(cv, o):
                     return "sobre " + o[4] + " del fondo"
             return None
         if self.lado(x, y) == 0:
@@ -189,100 +197,116 @@ COMPOSICION = {
 }
 
 
+def lee_escena(p):
+    """velas de scenes/velas_escuela.tscn: [(sala, nodo, tipo, mirando, x_px, y_px)] (posicion = pie, en px)"""
+    out, cur, salas = [], None, {}
+    for l in Path(p).read_text(encoding="utf-8").splitlines():
+        if l.startswith("[node name="):
+            nombre = l.split('"')[1]
+            padre = l.split('parent="')[1].split('"')[0] if 'parent="' in l else None
+            if padre == ".":
+                salas[nombre] = (0.0, 0.0)
+                cur = None
+            elif padre and "instance=" in l:
+                cur = {"sala": padre, "nodo": nombre, "tipo": "pared", "mirando": "derecha", "pos": (0.0, 0.0)}
+                out.append(cur)
+            else:
+                cur = None
+        elif cur is not None and "=" in l:
+            k, v = [t.strip() for t in l.split("=", 1)]
+            if k == "position":
+                a, b = v[v.index("(") + 1:v.index(")")].split(",")
+                cur["pos"] = (float(a), float(b))
+            elif k in ("tipo", "mirando"):
+                cur[k] = v.strip('"')
+        elif l.startswith("position") and out == [] and salas:
+            pass
+    return out
+
+
+def comprueba(esc, v):
+    """None si la vela de la escena tiene apoyo; si no, por que (no la mueve: solo avisa)"""
+    x, y = v["pos"][0] / 16, v["pos"][1] / 16                  # pie, en casillas
+    if v["tipo"] == "pared":
+        fx = x + (6 if v["mirando"] == "derecha" else -6) / T
+        return esc.motivo(fx, y - (66 - 24) / T)
+    tx, ty = int(math.floor(x)), int(math.floor(y - 0.01))
+    if not esc.aire(tx, ty):
+        return "metida en roca o en repisa"
+    if v["tipo"] == "pie":
+        if esc.aire(tx, ty + 1):
+            return "candelero de pie sin suelo debajo"
+        caja = (x - 0.3, y - 2.9, x + 0.3, y)
+        o = next((o for o in esc.obs if corta(caja, o)), None)
+        return "delante de " + o[4] if o else None
+    if esc.aire(tx, ty + 1) and not any(abs(y - o[1]) < 0.15 and o[0] <= x <= o[2] for o in esc.obs):
+        return "sin nada debajo: flota"
+    return None
+
+
+TEX_VELA = {"pared": "assets/props/velas/pared.png", "mesa": "assets/props/velas/mesa.png",
+            "pie": "assets/props/velas/pie.png", "candelabro": "assets/props/castillo/5A_solido.png",
+            "cirio": "assets/props/castillo/5B_solido.png"}
+
+
+def tapadas(velas):
+    """con el horneado con velas (tools/pilotos/hornear_velas_con_velas.json): las que no se ven enteras en el juego
+    (algo del juego delante) o que se han movido despues de hornear. {nodo: porcentaje visible}"""
+    import numpy as np
+    carpeta = ROOT / "tools" / "velas_ref" / "con_velas"
+    if not (carpeta / "indice.json").exists():
+        return None
+    ind = json.loads((carpeta / "indice.json").read_text(encoding="utf-8"))["salas"]
+    out = {}
+    for v in velas:
+        e = ind.get(v["sala"])
+        if not e:
+            continue
+        con = np.asarray(Image.open(carpeta / e["archivo"]).convert("RGB"), int)
+        sin = np.asarray(Image.open(carpeta / "sin" / e["archivo"]).convert("RGB"), int)
+        t = np.asarray(Image.open(ROOT / TEX_VELA[v["tipo"]]).convert("RGBA"), int)[1::4, 1::4]
+        t = t[:, ::-1] if v["mirando"] == "izquierda" else t
+        h, w = t.shape[:2]
+        x0, y0 = int(v["pos"][0] - w / 2) - e["rect_px"][0], int(v["pos"][1] - h) - e["rect_px"][1]
+        # la parte que cae dentro de la imagen de su sala; un pixel se ve si la vela lo cambia
+        a0, b0 = max(0, -x0), max(0, -y0)
+        a1, b1 = min(w, con.shape[1] - x0), min(h, con.shape[0] - y0)
+        if a1 <= a0 or b1 <= b0:
+            out[(v["sala"], v["nodo"])] = 0.0
+            continue
+        m = t[b0:b1, a0:a1, 3] > 128
+        c = con[y0 + b0:y0 + b1, x0 + a0:x0 + a1]
+        dif = (np.abs(c - sin[y0 + b0:y0 + b1, x0 + a0:x0 + a1]).max(axis=2) > 3) | \
+            (np.abs(c - t[b0:b1, a0:a1, :3]).max(axis=2) < 14)          # cambia el pixel o es el de la vela
+        out[(v["sala"], v["nodo"])] = float(dif[m].mean()) if m.any() else 0.0
+    return out
+
+
 def main():
-    if len(sys.argv) > 1:
-        INFORME.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(sys.argv[1], INFORME.parent / "volcado.txt")
-    mapa, antes = lee_volcado(INFORME.parent / "volcado.txt")
+    """COMPROBADOR: lee scenes/velas_escuela.tscn (la que edita Alberto) y avisa de las velas sin apoyo. Nunca mueve,
+    quita ni escribe velas: solo art/velas/informe.txt"""
+    escena = ROOT / "scenes" / "velas_escuela.tscn"
+    mapa, _ = lee_volcado(INFORME.parent / "volcado.txt")
     d = json.loads(NIVEL.read_text(encoding="utf-8"))
     esc = Escuela(mapa, d)
-    lineas = ["Velas de pared: %d antes" % len(antes), "", "SIN APOYO ANTES:"]
-    malas = [(v, esc.motivo(*v)) for v in antes]
-    for v, m in malas:
-        if m:
-            lineas.append("  %-26s (%5.1f, %5.1f)  %s" % (esc.sala(int(v[0]), int(v[1])) or "-", v[0], v[1], m))
-    lineas.append("  total %d de %d" % (sum(1 for _ in malas if _[1]), len(antes)))
-    finales, movidas, quitadas, pies, de_pie = [], [], [], [], []
-    for v, m in malas:
-        if not m:
-            finales.append(ajusta_a_pared(esc, *v))
-    def libre(x, y):
-        return all(math.hypot(x - f[0], (y - f[1]) * 1.5) >= 3.0 for f in finales)
-    for v, m in malas:
-        if not m:
-            continue
-        s = esc.sala(int(v[0]), int(v[1]))
-        best = None
-        if s:
-            for cx, cy in esc.candidatos(s):
-                if abs(cy - v[1]) > 2.0 or abs(cx - v[0]) > 9 or esc.motivo(cx, cy) or not libre(cx, cy):
-                    continue
-                dd = math.hypot(cx - v[0], (cy - v[1]) * 2)
-                if best is None or dd < best[0]:
-                    best = (dd, cx, cy)
-        if best:
-            n = ajusta_a_pared(esc, best[1], best[2])
-            finales.append(n)
-            movidas.append((s, v, n, m))
-            continue
-        # sin pared cerca: candelero de pie en el suelo (o la repisa) que tenga debajo, si no tapa nada
-        pie = esc.pie_bajo(v[0], v[1])
-        if pie and all(math.hypot(pie[0] - f[0], pie[1] - f[1]) >= 4.0 for f in pies):
-            pies.append(pie)
-            de_pie.append((s, v, pie, m))
-        else:
-            quitadas.append((s, v, m))
-    for s, sitios in COMPOSICION.items():
-        de_sala = lambda f: (esc.sala(int(f[0]), int(f[1])) or "").split(" ")[0] == s
-        finales[:] = [f for f in finales if not de_sala(f)]
-        pies[:] = [p for p in pies if not de_sala((p[0], p[1] - 1))]
-        finales += [ajusta_a_pared(esc, x, y) for x, y in sitios]
-    # salas que se quedan con menos velas: se anaden en pared (o pared lisa del fondo P1) a la altura de la cabeza
-    cuenta = lambda lista, s: sum(1 for f in lista if esc.sala(int(f[0]), int(f[1]) - (1 if len(f) == 2 and f in pies else 0)) == s)
-    anadidas = []
-    for s in esc.salas:
-        falta = cuenta(antes, s) - cuenta(finales, s) - cuenta(pies, s)
-        if falta <= 0 or s.split(" ")[0] in COMPOSICION:
-            continue
-        cands = []
-        for cx, cy in esc.candidatos(s):
-            tx, ty = int(cx), int(cy)
-            # a 2-3 casillas sobre un suelo o una repisa
-            if not any(not esc.aire(tx, ty + k) for k in (2, 3)) or esc.motivo(cx, cy):
-                continue
-            cands.append((cx, cy))
-        for cx, cy in cands:
-            if falta <= 0:
-                break
-            if all(math.hypot(cx - f[0], (cy - f[1]) * 1.5) >= 5.0 for f in finales):
-                n = ajusta_a_pared(esc, cx, cy)
-                finales.append(n)
-                anadidas.append((s, n))
-                falta -= 1
-    lineas += ["", "MOVIDAS %d:" % len(movidas)]
-    lineas += ["  %-26s (%5.1f, %5.1f) -> (%5.1f, %5.1f)  era: %s" % (s, v[0], v[1], n[0], n[1], m) for s, v, n, m in movidas]
-    lineas += ["", "CAMBIADAS POR UN CANDELERO DE PIE %d:" % len(de_pie)]
-    lineas += ["  %-26s (%5.1f, %5.1f) -> pie en (%5.1f, %3d)  era: %s" % (s or "-", v[0], v[1], n[0], n[1], m)
-               for s, v, n, m in de_pie]
-    lineas += ["", "QUITADAS %d:" % len(quitadas)]
-    lineas += ["  %-26s (%5.1f, %5.1f)  %s" % (s or "-", v[0], v[1], m) for s, v, m in quitadas]
-    lineas += ["", "ANADIDAS EN PARED %d:" % len(anadidas)]
-    lineas += ["  %-26s (%5.1f, %5.1f)" % (s, n[0], n[1]) for s, n in anadidas]
-    despues = [(f, esc.motivo(f[0], f[1])) for f in finales]
-    lineas += ["", "SIN APOYO DESPUES:"]
-    lineas += ["  (%5.1f, %5.1f)  %s" % (f[0], f[1], m) for f, m in despues if m]
-    lineas.append("  total %d de %d" % (sum(1 for _ in despues if _[1]), len(finales)))
-    lineas += ["", "POR SALA (antes -> despues):"]
-    for s in esc.salas:
-        a, b = cuenta(antes, s), cuenta(finales, s)
-        if a or b or cuenta(pies, s):
-            lineas.append("  %-26s %2d -> %2d en pared + %d de pie" % (s, a, b, cuenta(pies, s)))
-    finales.sort(key=lambda f: (f[1], f[0]))
-    OUT.write_text(json.dumps({"pared": [[round(f[0], 2), round(f[1], 2), f[2]] for f in finales],
-                               "pie": [[p[0], p[1]] for p in sorted(pies, key=lambda p: (p[1], p[0]))]}, indent=0) + "\n",
-                   encoding="utf-8")
+    velas = lee_escena(escena)
+    malas = [(v, comprueba(esc, v)) for v in velas]
+    lineas = ["Velas de %s: %d" % (escena.relative_to(ROOT), len(velas)), "", "SIN APOYO (solo aviso, no se toca nada):"]
+    lineas += ["  %-28s %-9s %-10s pie (%4d, %4d) px  %s" % (v["sala"], v["nodo"], v["tipo"], v["pos"][0], v["pos"][1], m)
+               for v, m in malas if m]
+    lineas.append("  total %d de %d" % (sum(1 for _v, m in malas if m), len(velas)))
+    tp = tapadas(velas)
+    if tp is None:
+        lineas += ["", "TAPADAS: sin horneado con velas (tools/pilotos/hornear_velas_con_velas.json)"]
+    else:
+        lineas += ["", "TAPADAS O MOVIDAS DESDE EL HORNEADO CON VELAS (se ve menos del 90 %):"]
+        lineas += ["  %-28s %-9s %3.0f %% visible" % (k[0], k[1], 100 * f) for k, f in tp.items() if f < 0.9]
+    lineas += ["", "POR SALA:"]
+    for s in d["salas"]:
+        n = sum(1 for v in velas if v["sala"] == s)
+        lineas.append("  %-28s %2d" % (s, n))
     INFORME.write_text("\n".join(lineas) + "\n", encoding="utf-8")
-    print("\n".join(lineas))
+    print("\n".join(l for l in lineas if not l.startswith("  ") or "visible" in l or " px " in l or "total" in l))
 
 
 if __name__ == "__main__":

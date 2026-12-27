@@ -27,3 +27,6 @@ Esa referencia está fijada en 4.6: las novedades de 4.7 y 4.8 no están documen
 - Cada personaje es una escena en `scenes/characters/` con sus nodos a la vista (los enemigos heredan de `enemigo.tscn`);
   nada de montar personajes por código. Animaciones en `assets/characters/<nombre>/<nombre>.tres`.
 - `art/`, `tools/` y `old/` llevan `.gdignore`: Godot no los importa.
+- Velas de la escuela: las coloca Alberto a mano en `scenes/velas_escuela.tscn` (guía `docs/editar_velas.md`); el
+  juego lee solo esa escena. Es suya, como sus dibujos: no se sobrescribe ni se mueven sus velas; los generadores
+  solo añaden salas nuevas y nunca tocan las marcadas «revisada por Alberto». `velas_sitios.py` solo avisa.
