@@ -58,7 +58,13 @@ func build(l: Node) -> void:
 				var x1 := mini(a.end.x, b.end.x)
 				if x1 > x0:
 					_sombra(x0, x1, b.position.y, false)
-	# fondo de los pasos verticales: mamposteria oscura en lugar del liso gris
+	# fondo de los pasos: mamposteria oscura en lugar del liso gris. Con ornamentos P1, la piedra del nivel en la gama
+	# de los fondos P1 (tools/artgen/marcos_p1.py), del material de la sala y alineada con las juntas de los muros;
+	# tambien en los huecos cerrados (la barrera de luz de la biblioteca, las rejas), que si no se veian como un vacio
+	var p1 := Ajustes.ornamentos_p1 and ResourceLoader.exists(DIR + "marco_pozo_p1_0.png")
+	if p1:
+		for c in l.data.get("cerrados", {}).values():
+			areas.append([Rect2i(c[0], c[1], c[2] - c[0], c[3] - c[1]), false])
 	for ar in areas:
 		var r: Rect2i = ar[0]
 		if not ar[1] and r.size.y >= 4:
@@ -70,6 +76,19 @@ func build(l: Node) -> void:
 			s.region_rect = Rect2(0, 0, r.size.x * T, r.size.y * T)
 			s.position = Vector2(r.position) * T
 			s.modulate = Color(0.62, 0.58, 0.62)
+			if p1:
+				s.texture = load(DIR + "marco_pozo_p1_%d.png" % _material(r))
+				s.region_rect = Rect2(Vector2(r.position) * T, Vector2(r.size) * T)   # juntas con las del mundo
+				s.modulate = Color(0.85, 0.84, 0.88)                                   # como los fondos P1
+
+
+func _material(r: Rect2i) -> int:
+	## material de los muros en el centro del paso (Room.materiales: 0 sillar, 1 mamposteria, 2 ladrillo)
+	var c := r.get_center()
+	for m in level.main.room.materiales:
+		if m[0].grow(3).has_point(c):
+			return int(m[1])
+	return 1
 
 
 func _sprite(tex: String) -> Sprite2D:
@@ -98,6 +117,10 @@ func _pilastra(x: int, y0: int, y1: int, fuera: bool) -> void:
 		cap.visible = false      # bajo techo la pilastra entra en el muro de arriba: sin remate
 	var base := _sprite("marco_basa")
 	base.position = Vector2(x * T - base.texture.get_width() * 0.5, bottom - base.texture.get_height())
+	if Ajustes.ornamentos_p1 and ResourceLoader.exists(DIR + "marco_jamba_p1.png"):
+		# sillares de la pilastra en la gama de los fondos P1 (tools/artgen/marcos_p1.py), mas apagados que el suelo
+		s.texture = load(DIR + "marco_jamba_p1.png")
+		base.texture = load(DIR + "marco_basa_p1.png")
 
 
 func _sombra(x0: int, x1: int, y: int, hacia_abajo: bool) -> void:

@@ -1266,22 +1266,32 @@ def s2():
 
 # ------------------------------------------------------------------------------------------------ tanda 5
 def puerta_celda(d, cx, suelo, n, ancho=30, alto=58):
-    """puerta de celda cerrada, metida en su derrame: tablas, dos herrajes, mirilla con reja y el numero tallado
-    en el dintel; mas oscura que una puerta de paso del juego para no confundirse con ella"""
+    """puerta de celda cerrada, hundida en un derrame hondo y en sombra: tablas oscuras, ventanuco con reja,
+    cerrojo echado con candado y el numero tallado en el dintel; sin luz, para que no se lea como un paso"""
     x0, x1, top = cx - ancho // 2, cx + ancho // 2, suelo - alto
-    ocupa(x0 - 6, top - 14, x1 + 6, suelo, "puerta")
-    d.rectangle((x0 - 5, top - 5, x1 + 5, suelo - 1), fill=(34, 28, 28), outline=CONTORNO)        # derrame
-    d.rectangle((x0, top, x1, suelo - 1), fill=NOGAL[3], outline=CONTORNO)
+    ocupa(x0 - 8, top - 14, x1 + 8, suelo, "puerta")
+    d.rectangle((x0 - 7, top - 7, x1 + 7, suelo - 1), fill=(24, 19, 20), outline=CONTORNO)       # derrame hondo
+    d.rectangle((x0 - 3, top - 3, x1 + 3, suelo - 1), fill=(14, 11, 12))                         # sombra del hueco
+    for k in range(3):                                                                            # dovelas del dintel
+        d.line((x0 - 6 + k, top - 6 + k, x1 + 6 - k, top - 6 + k), fill=(40, 33, 33))
+    d.rectangle((x0, top + 2, x1, suelo - 1), fill=NOGAL[2], outline=CONTORNO)                    # hoja, metida
     for x in range(x0 + 6, x1 - 2, 6):
-        d.line((x, top + 1, x, suelo - 2), fill=NOGAL[1])
-    for y in (top + 10, suelo - 14):
-        d.rectangle((x0 + 1, y, x1 - 1, y + 2), fill=(62, 58, 62))
-    d.rectangle((cx - 5, top + 18, cx + 5, top + 26), fill=(20, 18, 20), outline=(54, 50, 54))       # mirilla
-    d.line((cx, top + 18, cx, top + 26), fill=(54, 50, 54))
-    d.rectangle((cx - 8, top - 13, cx + 8, top - 6), fill=(70, 60, 56), outline=CONTORNO)            # numero
+        d.line((x, top + 3, x, suelo - 2), fill=NOGAL[0])
+    d.line((x0 + 1, top + 3, x0 + 1, suelo - 2), fill=(12, 9, 10))                               # sombra del derrame
+    d.line((x0 + 2, top + 3, x1 - 1, top + 3), fill=(12, 9, 10))
+    for y in (top + 12, suelo - 14):                                                              # herrajes
+        d.rectangle((x0 + 1, y, x1 - 1, y + 2), fill=(48, 46, 50))
+    d.rectangle((cx - 7, top + 18, cx + 7, top + 28), fill=(10, 8, 9), outline=(40, 38, 42))       # ventanuco con reja
+    for x in (cx - 3, cx + 1, cx + 5):
+        d.line((x, top + 18, x, top + 28), fill=(58, 56, 60))
+    d.line((cx - 7, top + 23, cx + 7, top + 23), fill=(58, 56, 60))
+    yb = top + alto // 2 + 4                                                                      # cerrojo echado
+    d.rectangle((x1 - 14, yb, x1 + 5, yb + 2), fill=(56, 54, 58), outline=(20, 18, 20))
+    d.rectangle((x1 + 1, yb + 3, x1 + 6, yb + 9), fill=(62, 54, 40), outline=(20, 18, 20))        # candado
+    d.point((x1 + 3, yb + 6), fill=(20, 18, 20))
+    d.rectangle((cx - 8, top - 15, cx + 8, top - 8), fill=(58, 50, 46), outline=CONTORNO)        # numero
     for k in range(n):
-        d.line((cx - 5 + k * 3, top - 11, cx - 5 + k * 3, top - 8), fill=(110, 96, 86))
-    d.point((x1 - 6, top + alto // 2), fill=(110, 104, 96))
+        d.line((cx - 5 + k * 3, top - 13, cx - 5 + k * 3, top - 10), fill=(96, 84, 76))
 
 
 def libres(s, ancho, evita):
