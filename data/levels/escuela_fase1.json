@@ -333,6 +333,7 @@
   ["farol", 341, 106],
   ["farol", 357, 106],
   ["boca_tunel", 349, 115],
+  ["cenicero", 237, 110, {"oculta": "F4"}],
   ["boca_tunel_brocal", 350, 106],
   ["seto", 361, 106],
   ["bancal", 368, 106],
