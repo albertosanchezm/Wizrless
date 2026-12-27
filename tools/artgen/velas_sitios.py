@@ -179,6 +179,16 @@ def ajusta_a_pared(esc, x, y):
     return (math.floor(x) + 0.3 if l < 0 else math.floor(x) + 0.7 if l > 0 else x), y, l
 
 
+# salas donde el numero y el sitio de las velas los decide la composicion del fondo, no el recuento de antes:
+# (x, y) en casillas del mundo; sustituyen a todas las de la sala (pared y de pie)
+COMPOSICION = {
+    # gran salon: dos por pilastra extrema, una en las de junto a la chimenea y dos pares flanqueando la campana;
+    # los tramos de la tribuna y de los ventanales quedan en sombra
+    "G3-G4": [(40.0, 103.5), (40.0, 96.5), (88.0, 103.5), (88.0, 96.5), (56.0, 103.5), (72.0, 103.5),
+              (57.5, 102.5), (70.5, 102.5), (57.5, 94.5), (70.5, 94.5)],
+}
+
+
 def main():
     if len(sys.argv) > 1:
         INFORME.parent.mkdir(parents=True, exist_ok=True)
@@ -222,12 +232,17 @@ def main():
             de_pie.append((s, v, pie, m))
         else:
             quitadas.append((s, v, m))
+    for s, sitios in COMPOSICION.items():
+        de_sala = lambda f: (esc.sala(int(f[0]), int(f[1])) or "").split(" ")[0] == s
+        finales[:] = [f for f in finales if not de_sala(f)]
+        pies[:] = [p for p in pies if not de_sala((p[0], p[1] - 1))]
+        finales += [ajusta_a_pared(esc, x, y) for x, y in sitios]
     # salas que se quedan con menos velas: se anaden en pared (o pared lisa del fondo P1) a la altura de la cabeza
     cuenta = lambda lista, s: sum(1 for f in lista if esc.sala(int(f[0]), int(f[1]) - (1 if len(f) == 2 and f in pies else 0)) == s)
     anadidas = []
     for s in esc.salas:
         falta = cuenta(antes, s) - cuenta(finales, s) - cuenta(pies, s)
-        if falta <= 0:
+        if falta <= 0 or s.split(" ")[0] in COMPOSICION:
             continue
         cands = []
         for cx, cy in esc.candidatos(s):

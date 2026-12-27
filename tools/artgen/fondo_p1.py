@@ -739,7 +739,7 @@ def g3():
     medio = [r for r in rep if r[0] <= centro <= r[1]]
     repisa_y = max(r[2] for r in medio)
     banda_y = min(r[2] for r in medio)
-    ocupa(centro - 96, 0, centro + 96, s.h, "chimenea")
+    ocupa(centro - 94, 0, centro + 94, s.h, "chimenea")      # el friso de la repisa es lo mas ancho
     ff.chimenea_monumental(img, centro, s.h, repisa_y, banda_y)
     d = ImageDraw.Draw(img)
     for x0, x1, y in rep:

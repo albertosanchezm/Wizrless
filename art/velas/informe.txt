@@ -300,7 +300,7 @@ ANADIDAS EN PARED 2:
   G1 Galería alta            (141.7,  85.5)
 
 SIN APOYO DESPUES:
-  total 0 de 82
+  total 0 de 71
 
 POR SALA (antes -> despues):
   N1 Celda                    3 ->  3 en pared + 0 de pie
@@ -316,7 +316,7 @@ POR SALA (antes -> despues):
   A6 Galería de maestros      4 ->  0 en pared + 3 de pie
   G1 Galería alta             4 ->  2 en pared + 2 de pie
   G2 Antesala                 6 ->  4 en pared + 1 de pie
-  G3-G4 Gran salón           21 -> 21 en pared + 0 de pie
+  G3-G4 Gran salón           21 -> 10 en pared + 0 de pie
   K1 Comedor de servicio      6 ->  6 en pared + 0 de pie
   K2 Cocina grande           13 -> 13 en pared + 0 de pie
   K3 Hornos                   5 ->  0 en pared + 3 de pie
