@@ -212,7 +212,7 @@ func _update_targets() -> void:
 					_make("dialogo", D.transicion_dialogo, at)
 				_targets["dialogo"].position = at   # encuadre fijo mientras dura
 		if _talk == "dialogo":
-			want = "dialogo"
+			want = "sala" if _continua else "dialogo"   # continuo: el muelle lleva al encuadre del dialogo
 		else:
 			want = _active   # quieta: la camara que ya estaba, sin cambiar
 	else:
@@ -247,6 +247,10 @@ func _continuo(dt: float) -> void:
 	var goal := _keep_in_m(_mezcla(_focus, feet), feet, D.margen_halbert)
 	if _cams.has("arena") and main.level and main.level.in_arena(feet):
 		goal = _targets["arena"].position   # encuadre de la arena (del cuadro anterior), igual que antes
+	var base_v: float = D.velocidad_max
+	if _talk == "dialogo" and _targets.has("dialogo"):
+		goal = _targets["dialogo"].position   # encuadre fijo del dialogo, por el muelle y algo mas rapido
+		base_v = D.dialogo_velocidad_max
 	if not _cams.has("sala"):
 		_make("sala", D.transicion_sala, goal)
 	# primer cuadro, reaparicion o teletransporte: corte, sin barrido
@@ -266,7 +270,7 @@ func _continuo(dt: float) -> void:
 		# caidas largas: si Halbert se acerca al borde de la vista, la velocidad maxima sube hasta la suya; y vuelve a
 		# bajar al ritmo de la aceleracion maxima (sin frenazo al aterrizar)
 		var lejos := absf(feet[a] - (VIEW[a] * 0.12 if a == 1 else 0.0) - _pos[a]) > VIEW[a] * 0.15
-		var quiere := maxf(D.velocidad_max, absf(hv[a]) * 1.05) if lejos else D.velocidad_max
+		var quiere := maxf(base_v, absf(hv[a]) * 1.05) if lejos else base_v
 		_vmax[a] = maxf(quiere, _vmax[a] - D.aceleracion_max * dt)
 		var vmax: float = _vmax[a]
 		var amax: float = D.aceleracion_max * vmax / D.velocidad_max

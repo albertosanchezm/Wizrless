@@ -52,6 +52,8 @@ extends Resource
 @export var transicion_dialogo := 0.6
 ## pixeles de juego libres entre los pies de quienes hablan y el borde superior del cuadro
 @export var dialogo_margen := 6.0
+## seguimiento continuo: el encuadre del dialogo se alcanza con el muelle, con esta velocidad maxima (unidades/s)
+@export var dialogo_velocidad_max := 1100.0
 
 @export_group("Sacudidas")
 ## fuerza de las sacudidas (1 = como la camara antigua) y lo rapido que se apagan (unidades por segundo)
