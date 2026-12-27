@@ -518,7 +518,7 @@ def estanteria_pared(d, x0, x1, ys, rng, contenido):
 
 # ------------------------------------------------------------------------------------------------ salas
 # brillo por sala: los muros de cada sala reciben otra luz en el juego; se calibra para quedar ~27 % por debajo
-BRILLO = {"N1": 0.95, "N6": 1.15, "A1": 0.95, "K2": 1.3, "K1": 1.1, "G3-G4": 0.78}
+BRILLO = {"T1": 1.15, "T2": 1.1, "N1": 0.95, "N6": 1.15, "A1": 0.95, "K2": 1.3, "K1": 1.1, "G3-G4": 0.78}
 
 
 def acabado(s, img):
@@ -1401,7 +1401,236 @@ def g2():
     return s, acabado(s, img)
 
 
-SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6, "k3": k3, "k4": k4, "n5": n5, "s2": s2, "n2": n2, "n3": n3, "n4": n4, "g1": g1, "g2": g2}
+# ------------------------------------------------------------------------------------------------ exteriores
+NIEVE = [(150, 156, 172), (186, 192, 206), (214, 218, 228)]
+FRIO = 0.9          # la piedra del nivel bajo la luna: algo mas fria
+
+
+TOPE = 140          # alto del cielo sobre el muro de frente, en px nativos: arriba se ve el panorama del patio
+
+
+def albardilla(s, img, y0=TOPE, alto=10):
+    """remate del muro de frente: albardilla de piedra con la nieve encima, que cae en goterones irregulares"""
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, y0, s.w, y0 + alto), fill=(66, 62, 70), outline=CONTORNO)
+    d.line((0, y0 + alto - 1, s.w, y0 + alto - 1), fill=(96, 94, 104))
+    rng = random.Random(s.x0)
+    x = 0
+    while x < s.w:
+        l = rng.randint(6, 20)
+        cae = rng.randint(0, 4)
+        sube = rng.randint(1, 4)
+        d.rectangle((x, y0 - sube, x + l, y0 + 3 + cae), fill=NIEVE[1])
+        d.line((x, y0 - sube, x + l, y0 - sube), fill=NIEVE[2])
+        x += l
+    d.line((0, y0 + 4, s.w, y0 + 4), fill=NIEVE[0])
+
+
+def al_aire(img, y0=TOPE):
+    """por encima del remate, transparente: se ve el cielo del patio (su panorama, con su parallax)"""
+    a = np.asarray(img.convert("RGBA")).copy()
+    nieve = np.all(np.abs(a[:y0, :, :3].astype(int) - np.array(NIEVE[1])) < 3, axis=2) | \
+        np.all(np.abs(a[:y0, :, :3].astype(int) - np.array(NIEVE[2])) < 3, axis=2)
+    a[:y0, :, 3] = np.where(nieve, 255, 0)
+    return Image.fromarray(a)
+
+
+def nieve_suelo(s, img):
+    """nieve amontonada al pie del muro, sobre el zocalo"""
+    d = ImageDraw.Draw(img)
+    rng = random.Random(s.x0 + 1)
+    y = s.h - 12
+    for x in range(0, s.w, 3):
+        h = 2 + int(2 * math.sin(x / 23.0) + rng.random() * 2)
+        d.line((x, y - h, x + 2, y - h), fill=NIEVE[2])
+        d.rectangle((x, y - h + 1, x + 2, y), fill=NIEVE[1])
+
+
+def arbol_espaldera(d, cx, suelo, alto, rng, ancho=70):
+    """frutal pelado arrimado al muro: tronco torcido que se abre en ramas y ramillas, nieve en las de arriba"""
+    ocupa(cx - ancho // 2 - 4, suelo - alto - 6, cx + ancho // 2 + 4, suelo, "arbol")
+    tronco = (112, 100, 104)
+
+    def rama(x, y, ang, largo, grueso, nivel):
+        x1, y1 = x + largo * math.cos(ang), y - largo * math.sin(ang)
+        d.line((x, y, x1, y1), fill=tronco, width=grueso)
+        if nivel >= 3 and math.sin(ang) > 0.3:
+            d.line((x1 - 2, y1 - 1, x1 + 2, y1 - 1), fill=NIEVE[0])
+        if nivel < 4 and largo > 6:
+            for da in (-0.45 - rng.random() * 0.3, 0.35 + rng.random() * 0.3):
+                rama(x1, y1, ang + da, largo * (0.62 + rng.random() * 0.15), max(1, grueso - 1), nivel + 1)
+
+    t = alto * 0.38
+    d.line((cx, suelo, cx + rng.randint(-4, 4), suelo - t), fill=tronco, width=4)
+    rama(cx, suelo - t, math.pi / 2 + rng.uniform(-0.15, 0.15), alto * 0.28, 3, 1)
+    d.line((cx - 3, suelo - 1, cx + 3, suelo - 1), fill=NIEVE[1])
+
+
+def cobertizo(s, img, x0, x1, techo):
+    """cobertizo de madera contra el muro: su tejadillo es la repisa del juego (techo = cara de arriba), con la
+    nieve encima; puerta de tablas y herramientas colgadas"""
+    ocupa(x0 - 6, techo - 8, x1 + 6, s.h, "cobertizo")
+    d = ImageDraw.Draw(img)
+    suelo = s.h - 12
+    d.rectangle((x0 + 4, techo + 6, x1 - 4, suelo), fill=(58, 50, 50), outline=CONTORNO)
+    for x in range(x0 + 10, x1 - 6, 7):
+        d.line((x, techo + 7, x, suelo - 1), fill=(46, 40, 42))
+    for x in (x0 + 4, x1 - 8):
+        d.rectangle((x, techo + 6, x + 4, suelo), fill=(76, 66, 62), outline=CONTORNO)
+    cx = (x0 + x1) // 2
+    d.rectangle((cx - 14, techo + 30, cx + 14, suelo), fill=(70, 60, 58), outline=CONTORNO)        # puerta
+    for y in (techo + 38, suelo - 12):
+        d.line((cx - 13, y, cx + 13, y), fill=(44, 42, 46))
+    d.line((cx - 13, techo + 38, cx + 13, suelo - 12), fill=(44, 42, 46))
+    d.polygon([(x0 - 4, techo + 8), (x1 + 4, techo + 8), (x1 - 2, techo + 2), (x0 + 2, techo + 2)],
+              fill=(52, 46, 50), outline=CONTORNO)                                          # alero bajo la repisa
+    # herramientas al lado: horca y azada apoyadas
+    for k, hx in enumerate((x1 + 8, x1 + 14)):
+        d.line((hx, suelo - 1, hx - 3, suelo - 46), fill=(96, 80, 62), width=2)
+        if k == 0:
+            for t in (-3, 0, 3):
+                d.line((hx - 3 + t, suelo - 46, hx - 3 + t, suelo - 54), fill=(80, 80, 88))
+        else:
+            d.rectangle((hx - 7, suelo - 50, hx, suelo - 46), fill=(80, 80, 88), outline=CONTORNO)
+    ocupa(x1, suelo - 56, x1 + 18, suelo, "herramientas")
+
+
+def espaldera(s, img, x0, x1, top):
+    """espaldera de listones: el travesano de arriba es la repisa del juego; postes al suelo y rombos de liston"""
+    ocupa(x0 - 2, top, x1 + 2, s.h, "espaldera")
+    d = ImageDraw.Draw(img)
+    suelo = s.h - 12
+    c = (84, 72, 64)
+    for x in (x0 + 2, x1 - 5):
+        d.rectangle((x, top + 4, x + 3, suelo), fill=c, outline=CONTORNO)
+    for x in range(x0 - 20, x1 + 20, 12):
+        d.line((max(x0 + 5, x), top + 6 + max(0, x0 + 5 - x), min(x1 - 5, x + (suelo - top - 6)),
+                top + 6 + min(suelo - top - 6, x1 - 5 - x)), fill=(70, 60, 54))
+        d.line((min(x1 - 5, x + 12), top + 6 + max(0, x + 12 - (x1 - 5)), max(x0 + 5, x + 12 - (suelo - top - 6)),
+                top + 6 + min(suelo - top - 6, x + 12 - x0 - 5)), fill=(70, 60, 54))
+    # rama seca enredada
+    d.line((x0 + 8, suelo - 4, x0 + 20, top + 14), fill=(60, 50, 44))
+    d.line((x0 + 20, top + 14, x1 - 10, top + 10), fill=(60, 50, 44))
+
+
+def cestos(d, x0, suelo, n, rng):
+    ocupa(x0 - 2, suelo - 30, x0 + n * 20 + 2, suelo, "cestos")
+    for k in range(n):
+        x = x0 + k * 20 - (6 if k == n - 1 and n > 2 else 0)
+        y = suelo - (16 if k == n - 1 and n > 2 else 0)
+        d.polygon([(x, y - 16), (x + 18, y - 16), (x + 15, y - 1), (x + 3, y - 1)], fill=(110, 92, 64), outline=CONTORNO)
+        for yy in range(y - 13, y - 2, 3):
+            d.line((x + 2, yy, x + 16, yy), fill=(86, 70, 48))
+        d.line((x, y - 16, x + 18, y - 16), fill=NIEVE[1])
+    return d
+
+
+def t1():
+    """huerto: muro de frente de la piedra del nivel, frio de luna, con su albardilla nevada; frutales pelados en
+    espaldera contra el muro, cobertizo (su tejadillo es la repisa alta), espaldera de listones (la repisa baja),
+    cestos y nieve al pie; la boca del tunel del juego queda delante de un tramo liso y en sombra"""
+    s = Sala("T1")
+    rng = random.Random(31)
+    img = piedra(s, 0.62, 0.15, FRIO)
+    zocalo(s, img)
+    rep = s.repisas()
+    alta = [r for r in rep if r[0] == s.u(324)][0]            # tejadillo del cobertizo
+    baja = [r for r in rep if r[0] == s.u(312)][0]            # travesano de la espaldera
+    # la boca del tunel: tramo de muro en sombra detras de ella, para que su luz se lea
+    bx = s.u(350.5)
+    img.paste(oscurece(img, mascara(s, lambda dd: dd.rectangle((bx - 130, 40, s.w, s.h), fill=255)), 0.8))
+    d = ImageDraw.Draw(img)
+    for x, alto in ((s.u(309.5), 205), (s.u(322.0), 215), (s.u(338.5), 200)):
+        arbol_espaldera(d, x, s.h - 12, alto, rng)
+    cobertizo(s, img, alta[0], alta[1], alta[2])
+    espaldera(s, img, baja[0], baja[1], baja[2])
+    d = ImageDraw.Draw(img)
+    cestos(d, s.u(337.4), s.h - 12, 3, rng)
+    nieve_suelo(s, img)
+    medios_auto(s, img)
+    albardilla(s, img)
+    return s, al_aire(acabado(s, img))
+
+
+def jardin_oscuro(s, img, m):
+    """lo que se ve por los arcos: el jardin del claustro de noche, la panda de enfrente y la nieve en el suelo"""
+    fondo = piedra(s, 0.3, 0.3, FRIO * 1.4, (20, 40))
+    d = ImageDraw.Draw(fondo)
+    for x in range(-20, s.w, 46):                    # arcos de la panda de enfrente, apagados
+        d.rectangle((x + 4, 230, x + 40, s.h - 40), fill=(22, 22, 30))
+        d.pieslice((x + 4, 212, x + 40, 248), 180, 360, fill=(22, 22, 30))
+    d.rectangle((0, s.h - 44, s.w, s.h), fill=(64, 68, 82))                   # nieve del jardin
+    rng = random.Random(7)
+    for x in range(30, s.w, 90):                     # arbolillos pelados del jardin, a contraluz
+        t = s.h - 44
+        d.line((x, t, x, t - 50), fill=(26, 24, 30), width=2)
+        for k in range(5):
+            y = t - 20 - k * 7
+            d.line((x, y, x + rng.randint(-16, 16), y - rng.randint(8, 16)), fill=(26, 24, 30))
+    img.paste(fondo, (0, 0), m)
+
+
+def t2():
+    """claustro: arqueria de frente sobre columnas, con el jardin oscuro detras de los arcos y la nieve; encima, el
+    muro del piso alto con su albardilla nevada. El tramo del altar es un arco cerrado; la repisa baja es un poyo
+    de piedra y la alta un balconcillo sobre mensulas. A la derecha el claustro acaba en un machon que da paso al
+    patio, sin arcos que se corten"""
+    s = Sala("T2")
+    img = piedra(s, 0.62, 0.15, FRIO)
+    rep = s.repisas()
+    alta = [r for r in rep if r[0] == s.u(374)][0]
+    baja = [r for r in rep if r[0] == s.u(362)][0]
+    altar = s.u(386.5)
+    paso = 64
+    centros = [c for c in range(altar - paso * 8, s.w, paso) if 32 <= c <= s.w - 72]
+    top, arr = 196, s.h - 12                              # arranque de los arcos y suelo
+    huecos = [c for c in centros if abs(c - altar) > 4]
+    m = mascara(s, lambda dd: [(dd.rectangle((c - 24, top, c + 24, arr), fill=255),
+                                dd.pieslice((c - 24, top - 24, c + 24, top + 24), 180, 360, fill=255)) for c in huecos])
+    jardin_oscuro(s, img, m)
+    d = ImageDraw.Draw(img)
+    for c in centros:                                     # rosca de cada arco y su nieve en la clave
+        d.arc((c - 29, top - 29, c + 29, top + 29), 180, 360, fill=CONTORNO, width=5)
+        d.arc((c - 27, top - 27, c + 27, top + 27), 200, 340, fill=(104, 100, 110))
+        d.arc((c - 24, top - 24, c + 24, top + 24), 180, 360, fill=CONTORNO)
+    ocupa(centros[0] - 32, top - 34, centros[-1] + 32, arr, "arqueria")
+    hornacina(s, img, altar - 24, altar + 24, arr - top + 24, 0.55)         # el arco del altar, cerrado
+    d = ImageDraw.Draw(img)
+    for c in [centros[0] - paso // 2] + [c + paso // 2 for c in centros]:      # columnas con capitel y basa
+        if c > s.w - 20:
+            continue
+        d.rectangle((c - 4, top, c + 4, arr - 6), fill=(92, 88, 98), outline=CONTORNO)
+        d.line((c - 3, top + 1, c - 3, arr - 7), fill=(124, 120, 130))
+        d.rectangle((c - 8, top - 6, c + 8, top), fill=(84, 80, 90), outline=CONTORNO)
+        d.line((c - 8, top - 7, c + 8, top - 7), fill=NIEVE[1])
+        d.rectangle((c - 7, arr - 6, c + 7, arr - 1), fill=(84, 80, 90), outline=CONTORNO)
+    # cornisa del piso alto, con nieve
+    d.rectangle((0, top - 44, s.w, top - 36), fill=(70, 66, 76), outline=CONTORNO)
+    d.line((0, top - 45, s.w, top - 45), fill=NIEVE[1])
+    # poyo de piedra bajo la repisa baja y balconcillo sobre mensulas bajo la alta
+    x0, x1, y = baja
+    ocupa(x0, y, x1, arr, "poyo")
+    pega_piedra(s, img, mascara(s, lambda dd: dd.rectangle((x0 + 2, y + 6, x1 - 2, arr), fill=255)), 0.75, 0.15, FRIO)
+    d = ImageDraw.Draw(img)
+    d.rectangle((x0 + 2, y + 6, x1 - 2, arr), outline=CONTORNO)
+    d.line((x0 + 3, y + 7, x1 - 3, y + 7), fill=(110, 106, 116))
+    x0, x1, y = alta
+    ocupa(x0, y, x1, y + 30, "balcon")
+    d.rectangle((x0 + 2, y + 6, x1 - 2, y + 12), fill=(80, 76, 86), outline=CONTORNO)
+    for mx in range(x0 + 12, x1 - 8, 32):
+        mensula(d, mx, y + 4)
+    nieve_suelo(s, img)
+    # machon final, que entrega con el patio
+    pega_piedra(s, img, mascara(s, lambda dd: dd.rectangle((s.w - 40, 0, s.w, s.h), fill=255)), 0.7, 0.15, FRIO)
+    d = ImageDraw.Draw(img)
+    d.line((s.w - 40, TOPE, s.w - 40, s.h), fill=CONTORNO)
+    d.line((s.w - 39, TOPE, s.w - 39, s.h), fill=(104, 100, 110))
+    medios_auto(s, img)
+    albardilla(s, img)
+    return s, al_aire(acabado(s, img))
+
+
+SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6, "k3": k3, "k4": k4, "n5": n5, "s2": s2, "n2": n2, "n3": n3, "n4": n4, "g1": g1, "g2": g2, "t1": t1, "t2": t2}
 
 
 def main():
