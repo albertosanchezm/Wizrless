@@ -39,6 +39,14 @@ VELAS = {
 }
 
 _NIVEL = None
+# lo que se pinta encima de la pared lisa (hornacinas, muebles, mapas...): ahi no se cuelga una vela.
+# Cajas en pixel nativo de la sala; main() las guarda en tile del mundo para tools/artgen/velas_sitios.py
+OCUPADO = []
+SITIOS = ROOT / "art" / "velas" / "ocupado"
+
+
+def ocupa(x0, y0, x1, y1, que):
+    OCUPADO.append([int(x0), int(y0), int(x1), int(y1), que])
 
 
 def nivel():
@@ -214,12 +222,25 @@ def zocalo(s, img, alto=12):
         d.line((x, y0 + 2, x, s.h), fill=(36, 28, 26))
 
 
+def velas_de(s):
+    """velas de pared de la sala (assets/environment/escuela_hd/velas.json, tools/artgen/velas_sitios.py):
+    [(u, v, lado)] en pixel nativo de la sala"""
+    p = GAME / "velas.json"
+    if not p.exists():
+        return [(s.u(x), s.v(y), 0) for x, y in s.velas]
+    d = json.loads(p.read_text(encoding="utf-8"))
+    return [(s.u(x), s.v(y), l) for x, y, l in d["pared"] if s.x0 <= x < s.x1 and s.y0 <= y < s.y1]
+
+
 def candiles(s, img):
-    d = ImageDraw.Draw(img)
-    for vx, vy in s.velas:
-        cx, cy = s.u(vx), s.v(vy)
-        if 0 <= cx < s.w and 0 <= cy < s.h:
-            d.rectangle((cx - 3, cy + 4, cx + 2, cy + 9), fill=(40, 36, 38), outline=CONTORNO)
+    """hollin sobre cada vela de pared (el brazo y su placa son del juego): mancha tenue que sube de la llama"""
+    a = np.asarray(img, dtype=np.float32).copy()
+    yy, xx = np.mgrid[0:s.h, 0:s.w]
+    for cx, cy, _l in velas_de(s):
+        fy = cy - 6                                         # llama, en nativo (24 unidades sobre el punto)
+        k = np.clip(1 - np.hypot((xx - cx) / 5.0, (yy - (fy - 9)) / 12.0), 0, 1) * (yy < fy)
+        a[..., :3] *= (1 - 0.35 * k)[..., None]
+    img.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
 
 
 def hornacina(s, img, x0, x1, alto, f_dentro=0.28, suelo=None):
@@ -227,6 +248,7 @@ def hornacina(s, img, x0, x1, alto, f_dentro=0.28, suelo=None):
     suelo = s.h if suelo is None else suelo
     r = (x1 - x0) // 2
     top = suelo - alto
+    ocupa(x0 - 5, top - 5, x1 + 5, suelo, "hornacina")
     m = mascara(s, lambda d: (d.rectangle((x0, top + r, x1, suelo), fill=255),
                               d.pieslice((x0, top, x1, top + 2 * r), 180, 360, fill=255)))
     pega_piedra(s, img, m, f_dentro, 0.4, 0.4, (0, 0))
@@ -284,6 +306,7 @@ def libros(d, x0, x1, y, rng, alto=(10, 16)):
 def libreria(s, img, x0, x1, top, bottom, rng, baldas=None, apagado=1.0):
     """libreria de nogal hasta el suelo: costados, copete, baldas cada ~22 px (o las dadas) llenas de lomos;
     apagado < 1 la oscurece para que no compita con las librerias del juego, que van delante"""
+    ocupa(x0 - 3, top - 5, x1 + 3, bottom, "libreria")
     d = ImageDraw.Draw(img)
     caja(d, (x0, top, x1, bottom), NOGAL[0])
     baldas = baldas or list(range(top + 24, bottom - 6, 22))
@@ -303,6 +326,7 @@ def libreria(s, img, x0, x1, top, bottom, rng, baldas=None, apagado=1.0):
 
 
 def atril(d, cx, suelo):
+    ocupa(cx - 11, suelo - 42, cx + 11, suelo, "atril")
     d.rectangle((cx - 1, suelo - 30, cx + 1, suelo - 2), fill=NOGAL[2], outline=CONTORNO)
     d.rectangle((cx - 6, suelo - 3, cx + 6, suelo - 1), fill=NOGAL[2], outline=CONTORNO)
     d.polygon([(cx - 10, suelo - 36), (cx + 10, suelo - 40), (cx + 10, suelo - 34), (cx - 10, suelo - 30)],
@@ -313,6 +337,7 @@ def atril(d, cx, suelo):
 
 def mapa(d, x0, y0, w, h, rng):
     """mapa de pergamino clavado a la pared, con costas y rosa de los vientos"""
+    ocupa(x0, y0, x0 + w, y0 + h, "mapa")
     d.rectangle((x0, y0, x0 + w, y0 + h), fill=(122, 106, 78), outline=CONTORNO)
     d.rectangle((x0 + 2, y0 + 2, x0 + w - 2, y0 + h - 2), outline=(96, 80, 58))
     pts = []
@@ -363,6 +388,7 @@ def banco(d, x0, x1, suelo):
 
 def ventanuco(d, cx, top, ancho=18, alto=22):
     """ventanuco de celda: derrame en sombra, cristal apagado y reja; no da mas luz que una vela"""
+    ocupa(cx - ancho // 2 - 4, top - 4, cx + ancho // 2 + 4, top + alto + 4, "ventana")
     d.rectangle((cx - ancho // 2 - 4, top - 4, cx + ancho // 2 + 4, top + alto + 4), fill=(30, 24, 24), outline=CONTORNO)
     d.rectangle((cx - ancho // 2, top, cx + ancho // 2, top + alto), fill=(34, 40, 52), outline=CONTORNO)
     for x in range(cx - ancho // 2 + 4, cx + ancho // 2, 5):
@@ -374,6 +400,7 @@ def ventanuco(d, cx, top, ancho=18, alto=22):
 def perchero(d, x0, x1, y):
     """tabla de colgar con clavijas: la capa de novicio con su capucha, el zurron y un rosario; tonos algo mas
     claros que la pared para que se lean"""
+    ocupa(x0 - 4, y, max(x1, x0 + 54), y + 53, "perchero")
     caja(d, (x0, y, x1, y + 5), (92, 62, 40), (132, 96, 62), (60, 40, 28))
     for x in (x0 + 2, x1 - 4):
         d.point((x, y + 2), fill=(150, 140, 130))
@@ -406,6 +433,7 @@ def perchero(d, x0, x1, y):
 
 
 def argolla(d, cx, cy, largo=22):
+    ocupa(cx - 4, cy - 5, cx + 4, cy + 5 + largo, "argolla")
     d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), outline=(64, 60, 64))
     d.rectangle((cx - 1, cy - 5, cx + 1, cy - 3), fill=(40, 36, 40), outline=CONTORNO)
     for k in range(0, largo, 3):
@@ -414,6 +442,7 @@ def argolla(d, cx, cy, largo=22):
 
 def rayas(d, x0, y0, n=11):
     """cuenta de dias arañada en la piedra"""
+    ocupa(x0 - 13, y0, x0 + n * 4, y0 + 8, "rayas")
     for k in range(n):
         x = x0 + k * 3 + (k // 5) * 3
         if k % 5 == 4:
@@ -465,6 +494,9 @@ def despensa(s, img, h, rng, contenido=tarros):
     for x0, x1, y in rep:
         abajo = [r for r in rep if r[2] > y and r[0] < x1 - 4 and r[1] > x0 + 4]
         fondo = min(min((r[2] for r in abajo), default=h), y + 4 + 26)
+        ocupa(x0, y, x1, fondo, "despensa")
+        ocupa(x0, y, x0 + 6, h, "despensa")
+        ocupa(x1 - 6, y, x1, h, "despensa")
         d.rectangle((x0 + 2, y + 4, x1 - 3, fondo - 1), fill=PINO[0])
         for xx in range(x0 + 6, x1 - 4, 8):
             d.line((xx, y + 5, xx, fondo - 1), fill=(42, 30, 20))
@@ -539,6 +571,7 @@ def n6():
     d = ImageDraw.Draw(img)
     # tapiz alto a la derecha, por encima de la libreria del juego; el atril a la izquierda de la otra
     tx = (pil[2] + 14 + s.w - 16) // 2
+    ocupa(tx - 20, 36, tx + 20, 110, "tapiz")
     d.rectangle((tx - 16, 40, tx + 16, 110), fill=(60, 34, 34), outline=CONTORNO)
     d.rectangle((tx - 13, 43, tx + 13, 107), outline=(108, 86, 50))
     d.polygon([(tx - 6, 60), (tx + 6, 60), (tx, 74)], outline=(108, 86, 50))
@@ -562,6 +595,7 @@ def a1():
     d = ImageDraw.Draw(img)
     # friso de letras: placas de piedra con un signo cada una, de pilastra a pilastra
     fy = 40
+    ocupa(pil[0] + 12, fy, s.w - 16, fy + 16, "friso")
     d.rectangle((pil[0] + 12, fy, s.w - 16, fy + 16), fill=(70, 60, 56), outline=CONTORNO)
     d.line((pil[0] + 13, fy + 1, s.w - 17, fy + 1), fill=(104, 90, 80))
     sig = list(GLIFOS)
@@ -580,6 +614,7 @@ def a1():
 
 def ristras(d, x0, x1, y, rng):
     """clavos en la pared con ristras de ajos, manojos de hierbas y un embutido: nada que parezca una balda"""
+    ocupa(x0 - 5, y - 2, x1 + 5, y + 28, "ristras")
     for x in range(x0, x1, 22):
         d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(40, 36, 40), outline=CONTORNO)
         k = rng.random()
@@ -605,6 +640,7 @@ def mensula(d, cx, y):
 
 def cobres_colgados(d, x0, x1, y, rng, evita=()):
     """cazos y sartenes colgados de ganchos bajo la balda (y = cara de arriba)"""
+    ocupa(x0, y, x1, y + 36, "cobres")
     x = x0 + 10
     while x < x1 - 10:
         if any(abs(x - e) < 14 for e in evita):
@@ -654,8 +690,12 @@ SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2}
 
 def main():
     pedidas = sys.argv[1:] or ["todas"]
+    SITIOS.mkdir(parents=True, exist_ok=True)
     for k in (SALAS if "todas" in pedidas else pedidas):
+        OCUPADO.clear()
         s, img = SALAS[k]()
+        cajas = [[s.x0 + a / 16, s.y0 + b / 16, s.x0 + c / 16, s.y0 + e / 16, q] for a, b, c, e, q in OCUPADO]
+        (SITIOS / f"{s.nombre.split(' ')[0]}.json").write_text(json.dumps(cajas), encoding="utf-8")
         p = GAME / f"{s.archivo}_p1.webp"
         img.save(p, lossless=True, method=6)
         print(p.relative_to(ROOT), img.size)

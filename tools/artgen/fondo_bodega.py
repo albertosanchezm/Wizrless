@@ -209,6 +209,7 @@ def hornacina(img, x0, x1, h, alto, f_dentro=0.3):
     """hueco de medio punto a ras de suelo, hondo: la piedra de dentro mucho mas oscura y la sombra del arco"""
     r = (x1 - x0) // 2
     top = h - alto
+    OCUPADO.append([x0 - 5, top - 5, x1 + 5, h, "hornacina"])
     def hueco(d, g=0):
         d.rectangle((x0 + g, top + r, x1 - g, h), fill=255)
         d.pieslice((x0 + g, top + g, x1 - g, top + 2 * r - g), 180, 360, fill=255)
@@ -292,6 +293,7 @@ def botellero(img, h):
         fondo = min((r[2] for r in abajo), default=h)
         # solo dos o tres hiladas de botellas bajo cada balda: debajo, la pared a la vista entre los pies
         fondo = min(fondo, y + 4 + 29)
+        OCUPADO.extend([[x0, y, x1, fondo, "botellero"], [x0, y, x0 + 6, h, "botellero"], [x1 - 6, y, x1, h, "botellero"]])
         # fondo del mueble: tablas oscuras
         d.rectangle((x0 + 2, y + 4, x1 - 3, fondo - 1), fill=(34, 23, 17))
         for xx in range(x0 + 6, x1 - 4, 8):
@@ -307,6 +309,37 @@ def botellero(img, h):
         for px in (x0 + 1, x1 - 5):
             d.rectangle((px, y + 4, px + 3, h - 1), fill=MADERA, outline=CONTORNO)
             d.line((px + 1, y + 5, px + 1, h - 2), fill=MADERA_LUZ)
+
+
+OCUPADO = []     # lo pintado sobre la pared lisa: ahi no va una vela (tools/artgen/velas_sitios.py)
+
+
+def guarda_ocupado():
+    import json as _j
+    x0, y0 = sala()[:2]
+    p = ROOT / "art" / "velas" / "ocupado"
+    p.mkdir(parents=True, exist_ok=True)
+    cajas = [[x0 + a / 16, y0 + b / 16, x0 + c / 16, y0 + e / 16, q] for a, b, c, e, q in OCUPADO]
+    (p / "S1.json").write_text(_j.dumps(cajas), encoding="utf-8")
+
+
+def hollin(img):
+    """hollin sobre cada vela de pared de velas.json (el brazo y su placa son del juego)"""
+    import json as _j
+    p = ROOT / "assets" / "environment" / "escuela_hd" / "velas.json"
+    if not p.exists():
+        return img
+    x0, y0, x1, y1 = sala()
+    a = np.asarray(img, dtype=np.float32).copy()
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    for x, y, _l in _j.loads(p.read_text(encoding="utf-8"))["pared"]:
+        if not (x0 <= x < x1 and y0 <= y < y1):
+            continue
+        cx, fy = u(x), v(y) - 6
+        k = np.clip(1 - np.hypot((xx - cx) / 5.0, (yy - (fy - 9)) / 12.0), 0, 1) * (yy < fy)
+        a[..., :3] *= (1 - 0.35 * k)[..., None]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
 def candil_pilar(d, cx, cy):
@@ -359,9 +392,7 @@ def p1():
         contrafuerte(img, x, h)
     medio_pilar(img, +1, h, bottom=v(122))
     medio_pilar(img, -1, h, bottom=h)
-    d = ImageDraw.Draw(img)
-    for vx, vy in VELAS:
-        candil_pilar(d, u(vx), v(vy))
+    img = hollin(img)
     img = jerarquia(img)
     return sombra_contacto(img)
 
@@ -555,7 +586,9 @@ def main():
     ap.add_argument("--v1", type=int, default=500)
     a = ap.parse_args()
     if a.orden in ("p1", "todas"):
+        OCUPADO.clear()
         guarda(p1(), "p1")
+        guarda_ocupado()
     if a.orden in ("p2", "todas"):
         guarda(p2(), "p2")
     if a.orden == "gen":
