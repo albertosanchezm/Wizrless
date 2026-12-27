@@ -174,5 +174,9 @@ func update(cam: Vector2, region: Rect2, delta: float) -> void:
 				var tapa := _tapa_a_alguien(Rect2(c.position, c.texture.get_size() * PX).grow_individual(-24, 0, -24, 0))
 				f["velo"][i] = move_toward(f["velo"][i], FRENTE_VELADA if tapa else 1.0, delta * 4.0) if delta > 0.0 else 1.0
 				velo = f["velo"][i]
-			c.modulate.a = f["a"] * velo * clampf((borde - 1.0 * T) / (2.0 * T), 0.0, 1.0)
+			var lejos := 1.0 * T
+			if f["ver"]:
+				# las de piedra se desvanecen antes de que su borde llegue al muro: nunca pisan la sala vecina
+				lejos = c.texture.get_width() * PX * 0.5 + 0.5 * T
+			c.modulate.a = f["a"] * velo * clampf((borde - lejos) / (2.0 * T), 0.0, 1.0)
 			c.visible = c.modulate.a > 0.01

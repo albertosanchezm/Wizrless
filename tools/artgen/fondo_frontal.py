@@ -798,7 +798,7 @@ def columna(n, h):
     W = ancho + 16
     xs = np.arange(W)
 
-    def anillo(y0, y1, ancho_px, base=(104, 92, 86), luz=True):
+    def anillo(y0, y1, ancho_px, base=(140, 126, 114), luz=True):
         """Moldura redonda (toro) o recta, centrada, con sombra de cilindro."""
         x0 = (W - ancho_px) // 2
         sh = 0.45 + 0.7 * np.sin(np.pi * (np.arange(ancho_px) + 0.5) / ancho_px) ** 0.8
@@ -810,9 +810,9 @@ def columna(n, h):
         d.rectangle((x0, y0, x0 + ancho_px - 1, y1), outline=CONTORNO)
 
     suelo = alto - 4        # pisa el borde de abajo del suelo que se ve (Room.SUELO_VISTO): el plano mas cercano
-    anillo(suelo - 10, suelo, W, (90, 80, 76), False)        # plinto cuadrado
+    anillo(suelo - 10, suelo, W, (124, 112, 102), False)        # plinto cuadrado
     anillo(suelo - 16, suelo - 10, W - 4)                    # toro inferior
-    anillo(suelo - 20, suelo - 16, W - 12, (54, 46, 44), False)   # escocia
+    anillo(suelo - 20, suelo - 16, W - 12, (78, 68, 64), False)   # escocia
     anillo(suelo - 25, suelo - 20, W - 8)                    # toro superior
     anillo(suelo - 28, suelo - 25, ancho + 2, (70, 62, 58), False)  # filete
     d.rectangle((0, suelo + 1, W - 1, alto - 1), fill=(0, 0, 0, 0))   # nada por debajo del suelo
