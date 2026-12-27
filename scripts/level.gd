@@ -122,6 +122,8 @@ func setup(m: Node, d: Dictionary) -> void:
 			d[k] = d.get(k, []).filter(func(p): return float(p[0]) < float(arena_gate()) - 40.0)
 	altar_set = Altars.new()
 	altar_set.setup(self)              # con partida guardada, cambia el inicio
+	if Repaso.activo():
+		main.add_child.call_deferred(Repaso.new(self))    # repaso de las salas (Ajustes.repaso)
 
 
 func debug_start() -> bool:
