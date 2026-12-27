@@ -1,0 +1,8 @@
+{
+ "nota": "Parallax por estancia (scripts/escuela_fondos.gd). parallax: desplazamiento maximo del fondo a cada lado, en px nativos (0 = pegado al mundo, 1:1 como suelo y muros). frente: columnas de primer plano. Solo las estancias grandes por ancho y alto lo llevan; en los exteriores solo se mueve el panorama lejano (cielo y siluetas). Una sala que no aparezca usa por_defecto.",
+ "por_defecto": {"parallax": 0, "frente": false},
+ "salas": {
+  "G3-G4 Gran salón": {"parallax": 20, "frente": true},
+  "A2-A3 Aula magna": {"parallax": 20, "frente": true}
+ }
+}
