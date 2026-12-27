@@ -94,7 +94,7 @@ def solidos():
     return big, m * 16
 
 
-def sombra_contacto(img, fuerza=0.62, alcance=14):
+def sombra_contacto(img, fuerza=0.8, alcance=20):
     """oscurece el fondo junto a la piedra del nivel (techo, laterales, suelo): esta detras y pegado"""
     sol, m = solidos()
     dist = ndimage.distance_transform_edt(~sol)[m:m + img.height, m:m + img.width]
@@ -290,6 +290,8 @@ def botellero(img, h):
         # bajo cada repisa, hasta la de debajo que la cubra o hasta el suelo
         abajo = [r for r in rep if r[2] > y and r[0] < x1 - 4 and r[1] > x0 + 4]
         fondo = min((r[2] for r in abajo), default=h)
+        # solo dos o tres hiladas de botellas bajo cada balda: debajo, la pared a la vista entre los pies
+        fondo = min(fondo, y + 4 + 29)
         # fondo del mueble: tablas oscuras
         d.rectangle((x0 + 2, y + 4, x1 - 3, fondo - 1), fill=(34, 23, 17))
         for xx in range(x0 + 6, x1 - 4, 8):
@@ -313,7 +315,7 @@ def candil_pilar(d, cx, cy):
 
 
 # ------------------------------------------------------------------------------------------------ propuestas
-def jerarquia(img, f=1.2, gris=0.1, contraste=0.6):
+def jerarquia(img, f=0.95, gris=0.3, contraste=0.55):
     """fondo apagado y de poco contraste, en un tono medio: Halbert (oscuro) y los enemigos se leen como silueta
     delante y las repisas y el suelo, claros, por encima"""
     a = np.asarray(img, dtype=np.float32)
