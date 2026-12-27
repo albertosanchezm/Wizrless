@@ -107,6 +107,15 @@ func step(delta: float) -> void:
 				main.level.secrets.open_wall(main.level.secrets.walls[s["abre"]])
 			i += 1
 			return
+		if s.has("mapa"):          # vuelca el mapa de esa zona [x0, y0, x1, y1] (fondos a medida)
+			var r: Array = s["mapa"]
+			for y in range(int(r[1]), int(r[3]) + 1):
+				_log("mapa %d %s" % [y, main.room.map[y].substr(int(r[0]), int(r[2]) - int(r[0]) + 1)])
+			for tp in main.room.torch_positions():
+				if Rect2(Vector2(r[0], r[1]) * T, Vector2(r[2] - r[0], r[3] - r[1]) * T).has_point(tp):
+					_log("antorcha %s" % str(tp / T))
+			i += 1
+			return
 		if s.has("enemigo"):       # un enemigo de prueba: [x, y, tipo] (novice, guard, cat, acolyte)
 			main.spawn_enemy(Vector2(float(s["enemigo"][0]) * T + T * 0.5, float(s["enemigo"][1]) * T), true,
 					StringName(s["enemigo"][2]))
