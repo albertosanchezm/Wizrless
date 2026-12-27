@@ -459,6 +459,19 @@ func _process(delta: float) -> void:
 		_halos[i].modulate.a = 0.75 + 0.25 * sin(_t * 9.0 + i * 1.3)
 
 
+func _frontales_al_aire() -> void:
+	## el fondo frontal (P1) de una sala a cielo abierto va delante del panorama lejano, como iba su foto: el panorama
+	## (z -19) se queda detras del muro de frente en vez de taparlo
+	if exterior.size == Vector2i.ZERO:
+		return
+	for p in fondos._planos:
+		var spr: Sprite2D = p[0]
+		var r: Rect2 = p[1]
+		var sala := Rect2i(Vector2i(r.position / Fondos.T), Vector2i(r.size / Fondos.T))
+		if spr.z_index == -25 and exterior.intersects(sala):
+			spr.z_index = -18
+
+
 func _build_background() -> void:
 	var back := ColorRect.new()
 	back.color = Color8(14, 11, 15)  # paleta Castillo: vacio
@@ -471,6 +484,7 @@ func _build_background() -> void:
 		fondos.exterior = exterior
 		add_child(fondos)
 		fondos.build(fondos_dir, salas, size_px())
+		_frontales_al_aire()
 		return
 	for spec in [["far", 0.35, Color(0.5, 0.46, 0.44), -25], ["mid", 0.62, Color(0.74, 0.7, 0.66), -20]]:
 		var s := Sprite2D.new()
