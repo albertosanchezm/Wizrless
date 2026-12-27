@@ -3,6 +3,7 @@ extends LevelPilot
 ## el plano del nivel), rompe los muros falsos, recoge sus objetos, supera la emboscada y llega a la arena. Con
 ## SHOT_DIR saca capturas. Cura a Halbert al 40 %: comprueba el recorrido, no la dificultad (cuenta esas curas).
 
+var _medida: Array = []
 var _heals := 0
 var _low := {}
 var _leg := 0                 # paso y sitio donde empieza el tramo, para repetirlo si se desvia
@@ -105,6 +106,17 @@ func step(delta: float) -> void:
 		if s.has("abre"):          # abre un muro falso sin romperlo a golpes (pruebas)
 			if main.level.secrets.walls.has(s["abre"]):
 				main.level.secrets.open_wall(main.level.secrets.walls[s["abre"]])
+			i += 1
+			return
+		if s.has("medir"):         # fps y tiempo de fotograma durante N segundos (con --disable-vsync)
+			if _medida.is_empty():
+				_medida = [Time.get_ticks_usec(), Engine.get_process_frames(), 0.0]
+			var dt := float(Time.get_ticks_usec() - int(_medida[0])) / 1e6
+			if dt < float(s["medir"]):
+				return
+			var n := Engine.get_process_frames() - int(_medida[1])
+			_log("medida %d fotogramas en %.2f s: %.1f fps, %.2f ms por fotograma" % [n, dt, n / dt, 1000.0 * dt / n])
+			_medida = []
 			i += 1
 			return
 		if s.has("mapa"):          # vuelca el mapa de esa zona [x0, y0, x1, y1] (fondos a medida)

@@ -257,6 +257,10 @@ func _build_props() -> void:
 	halo_tex.height = 64
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	if Llama.activas() and FileAccess.file_exists(fondos_dir + "velas.json"):
+		_build_velas()
+		_hang_banners(tex_b)
+		return
 	var n := 0
 	for y in range(2, rows - 3):
 		for x in range(1, cols - 1):
@@ -288,6 +292,68 @@ func _build_props() -> void:
 
 
 	_hang_banners(tex_b)
+
+
+## Velas de pared en los sitios declarados (<fondos>/velas.json, tools/artgen/velas_sitios.py): brazo de hierro
+## solido (tools/artgen/pixel/velas.py) y la llama de particulas con su luz. Las enciende y apaga Level por salas.
+const VELAS := "res://assets/props/velas/"
+const LLAMA := preload("res://scenes/fx/llama.tscn")
+var velas_nuevas := false     # las luces van con cada llama: main no pone las de antorcha
+var _velas_pos: Array = []
+
+
+func _build_velas() -> void:
+	velas_nuevas = true
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fondos_dir + "velas.json"))
+	var kit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VELAS + "velas_kit.json"))["piezas"]
+	var k: Dictionary = kit["pared"]
+	var tex: Texture2D = load(VELAS + String(k["file"]))
+	var mecha := Vector2(k["mechas"][0][0], k["mechas"][0][1])
+	for v in d["pared"]:
+		# [x, y, lado]: lado -1 / +1, la placa clavada en la roca de ese lado; 0, en la pared o el pilar del fondo
+		var pos := Vector2(float(v[0]) * TILE, float(v[1]) * TILE)
+		var lado := int(v[2]) if v.size() > 2 else 0
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.flip_h = lado > 0
+		var w := float(tex.get_width())
+		var x0 := pos.x - w * 0.5 - mecha.x
+		if lado < 0:
+			x0 = floorf(pos.x / TILE) * TILE
+		elif lado > 0:
+			x0 = (floorf(pos.x / TILE) + 1.0) * TILE - w
+		var foot_y := pos.y - 24.0 - mecha.y
+		sp.position = Vector2(x0, foot_y - tex.get_height())
+		sp.z_index = -12
+		add_child(sp)
+		var mx := x0 + (w - (w * 0.5 + mecha.x) if lado > 0 else w * 0.5 + mecha.x)
+		_vela_llama(Vector2(mx, foot_y + mecha.y), 1.0, 0.85, 2.2 * 256.0)
+		_velas_pos.append(Vector2(mx, foot_y + mecha.y + 24.0))
+	# candeleros de pie donde no hay pared: [x, y del suelo]
+	var kp: Dictionary = kit["pie"]
+	var tp: Texture2D = load(VELAS + String(kp["file"]))
+	var mp := Vector2(kp["mechas"][0][0], kp["mechas"][0][1])
+	for v in d.get("pie", []):
+		var foot := Vector2(float(v[0]) * TILE, float(v[1]) * TILE)
+		var sp := Sprite2D.new()
+		sp.texture = tp
+		sp.centered = false
+		sp.position = foot - Vector2(tp.get_width() * 0.5, tp.get_height())
+		sp.z_index = -9
+		add_child(sp)
+		_vela_llama(foot + mp, 1.0, 0.95, 3.0 * 256.0)     # mas alcance: suple a las que colgaban mas arriba
+		_velas_pos.append(foot + mp + Vector2(0, 24.0))
+
+
+func _vela_llama(at: Vector2, tamano: float, energia: float, radio: float) -> void:
+	var l: Llama = LLAMA.instantiate()
+	l.position = at
+	l.tamano = tamano
+	l.luz_energia = energia
+	l.luz_radio = radio
+	l.add_to_group("llamas")
+	add_child(l)
 
 
 ## Estandartes colgados del dintel de la arqueria (capa media), en huecos alternos entre columnas: se mueven
@@ -418,6 +484,8 @@ func set_block(x: int, y: int, solid: bool) -> void:
 
 
 func torch_positions() -> Array:
+	if velas_nuevas:
+		return _velas_pos
 	return _torches.map(func(t): return t.position)
 
 

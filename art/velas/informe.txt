@@ -1,0 +1,344 @@
+Velas de pared: 169 antes
+
+SIN APOYO ANTES:
+  -                          (111.5,  10.5)  fuera de las salas, sin pared
+  -                          (118.5,  10.5)  delante de mueble 1C
+  -                          (133.5,  10.5)  delante de mueble 4B
+  N2 Corredor de celdas      (119.5,  16.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (126.5,  16.5)  sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (175.5,  16.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (107.5,  19.5)  sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (161.5,  19.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      ( 99.5,  22.5)  sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (152.5,  22.5)  sin pared: flota sobre el fondo pintado
+  N4 Dormitorio común        (198.5,  22.5)  sin pared: flota sobre el fondo pintado
+  N4 Dormitorio común        (205.5,  22.5)  sin pared: flota sobre el fondo pintado
+  N1 Celda                   ( 72.5,  25.5)  sobre hornacina del fondo
+  N1 Celda                   ( 79.5,  25.5)  delante de mueble 2C
+  N2 Corredor de celdas      ( 93.5,  25.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (108.5,  25.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (115.5,  25.5)  delante de mueble 5A
+  N2 Corredor de celdas      (122.5,  25.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (129.5,  25.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (140.5,  25.5)  sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (147.5,  25.5)  delante de mueble 5A
+  N3 Galería de los ventanales (163.5,  25.5)  sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (170.5,  25.5)  delante de mueble 5A
+  N3 Galería de los ventanales (177.5,  25.5)  sin pared: flota sobre el fondo pintado
+  -                          (184.5,  25.5)  fuera de las salas, sin pared
+  N4 Dormitorio común        (191.5,  25.5)  delante de mueble 1C
+  N4 Dormitorio común        (210.5,  25.5)  delante de mueble 1C
+  -                          (219.5,  31.5)  fuera de las salas, sin pared
+  N5 Lavatorio               (215.5,  34.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 75.5,  37.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 60.5,  40.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 67.5,  40.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 86.5,  40.5)  sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (206.5,  40.5)  sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (216.5,  40.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 56.5,  43.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 95.5,  43.5)  sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (193.5,  43.5)  sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (219.5,  43.5)  sin pared: flota sobre el fondo pintado
+  A1 Primeras letras         (119.5,  44.5)  delante de mueble 2C
+  -                          ( 21.5,  46.5)  fuera de las salas, sin pared
+  A2-A3 Aula magna           ( 40.5,  46.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 47.5,  46.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 64.5,  46.5)  delante de mueble 2C
+  A2-A3 Aula magna           ( 71.5,  46.5)  delante de mueble 2B
+  A2-A3 Aula magna           ( 78.5,  46.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 85.5,  46.5)  delante de mueble 2C
+  A2-A3 Aula magna           (102.5,  46.5)  sin pared: flota sobre el fondo pintado
+  A1 Primeras letras         (109.5,  46.5)  delante de altar de guardado
+  A1 Primeras letras         (140.5,  46.5)  delante de mueble 3A
+  N6 Sala de estudio         (147.5,  46.5)  delante de mueble 3A
+  N6 Sala de estudio         (166.5,  46.5)  sobre libreria del fondo
+  N6 Sala de estudio         (173.5,  46.5)  sobre libreria del fondo
+  N6 Sala de estudio         (180.5,  46.5)  delante de mueble 3A
+  N5 Lavatorio               (187.5,  46.5)  delante de mueble 5B
+  N5 Lavatorio               (204.5,  46.5)  sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (211.5,  46.5)  sin pared: flota sobre el fondo pintado
+  -                          ( 35.5,  49.5)  fuera de las salas, sin pared
+  -                          ( 32.5,  52.5)  fuera de las salas, sin pared
+  A4 Aula de runas           ( 29.5,  58.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 38.5,  61.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 57.5,  61.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 90.5,  61.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 31.5,  64.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 47.5,  64.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 81.5,  64.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 50.5,  67.5)  delante de mueble 3B
+  A4 Aula de runas           ( 57.5,  67.5)  sin pared: flota sobre el fondo pintado
+  -                          ( 64.5,  67.5)  fuera de las salas, sin pared
+  A5 Sala de prácticas       ( 71.5,  67.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 86.5,  67.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 93.5,  67.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       (100.5,  67.5)  delante de mueble 5C
+  A6 Galería de maestros     (107.5,  67.5)  delante de mueble 3A
+  A6 Galería de maestros     (114.5,  67.5)  sin pared: flota sobre el fondo pintado
+  A6 Galería de maestros     (121.5,  67.5)  delante de mueble 2B
+  A6 Galería de maestros     (128.5,  67.5)  delante de mueble 3C
+  -                          (147.5,  67.5)  metida en roca o en repisa
+  -                          (154.5,  67.5)  delante de mueble 2C
+  -                          (161.5,  67.5)  delante de mueble 3C
+  -                          (168.5,  67.5)  fuera de las salas, sin pared
+  -                          (131.5,  70.5)  fuera de las salas, sin pared
+  -                          (139.5,  73.5)  fuera de las salas, sin pared
+  G1 Galería alta            (137.5,  79.5)  sin pared: flota sobre el fondo pintado
+  -                          ( 24.5,  82.5)  metida en roca o en repisa
+  G3-G4 Gran salón           ( 31.5,  82.5)  sin pared: flota sobre el fondo pintado
+  G1 Galería alta            (130.5,  82.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 43.5,  85.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 50.5,  85.5)  sin pared: flota sobre el fondo pintado
+  G1 Galería alta            (120.5,  85.5)  sin pared: flota sobre el fondo pintado
+  G1 Galería alta            (127.5,  85.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 57.5,  88.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 64.5,  88.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 71.5,  88.5)  sin pared: flota sobre el fondo pintado
+  -                          (227.5,  88.5)  fuera de las salas, sin pared
+  -                          (234.5,  88.5)  fuera de las salas, sin pared
+  -                          (241.5,  88.5)  fuera de las salas, sin pared
+  G3-G4 Gran salón           ( 63.5,  94.5)  sin pared: flota sobre el fondo pintado
+  G2 Antesala                (115.5,  94.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 48.5,  97.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 55.5,  97.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 78.5,  97.5)  sin pared: flota sobre el fondo pintado
+  G2 Antesala                (109.5,  97.5)  sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (167.5,  97.5)  sin pared: flota sobre el fondo pintado
+  K2 Cocina grande           (194.5,  97.5)  sobre despensa del fondo
+  G3-G4 Gran salón           ( 33.5, 100.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 90.5, 100.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 97.5, 100.5)  sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (153.5, 100.5)  sin pared: flota sobre el fondo pintado
+  K2 Cocina grande           (187.5, 100.5)  sobre despensa del fondo
+  K3 Hornos                  (248.5, 100.5)  sin pared: flota sobre el fondo pintado
+  K4 Despensa                (291.5, 100.5)  sin pared: flota sobre el fondo pintado
+  -                          ( 21.5, 103.5)  fuera de las salas, sin pared
+  G3-G4 Gran salón           ( 28.5, 103.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 45.5, 103.5)  delante de mueble 5C
+  G3-G4 Gran salón           ( 52.5, 103.5)  delante de mueble 2B
+  G3-G4 Gran salón           ( 59.5, 103.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 66.5, 103.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 73.5, 103.5)  delante de mueble 2B
+  G3-G4 Gran salón           ( 80.5, 103.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 87.5, 103.5)  sin pared: flota sobre el fondo pintado
+  -                          (104.5, 103.5)  fuera de las salas, sin pared
+  G2 Antesala                (111.5, 103.5)  sin pared: flota sobre el fondo pintado
+  G2 Antesala                (126.5, 103.5)  delante de mueble 5B
+  G2 Antesala                (133.5, 103.5)  delante de mueble 5B
+  G2 Antesala                (140.5, 103.5)  sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (147.5, 103.5)  sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (164.5, 103.5)  sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (171.5, 103.5)  delante de mueble 2A
+  K1 Comedor de servicio     (178.5, 103.5)  delante de mueble 5C
+  K2 Cocina grande           (199.5, 103.5)  delante de horno
+  K2 Cocina grande           (213.5, 103.5)  delante de mueble 2A
+  K2 Cocina grande           (220.5, 103.5)  delante de mueble 3B
+  K3 Hornos                  (227.5, 103.5)  sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (234.5, 103.5)  sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (241.5, 103.5)  sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (258.5, 103.5)  delante de horno
+  -                          (265.5, 103.5)  fuera de las salas, sin pared
+  K4 Despensa                (272.5, 103.5)  delante de mueble 3B
+  K4 Despensa                (283.5, 103.5)  delante de mueble 4B
+  K4 Despensa                (300.5, 103.5)  sin pared: flota sobre el fondo pintado
+  -                          (277.5, 106.5)  fuera de las salas, sin pared
+  S2b Boca del túnel         (352.5, 112.5)  delante de boca_tunel
+  S2 Túnel de carros         (336.5, 115.5)  sin pared: flota sobre el fondo pintado
+  S1 Bodega                  (279.5, 121.5)  sobre botellero del fondo
+  -                          (264.5, 124.5)  fuera de las salas, sin pared
+  S1 Bodega                  (271.5, 124.5)  delante de mueble 4B
+  S1 Bodega                  (286.5, 124.5)  delante de mueble 5B
+  S1 Bodega                  (293.5, 124.5)  delante de mueble 5B
+  -                          (307.5, 124.5)  fuera de las salas, sin pared
+  S2 Túnel de carros         (314.5, 124.5)  sin pared: flota sobre el fondo pintado
+  S2 Túnel de carros         (321.5, 124.5)  sin pared: flota sobre el fondo pintado
+  total 152 de 169
+
+MOVIDAS 39:
+  N3 Galería de los ventanales (175.5,  16.5) -> (181.7,  16.5)  era: sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      ( 99.5,  22.5) -> ( 91.3,  22.5)  era: sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (152.5,  22.5) -> (145.3,  22.5)  era: sin pared: flota sobre el fondo pintado
+  N1 Celda                   ( 72.5,  25.5) -> ( 74.5,  26.5)  era: sobre hornacina del fondo
+  N1 Celda                   ( 79.5,  25.5) -> ( 79.5,  24.5)  era: delante de mueble 2C
+  N5 Lavatorio               (215.5,  34.5) -> (223.7,  36.5)  era: sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (216.5,  40.5) -> (223.7,  39.5)  era: sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 95.5,  43.5) -> (102.7,  43.5)  era: sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (193.5,  43.5) -> (185.3,  43.5)  era: sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (219.5,  43.5) -> (223.7,  43.5)  era: sin pared: flota sobre el fondo pintado
+  A1 Primeras letras         (119.5,  44.5) -> (119.5,  43.5)  era: delante de mueble 2C
+  A1 Primeras letras         (109.5,  46.5) -> (109.5,  45.5)  era: delante de altar de guardado
+  A1 Primeras letras         (140.5,  46.5) -> (136.5,  46.5)  era: delante de mueble 3A
+  N6 Sala de estudio         (147.5,  46.5) -> (145.5,  46.5)  era: delante de mueble 3A
+  N6 Sala de estudio         (166.5,  46.5) -> (164.5,  44.5)  era: sobre libreria del fondo
+  N6 Sala de estudio         (173.5,  46.5) -> (175.5,  46.5)  era: sobre libreria del fondo
+  N6 Sala de estudio         (180.5,  46.5) -> (176.5,  44.5)  era: delante de mueble 3A
+  A4 Aula de runas           ( 29.5,  58.5) -> ( 26.3,  58.5)  era: sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 57.5,  61.5) -> ( 62.7,  61.5)  era: sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 31.5,  64.5) -> ( 26.3,  64.5)  era: sin pared: flota sobre el fondo pintado
+  G1 Galería alta            (137.5,  79.5) -> (141.7,  79.5)  era: sin pared: flota sobre el fondo pintado
+  G2 Antesala                (115.5,  94.5) -> (106.3,  95.5)  era: sin pared: flota sobre el fondo pintado
+  G2 Antesala                (109.5,  97.5) -> (106.3,  97.5)  era: sin pared: flota sobre el fondo pintado
+  K2 Cocina grande           (194.5,  97.5) -> (195.5,  97.5)  era: sobre despensa del fondo
+  G3-G4 Gran salón           ( 33.5, 100.5) -> ( 26.3, 100.5)  era: sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 97.5, 100.5) -> (102.7, 100.5)  era: sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (153.5, 100.5) -> (145.3, 100.5)  era: sin pared: flota sobre el fondo pintado
+  K2 Cocina grande           (187.5, 100.5) -> (186.5, 100.5)  era: sobre despensa del fondo
+  G2 Antesala                (133.5, 103.5) -> (141.7, 103.5)  era: delante de mueble 5B
+  G2 Antesala                (140.5, 103.5) -> (141.7, 101.5)  era: sin pared: flota sobre el fondo pintado
+  K2 Cocina grande           (199.5, 103.5) -> (195.5, 103.5)  era: delante de horno
+  K2 Cocina grande           (213.5, 103.5) -> (213.5, 102.5)  era: delante de mueble 2A
+  K2 Cocina grande           (220.5, 103.5) -> (217.5, 103.5)  era: delante de mueble 3B
+  S2 Túnel de carros         (336.5, 115.5) -> (339.7, 116.5)  era: sin pared: flota sobre el fondo pintado
+  S1 Bodega                  (279.5, 121.5) -> (280.5, 121.5)  era: sobre botellero del fondo
+  S1 Bodega                  (271.5, 124.5) -> (273.5, 124.5)  era: delante de mueble 4B
+  S1 Bodega                  (286.5, 124.5) -> (285.5, 124.5)  era: delante de mueble 5B
+  S1 Bodega                  (293.5, 124.5) -> (293.5, 122.5)  era: delante de mueble 5B
+  S2 Túnel de carros         (321.5, 124.5) -> (327.7, 125.5)  era: sin pared: flota sobre el fondo pintado
+
+CAMBIADAS POR UN CANDELERO DE PIE 49:
+  -                          (111.5,  10.5) -> pie en (111.5,  13)  era: fuera de las salas, sin pared
+  N2 Corredor de celdas      ( 93.5,  25.5) -> pie en ( 93.5,  28)  era: sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (108.5,  25.5) -> pie en (108.5,  28)  era: sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (122.5,  25.5) -> pie en (122.5,  28)  era: sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (129.5,  25.5) -> pie en (129.5,  28)  era: sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (140.5,  25.5) -> pie en (140.5,  28)  era: sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (163.5,  25.5) -> pie en (163.5,  28)  era: sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (177.5,  25.5) -> pie en (177.5,  28)  era: sin pared: flota sobre el fondo pintado
+  -                          (184.5,  25.5) -> pie en (184.5,  28)  era: fuera de las salas, sin pared
+  -                          ( 21.5,  46.5) -> pie en ( 21.5,  49)  era: fuera de las salas, sin pared
+  A2-A3 Aula magna           ( 40.5,  46.5) -> pie en ( 40.5,  49)  era: sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 47.5,  46.5) -> pie en ( 47.5,  49)  era: sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 71.5,  46.5) -> pie en ( 71.5,  49)  era: delante de mueble 2B
+  A2-A3 Aula magna           ( 78.5,  46.5) -> pie en ( 78.5,  49)  era: sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           (102.5,  46.5) -> pie en (102.5,  49)  era: sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (211.5,  46.5) -> pie en (211.5,  49)  era: sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 57.5,  67.5) -> pie en ( 57.5,  70)  era: sin pared: flota sobre el fondo pintado
+  -                          ( 64.5,  67.5) -> pie en ( 64.5,  70)  era: fuera de las salas, sin pared
+  A5 Sala de prácticas       ( 71.5,  67.5) -> pie en ( 71.5,  70)  era: sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 86.5,  67.5) -> pie en ( 86.5,  70)  era: sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 93.5,  67.5) -> pie en ( 93.5,  70)  era: sin pared: flota sobre el fondo pintado
+  A6 Galería de maestros     (107.5,  67.5) -> pie en (107.5,  70)  era: delante de mueble 3A
+  A6 Galería de maestros     (114.5,  67.5) -> pie en (114.5,  70)  era: sin pared: flota sobre el fondo pintado
+  A6 Galería de maestros     (121.5,  67.5) -> pie en (121.5,  70)  era: delante de mueble 2B
+  -                          (168.5,  67.5) -> pie en (168.5,  70)  era: fuera de las salas, sin pared
+  G1 Galería alta            (120.5,  85.5) -> pie en (120.5,  88)  era: sin pared: flota sobre el fondo pintado
+  G1 Galería alta            (127.5,  85.5) -> pie en (127.5,  88)  era: sin pared: flota sobre el fondo pintado
+  -                          (227.5,  88.5) -> pie en (227.5,  91)  era: fuera de las salas, sin pared
+  -                          (234.5,  88.5) -> pie en (234.5,  91)  era: fuera de las salas, sin pared
+  -                          (241.5,  88.5) -> pie en (241.5,  91)  era: fuera de las salas, sin pared
+  -                          ( 21.5, 103.5) -> pie en ( 21.5, 106)  era: fuera de las salas, sin pared
+  G3-G4 Gran salón           ( 28.5, 103.5) -> pie en ( 28.5, 106)  era: sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 52.5, 103.5) -> pie en ( 52.5, 106)  era: delante de mueble 2B
+  G3-G4 Gran salón           ( 59.5, 103.5) -> pie en ( 59.5, 106)  era: sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 66.5, 103.5) -> pie en ( 66.5, 106)  era: sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 80.5, 103.5) -> pie en ( 80.5, 106)  era: sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 87.5, 103.5) -> pie en ( 87.5, 106)  era: sin pared: flota sobre el fondo pintado
+  -                          (104.5, 103.5) -> pie en (104.5, 106)  era: fuera de las salas, sin pared
+  G2 Antesala                (111.5, 103.5) -> pie en (111.5, 106)  era: sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (147.5, 103.5) -> pie en (147.5, 106)  era: sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (164.5, 103.5) -> pie en (164.5, 106)  era: sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (227.5, 103.5) -> pie en (227.5, 106)  era: sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (234.5, 103.5) -> pie en (234.5, 106)  era: sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (241.5, 103.5) -> pie en (241.5, 106)  era: sin pared: flota sobre el fondo pintado
+  -                          (265.5, 103.5) -> pie en (265.5, 106)  era: fuera de las salas, sin pared
+  K4 Despensa                (272.5, 103.5) -> pie en (272.5, 106)  era: delante de mueble 3B
+  -                          (264.5, 124.5) -> pie en (264.5, 127)  era: fuera de las salas, sin pared
+  -                          (307.5, 124.5) -> pie en (307.5, 127)  era: fuera de las salas, sin pared
+  S2 Túnel de carros         (314.5, 124.5) -> pie en (314.5, 127)  era: sin pared: flota sobre el fondo pintado
+
+QUITADAS 64:
+  -                          (118.5,  10.5)  delante de mueble 1C
+  -                          (133.5,  10.5)  delante de mueble 4B
+  N2 Corredor de celdas      (119.5,  16.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (126.5,  16.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (107.5,  19.5)  sin pared: flota sobre el fondo pintado
+  N3 Galería de los ventanales (161.5,  19.5)  sin pared: flota sobre el fondo pintado
+  N4 Dormitorio común        (198.5,  22.5)  sin pared: flota sobre el fondo pintado
+  N4 Dormitorio común        (205.5,  22.5)  sin pared: flota sobre el fondo pintado
+  N2 Corredor de celdas      (115.5,  25.5)  delante de mueble 5A
+  N3 Galería de los ventanales (147.5,  25.5)  delante de mueble 5A
+  N3 Galería de los ventanales (170.5,  25.5)  delante de mueble 5A
+  N4 Dormitorio común        (191.5,  25.5)  delante de mueble 1C
+  N4 Dormitorio común        (210.5,  25.5)  delante de mueble 1C
+  -                          (219.5,  31.5)  fuera de las salas, sin pared
+  A2-A3 Aula magna           ( 75.5,  37.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 60.5,  40.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 67.5,  40.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 86.5,  40.5)  sin pared: flota sobre el fondo pintado
+  N5 Lavatorio               (206.5,  40.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 56.5,  43.5)  sin pared: flota sobre el fondo pintado
+  A2-A3 Aula magna           ( 64.5,  46.5)  delante de mueble 2C
+  A2-A3 Aula magna           ( 85.5,  46.5)  delante de mueble 2C
+  N5 Lavatorio               (187.5,  46.5)  delante de mueble 5B
+  N5 Lavatorio               (204.5,  46.5)  sin pared: flota sobre el fondo pintado
+  -                          ( 35.5,  49.5)  fuera de las salas, sin pared
+  -                          ( 32.5,  52.5)  fuera de las salas, sin pared
+  A4 Aula de runas           ( 38.5,  61.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 90.5,  61.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 47.5,  64.5)  sin pared: flota sobre el fondo pintado
+  A5 Sala de prácticas       ( 81.5,  64.5)  sin pared: flota sobre el fondo pintado
+  A4 Aula de runas           ( 50.5,  67.5)  delante de mueble 3B
+  A5 Sala de prácticas       (100.5,  67.5)  delante de mueble 5C
+  A6 Galería de maestros     (128.5,  67.5)  delante de mueble 3C
+  -                          (147.5,  67.5)  metida en roca o en repisa
+  -                          (154.5,  67.5)  delante de mueble 2C
+  -                          (161.5,  67.5)  delante de mueble 3C
+  -                          (131.5,  70.5)  fuera de las salas, sin pared
+  -                          (139.5,  73.5)  fuera de las salas, sin pared
+  -                          ( 24.5,  82.5)  metida en roca o en repisa
+  G3-G4 Gran salón           ( 31.5,  82.5)  sin pared: flota sobre el fondo pintado
+  G1 Galería alta            (130.5,  82.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 43.5,  85.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 50.5,  85.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 57.5,  88.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 64.5,  88.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 71.5,  88.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 63.5,  94.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 48.5,  97.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 55.5,  97.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 78.5,  97.5)  sin pared: flota sobre el fondo pintado
+  K1 Comedor de servicio     (167.5,  97.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 90.5, 100.5)  sin pared: flota sobre el fondo pintado
+  K3 Hornos                  (248.5, 100.5)  sin pared: flota sobre el fondo pintado
+  K4 Despensa                (291.5, 100.5)  sin pared: flota sobre el fondo pintado
+  G3-G4 Gran salón           ( 45.5, 103.5)  delante de mueble 5C
+  G3-G4 Gran salón           ( 73.5, 103.5)  delante de mueble 2B
+  G2 Antesala                (126.5, 103.5)  delante de mueble 5B
+  K1 Comedor de servicio     (171.5, 103.5)  delante de mueble 2A
+  K1 Comedor de servicio     (178.5, 103.5)  delante de mueble 5C
+  K3 Hornos                  (258.5, 103.5)  delante de horno
+  K4 Despensa                (283.5, 103.5)  delante de mueble 4B
+  K4 Despensa                (300.5, 103.5)  sin pared: flota sobre el fondo pintado
+  -                          (277.5, 106.5)  fuera de las salas, sin pared
+  S2b Boca del túnel         (352.5, 112.5)  delante de boca_tunel
+
+ANADIDAS EN PARED 2:
+  A4 Aula de runas           ( 26.3,  68.5)
+  G1 Galería alta            (141.7,  85.5)
+
+SIN APOYO DESPUES:
+  total 0 de 58
+
+POR SALA (antes -> despues):
+  N1 Celda                    3 ->  3 en pared + 0 de pie
+  N2 Corredor de celdas      10 ->  1 en pared + 5 de pie
+  N3 Galería de los ventanales  7 ->  2 en pared + 2 de pie
+  N4 Dormitorio común         4 ->  0 en pared + 0 de pie
+  N5 Lavatorio                8 ->  4 en pared + 1 de pie
+  N6 Sala de estudio          6 ->  6 en pared + 0 de pie
+  A1 Primeras letras          5 ->  5 en pared + 0 de pie
+  A2-A3 Aula magna           13 ->  1 en pared + 5 de pie
+  A4 Aula de runas            7 ->  4 en pared + 1 de pie
+  A5 Sala de prácticas        6 ->  0 en pared + 3 de pie
+  A6 Galería de maestros      4 ->  0 en pared + 3 de pie
+  G1 Galería alta             4 ->  2 en pared + 2 de pie
+  G2 Antesala                 6 ->  4 en pared + 1 de pie
+  G3-G4 Gran salón           21 ->  2 en pared + 6 de pie
+  K1 Comedor de servicio      6 ->  1 en pared + 2 de pie
+  K2 Cocina grande           13 -> 13 en pared + 0 de pie
+  K3 Hornos                   5 ->  0 en pared + 3 de pie
+  K4 Despensa                 4 ->  0 en pared + 1 de pie
+  S1 Bodega                   7 ->  7 en pared + 0 de pie
+  S2 Túnel de carros          3 ->  2 en pared + 1 de pie
+  S2b Boca del túnel          1 ->  0 en pared + 0 de pie
