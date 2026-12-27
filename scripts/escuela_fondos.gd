@@ -11,6 +11,8 @@ const TONO_FUERA := Color(0.9, 0.92, 1.0)
 const TONO_CIELO := Color(1, 1, 1)
 const TONO_LISO := Color(0.6, 0.58, 0.62)
 const TONO_FRENTE := Color(0.16, 0.14, 0.18)     # a contraluz
+const TONO_FRENTE_PIEDRA := Color(0.8, 0.77, 0.84)   # columnas de piedra del juego (fondo frontal), en sombra
+const FRENTE_VELADA := 0.3      # opacidad de esas columnas cuando tapan a Halbert o a un enemigo
 const FRENTE_VEL := 1.4         # cuanto se mueve el primer plano por cada px de camara
 const FRENTE_CADA := 21.0       # casillas entre columnas de primer plano
 const FRENTE_Z := 5             # por delante de Halbert, enemigos, proyectiles y nieve
@@ -50,6 +52,10 @@ func build(carpeta: String, rooms: Dictionary, size_px: Vector2) -> void:
 		var frontal := _frontal(carpeta, n, String(m["archivo"]))
 		if frontal != "":
 			_build_frontal(carpeta + frontal, r)
+			# columnas de primer plano de la misma piedra que el juego, que se aclaran al tapar a alguien
+			var col := carpeta + String(m.get("frente", "")) + frontal.trim_prefix(String(m["archivo"])) + ".webp"
+			if m.has("frente") and Ajustes.primer_plano and ResourceLoader.exists(col):
+				_build_frente(load(col), r, TONO_FRENTE_PIEDRA)
 			continue
 		var s := _sprite(load(carpeta + String(m["archivo"]) + ".webp"), -18 if fuera else -25, TONO_FUERA if fuera else TONO)
 		var tam := s.texture.get_size()
@@ -110,18 +116,35 @@ func _update_cielo(cam: Vector2) -> void:
 	_cielo.region_rect = Rect2((v.position - img.position) / PX, v.size / PX)
 
 
-func _build_frente(tex: Texture2D, sala: Rect2) -> void:
+func _build_frente(tex: Texture2D, sala: Rect2, tono := TONO_FRENTE) -> void:
 	var cols := []
 	var xs := []
 	var n := int(ceil(sala.size.x * FRENTE_VEL / (FRENTE_CADA * T))) + 1
 	for i in n:
-		var s := _sprite(tex, FRENTE_Z, TONO_FRENTE)
+		var s := _sprite(tex, FRENTE_Z, tono)
 		s.light_mask = 0        # a contraluz: las antorchas no la iluminan
 		s.modulate.a = 0.0
 		s.position.y = sala.end.y + (Room.SUELO_VISTO + 0.2) * T - tex.get_height() * PX
 		cols.append(s)
 		xs.append(sala.get_center().x + (i - (n - 1) * 0.5) * FRENTE_CADA * T)
-	_frentes.append({"sala": sala, "cols": cols, "x": xs, "a": 0.0})
+	_frentes.append({"sala": sala, "cols": cols, "x": xs, "a": 0.0, "velo": [], "ver": tono != TONO_FRENTE})
+	for i in n:
+		_frentes[-1]["velo"].append(1.0)
+
+
+func _tapa_a_alguien(r: Rect2) -> bool:
+	var m := get_tree().current_scene
+	if m == null:
+		return false
+	var quien: Array = []
+	if m.get("halbert") != null:
+		quien.append(m.halbert)
+	if m.get("enemies") != null:
+		quien.append_array(m.enemies)
+	for q in quien:
+		if is_instance_valid(q) and (r.has_point(q.global_position + Vector2(0, -40)) or r.has_point(q.global_position + Vector2(0, -160))):
+			return true
+	return false
 
 
 func update(cam: Vector2, region: Rect2, delta: float) -> void:
@@ -145,5 +168,11 @@ func update(cam: Vector2, region: Rect2, delta: float) -> void:
 			c.position.x = x - c.texture.get_width() * PX * 0.5
 			# se desvanece antes de cruzar los muros laterales
 			var borde := minf(x - sala.position.x, sala.end.x - x)
-			c.modulate.a = f["a"] * clampf((borde - 1.0 * T) / (2.0 * T), 0.0, 1.0)
+			var velo := 1.0
+			if f["ver"]:
+				# se vela si tapa a Halbert o a un enemigo: siempre se sabe donde estan y quien ataca
+				var tapa := _tapa_a_alguien(Rect2(c.position, c.texture.get_size() * PX).grow_individual(-24, 0, -24, 0))
+				f["velo"][i] = move_toward(f["velo"][i], FRENTE_VELADA if tapa else 1.0, delta * 4.0) if delta > 0.0 else 1.0
+				velo = f["velo"][i]
+			c.modulate.a = f["a"] * velo * clampf((borde - 1.0 * T) / (2.0 * T), 0.0, 1.0)
 			c.visible = c.modulate.a > 0.01

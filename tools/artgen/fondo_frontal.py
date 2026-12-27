@@ -48,6 +48,7 @@ PROMPT = ("Photograph of the flat back wall of {lugar}, in a medieval gothic cas
 # sala: medidas, material y elementos de la pared. Coordenadas en pixel nativo (16 por casilla) desde la esquina
 # superior izquierda de la sala; y = alto de la sala es el suelo del juego.
 SALAS = {
+    "g3_g4": {"sala": "G3-G4 Gran salón"},
     "k1": {
         "sala": "K1 Comedor de servicio",
         "lugar": "a servants' dining room",
@@ -69,10 +70,12 @@ def medidas(n):
 
 
 def repisas_de(n):
-    """Repisas de madera de la sala, en pixel nativo de la sala: (x0, x1, y de su cara de arriba)."""
+    """Repisas de madera de la sala (tambien las de las zonas secretas, que estan a la vista), en pixel nativo de la
+    sala: (x0, x1, y de su cara de arriba)."""
     d = nivel()
     x0, y0, x1, y1 = d["salas"][SALAS[n]["sala"]]
-    return [((r[0] - x0) * 16, (r[2] - x0) * 16, (r[1] - y0) * 16) for r in d["repisas"]
+    todas = list(d["repisas"]) + [r for z in d["zonas_secretas"] for r in z.get("repisas", [])]
+    return [((r[0] - x0) * 16, (r[2] - x0) * 16, (r[1] - y0) * 16) for r in todas
             if x0 <= r[0] < x1 and y0 <= r[1] < y1]
 
 
@@ -394,6 +397,217 @@ def game(n, semilla):
     print("V1, V2 y V3 de", n, "en", GAME.relative_to(ROOT))
 
 
+# ---------------------------------------------------------------- gran salon (G3-G4), mismo metodo que V2 de K1
+PIEZAS = ROOT / "assets" / "props" / "escuela"
+CONTORNO = (18, 13, 15)
+
+
+def _pieza(nombre):
+    im = Image.open(PIEZAS / nombre).convert("RGBA")
+    return im.resize((im.width // 4, im.height // 4), Image.NEAREST)
+
+
+def _oscurece(im, f, tinte=(1.0, 1.0, 1.0)):
+    a = np.asarray(im, dtype=np.float32).copy()
+    a[..., :3] *= np.array(tinte) * f
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def piedra_gris(w, h, f=0.8, desde=0):
+    """Sillares del juego algo mas grises y claros que la pared: pilastras, campana de la chimenea."""
+    a = np.asarray(sillares("sillar", w + desde, h, f, 0), dtype=np.float32)[:, desde:]
+    g = a.mean(axis=2, keepdims=True)
+    return Image.fromarray((a * 0.55 + g * 0.45).clip(0, 255).astype(np.uint8))
+
+
+def pilastra(img, x, w, h, ancho=28):
+    """Pilastra de sillares mas claros, con basa y capitel, de arriba abajo."""
+    piedra = piedra_gris(ancho, h, 0.85, desde=x % 64)
+    img.paste(piedra, (x - ancho // 2, 0))
+    d = ImageDraw.Draw(img)
+    x0, x1 = x - ancho // 2, x + ancho // 2 - 1
+    d.line((x0, 0, x0, h), fill=CONTORNO)
+    d.line((x1, 0, x1, h), fill=CONTORNO)
+    d.line((x0 + 1, 0, x0 + 1, h), fill=(110, 94, 86))
+    d.rectangle((x0 - 4, h - 28, x1 + 4, h - 12), fill=(84, 72, 68), outline=CONTORNO)      # basa
+    d.line((x0 - 3, h - 27, x1 + 3, h - 27), fill=(118, 102, 92))
+    d.rectangle((x0 - 5, 22, x1 + 5, 32), fill=(84, 72, 68), outline=CONTORNO)              # capitel
+    d.rectangle((x0 - 2, 32, x1 + 2, 36), fill=(70, 60, 58), outline=CONTORNO)
+    d.line((x0 - 4, 23, x1 + 4, 23), fill=(118, 102, 92))
+
+
+VIDRIO = [(54, 66, 92), (50, 74, 80), (88, 76, 54), (80, 50, 50), (60, 58, 86), (66, 80, 70)]
+
+
+def vidriera(img, cx, top, sill, ancho=80, semilla=0):
+    """Ventanal gotico de dos lancetas y rosa: panos grandes de color apagado, plomo legible, luna suave."""
+    d = ImageDraw.Draw(img)
+    r = ancho // 2
+    # marco de piedra
+    d.rectangle((cx - r - 6, top + r, cx + r + 6, sill + 6), fill=(80, 68, 64), outline=CONTORNO)
+    d.pieslice((cx - r - 6, top - 6, cx + r + 6, top + 2 * r + 6), 180, 360, fill=(80, 68, 64), outline=CONTORNO)
+    d.rectangle((cx - r, top + r, cx + r, sill), fill=(26, 24, 34))
+    d.pieslice((cx - r, top, cx + r, top + 2 * r), 180, 360, fill=(26, 24, 34))
+    rng = np.random.default_rng(semilla)
+    # dos lancetas
+    lw = (ancho - 12) // 2
+    for k, lx in enumerate((cx - r + 4, cx + 8)):
+        lt = top + r + 6
+        d.rectangle((lx, lt + lw // 2, lx + lw, sill - 2), fill=VIDRIO[0])
+        d.pieslice((lx, lt, lx + lw, lt + lw), 180, 360, fill=VIDRIO[0])
+        for y in range(lt + lw // 2, sill - 2, 14):                       # paños de 14 de alto en dos columnas
+            for j in range(2):
+                c = VIDRIO[int(rng.integers(len(VIDRIO)))]
+                d.rectangle((lx + j * lw // 2, y, lx + (j + 1) * lw // 2, min(y + 14, sill - 2)), fill=c)
+        for y in range(lt + lw // 2, sill - 2, 14):                       # plomo
+            d.line((lx, y, lx + lw, y), fill=(22, 20, 24))
+        d.line((lx + lw // 2, lt + 2, lx + lw // 2, sill - 2), fill=(22, 20, 24))
+        d.rectangle((lx, lt + lw // 2, lx + lw, sill - 2), outline=(22, 20, 24))
+        d.arc((lx, lt, lx + lw, lt + lw), 180, 360, fill=(22, 20, 24))
+    d.rectangle((cx - 2, top + r + 2, cx + 2, sill), fill=(80, 68, 64), outline=CONTORNO)   # mainel
+    # rosa
+    rr = r // 2 - 2
+    d.ellipse((cx - rr, top + 8, cx + rr, top + 8 + 2 * rr), fill=VIDRIO[2], outline=(22, 20, 24))
+    for a in range(0, 360, 60):
+        x2 = cx + rr * math.cos(math.radians(a))
+        y2 = top + 8 + rr + rr * math.sin(math.radians(a))
+        d.line((cx, top + 8 + rr, x2, y2), fill=(22, 20, 24))
+    d.ellipse((cx - 3, top + 5 + rr, cx + 3, top + 11 + rr), fill=(80, 68, 64))
+    # alfeizar
+    d.rectangle((cx - r - 10, sill + 2, cx + r + 10, sill + 8), fill=(96, 84, 78), outline=CONTORNO)
+    d.line((cx - r - 9, sill + 3, cx + r + 9, sill + 3), fill=(128, 112, 102))
+    # luz de luna: los paños de arriba a la izquierda algo mas claros
+    a = np.asarray(img, dtype=np.float32)
+    yy, xx = np.mgrid[0:img.height, 0:img.width]
+    zona = (np.abs(xx - cx) < r) & (yy > top) & (yy < sill)
+    brillo = 1 + 0.25 * np.clip(1 - (yy - top) / (sill - top), 0, 1) * (xx < cx)
+    a[zona] *= brillo[zona][:, None]
+    img.paste(Image.fromarray(a.clip(0, 255).astype(np.uint8)))
+
+
+def estandarte(img, cx, top, alto=120, ancho=34):
+    d = ImageDraw.Draw(img)
+    d.line((cx - ancho // 2 - 4, top - 2, cx + ancho // 2 + 4, top - 2), fill=(40, 30, 24), width=3)
+    pts = [(cx - ancho // 2, top), (cx + ancho // 2, top), (cx + ancho // 2, top + alto), (cx, top + alto - 12),
+           (cx - ancho // 2, top + alto)]
+    d.polygon(pts, fill=(84, 30, 32), outline=CONTORNO)
+    d.line((cx - ancho // 2 + 3, top + 2, cx - ancho // 2 + 3, top + alto - 4), fill=(112, 88, 50))
+    d.line((cx + ancho // 2 - 3, top + 2, cx + ancho // 2 - 3, top + alto - 4), fill=(112, 88, 50))
+    d.ellipse((cx - 9, top + 30, cx + 9, top + 48), outline=(120, 96, 56))          # escudo de la Escuela
+    d.line((cx, top + 32, cx, top + 46), fill=(120, 96, 56))
+    d.line((cx - 6, top + 39, cx + 6, top + 39), fill=(120, 96, 56))
+
+
+def arco_ciego(img, x0, x1, top, h):
+    d = ImageDraw.Draw(img)
+    r = (x1 - x0) // 2
+    d.rectangle((x0, top + r, x1, h - 12), outline=(44, 34, 34))
+    d.arc((x0, top, x1, top + 2 * r), 180, 360, fill=(44, 34, 34))
+    d.rectangle((x0 + 1, top + r, x1 - 1, h - 13), outline=(70, 58, 54))
+
+
+def mensula_piedra(d, x, y):
+    """Menula gotica bajo una repisa: tres hiladas que se estrechan."""
+    for k, (a, b) in enumerate(((-7, 7), (-5, 5), (-3, 3))):
+        d.rectangle((x + a, y + 4 + k * 5, x + b, y + 8 + k * 5), fill=(92, 80, 74), outline=CONTORNO)
+        d.line((x + a + 1, y + 5 + k * 5, x + b - 1, y + 5 + k * 5), fill=(124, 108, 98))
+
+
+def _gris(im, k=0.4):
+    a = np.asarray(im, dtype=np.float32).copy()
+    g = a[..., :3].mean(axis=2, keepdims=True)
+    a[..., :3] = a[..., :3] * (1 - k) + g * k
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+def salon(n="g3_g4"):
+    w, h = medidas(n)
+    rep = repisas_de(n)
+    img = con_filtro(pared_k1(w, h, 0.5))
+    paso = 256
+    centro = w // 2 // 16 * 16
+    pil = [x for x in range(centro - paso // 2 - paso * 3, w + paso, paso) if 0 < x < w]
+    # registro alto: ventanales iguales en cada tramo, con el alfeizar a la altura de la repisa que los cruza
+    tramos = [(a, b) for a, b in zip([0] + pil, pil + [w])]
+    for i, (a, b) in enumerate(tramos):
+        cx = (a + b) // 2
+        if a < centro < b:
+            continue
+        if b - a < 150:
+            estandarte(img, cx, 60, 160)
+            continue
+        cruza = [r for r in rep if r[0] < cx < r[1] and r[2] < 260]
+        vidriera(img, cx, 40, cruza[0][2] - 8 if cruza else 196, 80, semilla=i)
+        arco_ciego(img, cx - 44, cx + 44, 262, h)
+        estandarte(img, cx, 286, 110)
+    for x in pil:
+        pilastra(img, x, w, h)
+    # chimenea senorial (C2) en el centro de su tramo, con el tiro hasta arriba; fuego bajo y sin reflejo
+    cuerpo = _gris(_oscurece(_pieza("chimenea_C2.png"), 0.8))
+    fuego = _pieza("chimenea_C2_fuego.png").crop((0, 0, 38, 41))
+    fuego = _oscurece(fuego, 0.55)
+    meta = json.loads((PIEZAS / "chimenea.json").read_text(encoding="utf-8"))["C2"]
+    ox, oy = centro - cuerpo.width // 2, h - cuerpo.height
+    # tiro: un pecho de chimenea de la misma piedra que la pared, hasta la cornisa
+    tx0, tx1 = ox + meta["tiro_x"] - 4, ox + meta["tiro_x"] + meta["tiro_ancho"] + 4
+    img.paste(piedra_gris(tx1 - tx0, oy + 4, 0.72, desde=tx0 % 64), (tx0, 0))
+    d = ImageDraw.Draw(img)
+    d.line((tx0, 0, tx0, oy), fill=CONTORNO)
+    d.line((tx1 - 1, 0, tx1 - 1, oy), fill=CONTORNO)
+    d.line((tx0 + 1, 0, tx0 + 1, oy), fill=(112, 98, 90))
+    img.paste(cuerpo, (ox, oy), cuerpo)
+    fu = meta["fuego"]
+    img.paste(fuego, (ox + fu[0], oy + fu[1]), fuego)
+    # menulas bajo cada extremo de las repisas (sobre una pilastra, si cae encima, se apoya en ella)
+    d = ImageDraw.Draw(img)
+    for x0, x1, y in rep:
+        for x in (x0 + 8, x1 - 9):
+            mensula_piedra(d, x, y)
+    d.rectangle((0, 0, w, 6), fill=(46, 36, 34))                      # cornisa
+    d.line((0, 6, w, 6), fill=CONTORNO)
+    d.line((0, 5, w, 5), fill=(84, 70, 64))
+    img.save(GAME / f"{n}_v2.webp", lossless=True, method=6)
+    columna(n, h)
+    print("V2 del salon en", GAME.relative_to(ROOT), img.size)
+
+
+def columna(n, h):
+    """Columna de primer plano: la misma piedra del juego, mas estrecha que la de antes; tambores de sillar con sombra
+    de cilindro, para que se lea redonda y delante de la pared; basa y capitel."""
+    alto = round(h + fh.FRENTE_MAS * 16)
+    ancho = 40
+    a = np.asarray(piedra_gris(ancho, alto, 0.95), dtype=np.float32)
+    x = np.arange(ancho)
+    cil = 0.35 + 0.75 * np.sin(np.pi * (x + 0.5) / ancho) ** 0.8
+    cil = cil * (1 + 0.18 * (x < ancho * 0.4))                          # luz de luna por la izquierda
+    a = a * cil[None, :, None]
+    col = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
+    d = ImageDraw.Draw(col)
+    for y in range(0, alto, 22):                                         # juntas de los tambores
+        d.line((1, y, ancho - 2, y), fill=(26, 20, 20))
+    d.line((0, 0, 0, alto), fill=CONTORNO)
+    d.line((ancho - 1, 0, ancho - 1, alto), fill=CONTORNO)
+    full = Image.new("RGBA", (ancho + 16, alto), (0, 0, 0, 0))
+    full.paste(col, (8, 0))
+    d = ImageDraw.Draw(full)
+
+    def moldura(y0, y1):
+        xs = np.arange(ancho + 16)
+        sh = 0.45 + 0.7 * np.sin(np.pi * (xs + 0.5) / (ancho + 16)) ** 0.8
+        for xx in xs:
+            c = tuple(int(v * sh[xx]) for v in (76, 66, 62))
+            d.line((xx, y0, xx, y1), fill=c)
+        d.rectangle((0, y0, ancho + 15, y1), outline=CONTORNO)
+        d.line((1, y0 + 1, ancho + 14, y0 + 1), fill=(140, 124, 112))
+
+    base = alto - round((fh.FRENTE_MAS - 0.2) * 16) - 2
+    moldura(base - 14, base - 4)
+    moldura(base - 4, alto - 1)
+    moldura(30, 40)
+    moldura(40, 46)
+    full.save(GAME / f"frente_{n}_v2.webp", lossless=True, method=6)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("orden", choices=["maqueta", "gen", "game"])
@@ -407,6 +621,8 @@ def main():
         maqueta(a.sala)
     elif a.orden == "gen":
         gen(a.sala, a.seeds, a.seed0, a.denoise)
+    elif a.sala == "g3_g4":
+        salon()
     else:
         game(a.sala, a.v1)
 
