@@ -16,7 +16,7 @@ const FRENTE_CADA := 21.0       # casillas entre columnas de primer plano
 const FRENTE_Z := 5             # por delante de Halbert, enemigos, proyectiles y nieve
 
 var exterior: Rect2i            # patio a cielo abierto: sus salas se pintan sobre el panorama
-var _planos: Array = []         # [Sprite2D, rect de la sala en el mundo]
+var _planos: Array = []         # [Sprite2D, rect de la sala en el mundo, fija: pared frontal sin parallax]
 var _cielo: Sprite2D
 var _frentes: Array = []        # {sala: Rect2 mundo, cols: [Sprite2D], x: [centro de cada una]}
 
@@ -47,6 +47,10 @@ func build(carpeta: String, rooms: Dictionary, size_px: Vector2) -> void:
 		var m: Dictionary = meta["salas"][n]
 		var r := Rect2(Vector2(rooms[n].position) * T, Vector2(rooms[n].size) * T)
 		var fuera := exterior.intersects(rooms[n])
+		var frontal := _frontal(carpeta, n, String(m["archivo"]))
+		if frontal != "":
+			_build_frontal(carpeta + frontal, r)
+			continue
 		var s := _sprite(load(carpeta + String(m["archivo"]) + ".webp"), -18 if fuera else -25, TONO_FUERA if fuera else TONO)
 		var tam := s.texture.get_size()
 		# apoyada en el suelo de la sala; lo que le sobra de ancho es el parallax. Al aire libre no llega al techo
@@ -54,9 +58,33 @@ func build(carpeta: String, rooms: Dictionary, size_px: Vector2) -> void:
 		s.position = Vector2(r.position.x, r.end.y - alto * PX)
 		s.region_enabled = true
 		s.region_rect = Rect2(0, tam.y - alto, r.size.x / PX, alto)
-		_planos.append([s, r])
+		_planos.append([s, r, false])
 		if m.has("frente") and Ajustes.primer_plano:
 			_build_frente(load(carpeta + m["frente"] + ".webp"), r)
+
+
+static func _frontal(carpeta: String, sala: String, archivo: String) -> String:
+	## nombre del fondo frontal de la sala (Ajustes.fondo_frontal, o FONDO_FRONTAL en el entorno), o "" si no tiene
+	var v: String = OS.get_environment("FONDO_FRONTAL")
+	if v == "":
+		v = Ajustes.fondo_frontal.get(sala, "")
+	if v == "" or v == "-" or not ResourceLoader.exists(carpeta + archivo + "_" + v + ".webp"):
+		return ""
+	return archivo + "_" + v
+
+
+func _build_frontal(base: String, r: Rect2) -> void:
+	## pared frontal: del tamano de la sala y quieta con ella, en el mismo plano que los muros. Si tiene huecos, la
+	## sala de detras (<base>_fondo) va en otra capa con el parallax de antes
+	var s := _sprite(load(base + ".webp"), -25, TONO)
+	s.position = r.position
+	_planos.append([s, r, true])
+	if ResourceLoader.exists(base + "_fondo.webp"):
+		var f := _sprite(load(base + "_fondo.webp"), -26, TONO)
+		f.position = r.position
+		f.region_enabled = true
+		f.region_rect = Rect2(0, 0, r.size.x / PX, r.size.y / PX)
+		_planos.append([f, r, false])
 
 
 func _sprite(tex: Texture2D, z: int, tono: Color) -> Sprite2D:
@@ -100,6 +128,8 @@ func update(cam: Vector2, region: Rect2, delta: float) -> void:
 	for p in _planos:
 		var s: Sprite2D = p[0]
 		var r: Rect2 = p[1]
+		if p[2]:
+			continue
 		# el margen se reparte a los dos lados: con la camara en el centro de la sala, la imagen esta centrada
 		var d := clampf((cam.x - r.get_center().x) / r.size.x, -0.5, 0.5)
 		s.region_rect.position.x = (s.texture.get_width() - s.region_rect.size.x) * (0.5 - d)
