@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/salas/nivel_escena.gd" id="1_qk4he"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N1.tscn" id="2_qga8w"]
+
+[node name="NivelEscuela" type="Node2D" unique_id=909908175]
+script = ExtResource("1_qk4he")
+
+[node name="N1" parent="." unique_id=774929990 instance=ExtResource("2_qga8w")]

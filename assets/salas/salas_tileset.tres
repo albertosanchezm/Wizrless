@@ -1,0 +1,19 @@
+[gd_resource type="TileSet" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/castillo_px/muros.png" id="1_243un"]
+[ext_resource type="Texture2D" path="res://assets/environment/claustro_px/tiles.png" id="2_3e08o"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_en6wn"]
+texture = ExtResource("1_243un")
+texture_region_size = Vector2i(64, 64)
+0:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_wepmb"]
+texture = ExtResource("2_3e08o")
+texture_region_size = Vector2i(64, 64)
+6:0/0 = 0
+
+[resource]
+tile_size = Vector2i(64, 64)
+sources/0 = SubResource("TileSetAtlasSource_en6wn")
+sources/1 = SubResource("TileSetAtlasSource_wepmb")
