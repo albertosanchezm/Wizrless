@@ -35,6 +35,15 @@ var _push_v := 0.0
 var _fx := {}
 var _order := []
 var _first_hit_f := -1      # fotograma de fisica (60/s) del primer golpe
+# gravedad: los pies (position) se apoyan en la cara de arriba de una casilla "#" o una repisa "=", como Halbert. Sin
+# suelo debajo (se abre un muro falso, le empujan a un hueco) cae con la gravedad de Halbert y aterriza
+const CAIDA_MAX := 2600.0   # px/s
+const GRAVEDAD := 2.0 * Halbert.JUMP_H / (Halbert.T_APEX * Halbert.T_APEX)
+var falling := false
+var en_salto := false       # el gato en su arco: la IA lleva la altura, sin gravedad
+var cayo := 0.0             # px de la ultima caida (las oleadas no esperan a quien cae fuera de su sala)
+var _vy := 0.0
+var _y0 := 0.0
 
 
 func setup(ar: Node, pos: Vector2) -> void:
@@ -226,13 +235,68 @@ func _vanish() -> void:
 	queue_free()
 
 
+func supported(p: Vector2) -> bool:
+	## hay suelo bajo unos pies en p: piedra o repisa justo debajo
+	var room: Room = arena.room
+	var below := p + Vector2(0, 4.0)
+	return room.solid_at(below) or room.one_way_at(below)
+
+
+func can_stand(p: Vector2) -> bool:
+	## se puede estar de pie en p: suelo debajo y sin piedra a la altura del cuerpo
+	var room: Room = arena.room
+	return supported(p) and not room.solid_at(p + Vector2(0, -20.0)) and not room.solid_at(p + Vector2(0, -body_h * Side.PPU * 0.5))
+
+
+func _gravity(delta: float) -> void:
+	if data is BossData or en_salto:
+		return
+	var room: Room = arena.room
+	if not falling:
+		if supported(position):
+			return
+		falling = true
+		_vy = 0.0
+		_y0 = position.y
+		if sprite.sprite_frames.has_animation("hit"):
+			sprite.play("hit")      # pose de caida: no tienen una propia
+			sprite.pause()
+	_vy = minf(_vy + GRAVEDAD * delta, CAIDA_MAX)
+	var ny := position.y + _vy * delta
+	# aterriza en la primera cara superior de suelo o repisa que cruce
+	var ty := int(floor(position.y / Room.TILE)) + 1
+	while float(ty) * Room.TILE <= ny:
+		var top := Vector2(position.x, float(ty) * Room.TILE)
+		if ty >= room.rows:
+			break
+		if supported(top - Vector2(0, 4.0)) and not room.solid_at(top - Vector2(0, 8.0)):
+			position.y = top.y
+			falling = false
+			cayo = position.y - _y0
+			_vy = 0.0
+			sprite.play("idle")
+			_push_v = 0.0
+			return
+		ty += 1
+	position.y = ny
+	if position.y > room.rows * Room.TILE + 400.0:
+		# fuera del mundo: desaparece (cuenta como caido para oleadas y emboscadas)
+		cayo = position.y - _y0
+		hp = 0.0
+		if not dead:
+			_die()
+
+
 func _process(delta: float) -> void:
+	if not dead:
+		_gravity(delta)
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta * 6.0, 0.0)
 		_mat.set_shader_parameter("flash", _flash)
 	if absf(_push_v) > 1.0:
 		var step := _push_v * delta
 		var ahead := position + Vector2(signf(step) * (radius * Side.PPU + 4.0), -20.0)
-		if not arena.room.solid_at(ahead) and arena.room.surface_below(position + Vector2(step, -4.0), 12.0) != null:
+		# un empujon puede echarle por un borde: la gravedad hace el resto
+		if not arena.room.solid_at(ahead) and not arena.room.solid_at(ahead + Vector2(0, -body_h * Side.PPU * 0.5)):
 			position.x += step
 		_push_v = move_toward(_push_v, 0.0, 600.0 * delta)

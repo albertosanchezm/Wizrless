@@ -27,8 +27,16 @@ var _aim := Vector2.RIGHT
 
 func _ready() -> void:
 	e = get_parent()
+	_bounds()
+	dir = -1.0 if randf() < 0.5 else 1.0
+	cd = randf_range(0.8, 1.6)
+
+
+func _bounds() -> void:
+	## tramo de suelo que pisa ahora (lo, hi: donde pueden ir sus pies sin asomarse al borde). Se recalcula cada
+	## fotograma: un muro falso que se abre o una caida a otra altura cambian su suelo
 	var room: Room = e.arena.room
-	var ty := int(round(e.position.y / Room.TILE))       # fila del suelo que pisa
+	var ty := clampi(int(round(e.position.y / Room.TILE)), 1, room.rows - 1)       # fila del suelo que pisa
 	var tx := int(floor(e.position.x / Room.TILE))
 	var walk := func(x: int) -> bool:
 		var below := room.map[ty][x] if x >= 0 and x < room.cols else "#"
@@ -40,10 +48,8 @@ func _ready() -> void:
 	var x1 := tx
 	while walk.call(x1 + 1):
 		x1 += 1
-	lo = x0 * Room.TILE + 28.0
-	hi = (x1 + 1) * Room.TILE - 28.0
-	dir = -1.0 if randf() < 0.5 else 1.0
-	cd = randf_range(0.8, 1.6)
+	lo = minf(x0 * Room.TILE + 28.0, e.position.x)
+	hi = maxf((x1 + 1) * Room.TILE - 28.0, e.position.x)
 
 
 func _halbert_center() -> Vector2:
@@ -104,6 +110,10 @@ func _process(delta: float) -> void:
 		_clear_tele()
 		set_process(false)
 		return
+	if e.falling:                 # cayendo: ni anda ni ataca
+		_cancel_tele()
+		return
+	_bounds()
 	if e.arena.dialogue_active:   # dialogo abierto: nadie ataca, y el aviso en curso se cancela (al cerrarse,
 		_cancel_tele()            # vuelve a empezar desde "engage": seguir en "tele" sin su brillo fallaba)
 		_play("idle")

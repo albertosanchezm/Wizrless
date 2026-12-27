@@ -22,10 +22,16 @@ func _process(delta: float) -> void:
 		e.sprite.position.y = 0.0
 		set_process(false)
 		return
+	if e.falling:                 # cayendo: ni anda ni ataca
+		e.en_salto = false
+		return
+	if state != "pounce":
+		_bounds()
 	if e.arena.dialogue_active:   # dialogo abierto: nadie ataca
 		return
 	if e.status.is_rooted() or (e.sprite.animation == "hit" and e.sprite.is_playing()):
 		e.sprite.position.y = 0.0
+		e.en_salto = false
 		if state in ["crouch", "pounce", "claw"]:
 			state = "recover"
 			_t = RECOVER
@@ -77,6 +83,7 @@ func _process(delta: float) -> void:
 				_from = e.position.x
 				_to = clampf(_from + clampf(hx - _from, -POUNCE_LEN * Side.PPU, POUNCE_LEN * Side.PPU), lo, hi)
 				e.sprite.play("pounce")
+				e.en_salto = true
 				e.sprite.speed_scale = 0.0   # el fotograma lo marca el arco
 		"pounce":
 			_t += delta
@@ -87,6 +94,7 @@ func _process(delta: float) -> void:
 			_try_hit(60.0)
 			if k >= 1.0:
 				e.sprite.position.y = 0.0
+				e.en_salto = false
 				if absf(hx - e.position.x) / Side.PPU <= 1.0 and not _hit_done:
 					_start_claw()
 				else:

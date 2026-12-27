@@ -102,6 +102,20 @@ func step(delta: float) -> void:
 					e.queue_free()
 			i += 1
 			return
+		if s.has("abre"):          # abre un muro falso sin romperlo a golpes (pruebas)
+			if main.level.secrets.walls.has(s["abre"]):
+				main.level.secrets.open_wall(main.level.secrets.walls[s["abre"]])
+			i += 1
+			return
+		if s.has("guardia"):       # un guardia de prueba en esa casilla
+			main.spawn_enemy(Vector2(float(s["guardia"][0]) * T + T * 0.5, float(s["guardia"][1]) * T), true, &"guard")
+			i += 1
+			return
+		if s.has("enemigos_check"):
+			if _enemigos_check(delta):
+				i += 1
+				t = 0.0
+			return
 		if s.has("fin"):
 			_log("curas de ayuda %d %s, objetos %s" % [_heals, str(_low), str(main.level.secrets.found)])
 			i += 1
@@ -155,3 +169,71 @@ func _retry_leg() -> void:
 	if _leg_at != Vector2.ZERO:
 		main.halbert.position = _leg_at
 		main.halbert.velocity = Vector2.ZERO
+
+
+# ---------------------------------------------------------------- enemigos: gravedad y suelos que se abren
+var _ec := {}
+
+
+func _ec_log(e: Enemy, que: String) -> String:
+	var room: Room = main.room
+	return "%s %s en %s: %s%s" % [que, e.role, str((e.get_meta("spawn", e.position) / T).snapped(Vector2(0.1, 0.1))),
+			"cae %.1f casillas hasta %s" % [e.cayo / T, str((e.position / T).snapped(Vector2(0.1, 0.1)))] if e.cayo > 1.0 else "de pie",
+			", DENTRO DE PIEDRA" if room.solid_at(e.position + Vector2(0, -20.0)) else ""]
+
+
+func _enemigos_check(delta: float) -> bool:
+	## 1) los enemigos del nivel tras aparecer; 2) los de cada oleada, aparecidos de prueba; 3) un guardia encima de
+	## cada muro falso que sea suelo, al abrirlo. Todo al registro del piloto
+	var lv = main.level
+	t += delta
+	if not _ec.has("fase"):
+		_ec["fase"] = 0
+		for e in main.enemies:
+			if is_instance_valid(e) and not (e.data is BossData):
+				_log(_ec_log(e, "aparicion"))
+				var ai = e.get_node_or_null("IA")
+				for m in lv.data.get("muros_falsos", []):
+					var r: Array = m["muro"]
+					if ai and absf(e.position.y - float(r[1]) * T) < 2.0 and ai.lo < float(r[2]) * T and ai.hi > float(r[0]) * T:
+						_log("  su patrulla (%.1f-%.1f) pasa por encima del muro falso %s" % [ai.lo / T, ai.hi / T, m["id"]])
+		var prueba := []
+		for k in [["oleadas", &"novice"], ["oleadas_guardias", &"guard"], ["oleadas_gatos", &"cat"], ["oleadas_acolitos", &"acolyte"]]:
+			for w in lv.data.get(k[0], []):
+				for q in w:
+					prueba.append(main.spawn_enemy(lv.feet(q), false, k[1]))
+		_ec["prueba"] = prueba
+		t = 0.0
+		return false
+	if _ec["fase"] == 0 and t > 1.0:
+		for e in _ec["prueba"]:
+			if is_instance_valid(e):
+				_log(_ec_log(e, "oleada"))
+				main.enemies.erase(e)
+				e.queue_free()
+		_ec["fase"] = 1
+		_ec["muros"] = []
+		for m in lv.data.get("muros_falsos", []):
+			var r: Array = m["muro"]
+			# suelo: el muro falso tiene una sala justo encima (sus pies apoyarian en su cara de arriba)
+			var top := Vector2((float(r[0]) + float(r[2])) * 0.5 * T, float(r[1]) * T)
+			if main.room.solid_at(top + Vector2(0, 4.0)) and not main.room.solid_at(top + Vector2(0, -20.0)):
+				var g: Enemy = main.spawn_enemy(top, true, &"guard")
+				_ec["muros"].append([m, g])
+		t = 0.0
+		return false
+	if _ec["fase"] == 1 and t > 0.6:
+		for mg in _ec["muros"]:
+			if lv.secrets.walls.has(mg[0]["id"]):
+				lv.secrets.open_wall(lv.secrets.walls[mg[0]["id"]])
+		_ec["fase"] = 2
+		t = 0.0
+		return false
+	if _ec["fase"] == 2 and t > 2.0:
+		for mg in _ec["muros"]:
+			var g: Enemy = mg[1]
+			_log("muro falso %s (%s): %s" % [mg[0]["id"], mg[0]["nombre"], _ec_log(g, "guardia encima") if is_instance_valid(g) else "guardia fuera del mundo"])
+		if _ec["muros"].is_empty():
+			_log("ningun muro falso es suelo")
+		return true
+	return false
