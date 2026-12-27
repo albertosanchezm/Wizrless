@@ -28,7 +28,8 @@ const piezas_antiguas: Array[String] = []
 ## todos a la vez ("-" = los de antes), para comparar. S1: "p1" hornacinas, "p2" arqueria, "p3" FLUX en alzado
 ## (tools/artgen/fondo_bodega.py)
 const fondo_frontal := {"K1 Comedor de servicio": "p1", "G3-G4 Gran salón": "p1", "S1 Bodega": "p1",
-		"N1 Celda": "p1", "N6 Sala de estudio": "p1", "A1 Primeras letras": "p1", "K2 Cocina grande": "p1"}
+		"N1 Celda": "p1", "N6 Sala de estudio": "p1", "A1 Primeras letras": "p1", "K2 Cocina grande": "p1",
+		"A2-A3 Aula magna": "p1", "A4 Aula de runas": "p1", "A5 Sala de prácticas": "p1", "A6 Galería de maestros": "p1"}
 
 ## ornamentos (muebles y piezas) en la gama de los fondos P1, con sombra de contacto, en las salas que lo tienen
 const ornamentos_p1 := true
