@@ -281,8 +281,9 @@ def libros(d, x0, x1, y, rng, alto=(10, 16)):
     d.line((x0, y - 1, x1, y - 1), fill=CONTORNO)
 
 
-def libreria(s, img, x0, x1, top, bottom, rng, baldas=None):
-    """libreria de nogal hasta el suelo: costados, copete, baldas cada ~22 px (o las dadas) llenas de lomos"""
+def libreria(s, img, x0, x1, top, bottom, rng, baldas=None, apagado=1.0):
+    """libreria de nogal hasta el suelo: costados, copete, baldas cada ~22 px (o las dadas) llenas de lomos;
+    apagado < 1 la oscurece para que no compita con las librerias del juego, que van delante"""
     d = ImageDraw.Draw(img)
     caja(d, (x0, top, x1, bottom), NOGAL[0])
     baldas = baldas or list(range(top + 24, bottom - 6, 22))
@@ -295,6 +296,10 @@ def libreria(s, img, x0, x1, top, bottom, rng, baldas=None):
     d.rectangle((x0 - 3, top - 5, x1 + 3, top), fill=NOGAL[2], outline=CONTORNO)
     d.line((x0 - 2, top - 4, x1 + 2, top - 4), fill=NOGAL[3])
     d.rectangle((x0 - 1, bottom - 6, x1 + 1, bottom), fill=NOGAL[1], outline=CONTORNO)
+    if apagado < 1:
+        m = mascara(s, lambda dd: dd.rectangle((x0 - 3, top - 5, x1 + 3, bottom), fill=255))
+        img.paste(oscurece(img, m, apagado))
+        img.paste(Image.blend(img, Image.new("RGB", img.size, (28, 24, 26)), 0.25), (0, 0), m)
 
 
 def atril(d, cx, suelo):
@@ -323,6 +328,33 @@ def mapa(d, x0, y0, w, h, rng):
         d.point((x, y), fill=(150, 140, 120))
 
 
+# simbolos alquimicos de 9x9 tallados en las placas del friso (X = surco claro)
+GLIFOS = {
+    "fuego":   ["....X....", "...X.X...", "...X.X...", "..X...X..", "..X...X..", ".X.....X.", ".X.....X.", "X.......X", "XXXXXXXXX"],
+    "agua":    ["XXXXXXXXX", "X.......X", ".X.....X.", ".X.....X.", "..X...X..", "..X...X..", "...X.X...", "...X.X...", "....X...."],
+    "aire":    ["....X....", "...X.X...", "..X...X..", "XXXXXXXXX", ".X.....X.", ".X.....X.", "X.......X", "X.......X", "XXXXXXXXX"],
+    "tierra":  ["XXXXXXXXX", "X.......X", "X.......X", ".X.....X.", "XXXXXXXXX", "..X...X..", "...X.X...", "...X.X...", "....X...."],
+    "sol":     ["..XXXXX..", ".X.....X.", "X.......X", "X.......X", "X...X...X", "X.......X", "X.......X", ".X.....X.", "..XXXXX.."],
+    "luna":    ["...XXX...", "..XX.....", ".XX......", ".X.......", ".X.......", ".X.......", ".XX......", "..XX.....", "...XXX..."],
+    "azufre":  ["....X....", "...X.X...", "..X...X..", ".X.....X.", "XXXXXXXXX", "....X....", "..XXXXX..", "....X....", "....X...."],
+    "mercurio": [".X.....X.", "..XXXXX..", ".X.....X.", ".X.....X.", "..XXXXX..", "....X....", "..XXXXX..", "....X....", "....X...."],
+    "sal":     ["..XXXXX..", ".X.....X.", "X.......X", "X.......X", "XXXXXXXXX", "X.......X", "X.......X", ".X.....X.", "..XXXXX.."],
+}
+
+
+def glifo(d, x0, y0, nombre, luz=(150, 132, 108), sombra=(34, 28, 26)):
+    """simbolo tallado: surco claro con su sombra debajo a la derecha"""
+    filas = GLIFOS[nombre]
+    for y, fila in enumerate(filas):
+        for x, c in enumerate(fila):
+            if c == "X":
+                d.point((x0 + x + 1, y0 + y + 1), fill=sombra)
+    for y, fila in enumerate(filas):
+        for x, c in enumerate(fila):
+            if c == "X":
+                d.point((x0 + x, y0 + y), fill=luz)
+
+
 def banco(d, x0, x1, suelo):
     caja(d, (x0, suelo - 12, x1, suelo - 9), PINO[1], PINO[2])
     for x in (x0 + 3, x1 - 6):
@@ -340,16 +372,37 @@ def ventanuco(d, cx, top, ancho=18, alto=22):
 
 
 def perchero(d, x0, x1, y):
-    """tabla de colgar con clavijas: capa y zurron colgados"""
-    caja(d, (x0, y, x1, y + 4), MADERA, MADERA_LUZ)
-    for x in range(x0 + 4, x1 - 2, 10):
-        d.rectangle((x, y + 4, x + 1, y + 7), fill=MADERA_LUZ, outline=CONTORNO)
-    cx = x0 + 6
-    d.polygon([(cx - 3, y + 7), (cx + 4, y + 7), (cx + 8, y + 40), (cx - 6, y + 40)], fill=(54, 46, 58), outline=CONTORNO)
-    d.line((cx, y + 10, cx - 2, y + 38), fill=(40, 34, 44))
-    bx = x0 + 26
-    d.line((bx, y + 7, bx - 3, y + 14), fill=(60, 44, 30))
-    d.ellipse((bx - 8, y + 13, bx + 4, y + 26), fill=(86, 66, 44), outline=CONTORNO)
+    """tabla de colgar con clavijas: la capa de novicio con su capucha, el zurron y un rosario; tonos algo mas
+    claros que la pared para que se lean"""
+    caja(d, (x0, y, x1, y + 5), (92, 62, 40), (132, 96, 62), (60, 40, 28))
+    for x in (x0 + 2, x1 - 4):
+        d.point((x, y + 2), fill=(150, 140, 130))
+    for x in range(x0 + 8, x1 - 4, 14):
+        d.rectangle((x, y + 5, x + 2, y + 8), fill=(132, 96, 62), outline=CONTORNO)
+    # capa: capucha colgando de la clavija, cuerpo que se abre hacia abajo, pliegues y ribete
+    cx = x0 + 9
+    capa = [(cx - 4, y + 8), (cx + 5, y + 8), (cx + 9, y + 14), (cx + 13, y + 52), (cx - 11, y + 52), (cx - 7, y + 14)]
+    d.polygon(capa, fill=(70, 58, 86), outline=CONTORNO)
+    d.polygon([(cx - 4, y + 9), (cx + 4, y + 9), (cx + 6, y + 17), (cx - 6, y + 17)], fill=(92, 78, 112))
+    d.line((cx - 3, y + 17, cx + 3, y + 17), fill=(40, 32, 50))
+    for k, x in enumerate((cx - 5, cx, cx + 6)):
+        d.line((x, y + 20, x + (k - 1) * 3, y + 50), fill=(50, 40, 64))
+    d.line((cx - 10, y + 51, cx + 12, y + 51), fill=(104, 90, 124))
+    d.line((cx - 7, y + 15, cx - 10, y + 50), fill=(96, 84, 118))
+    # zurron de cuero con la correa
+    bx = x0 + 34
+    d.line((bx - 4, y + 8, bx - 8, y + 20), fill=(110, 80, 50))
+    d.line((bx + 4, y + 8, bx + 7, y + 20), fill=(110, 80, 50))
+    d.rounded_rectangle((bx - 10, y + 19, bx + 9, y + 34), 3, fill=(116, 86, 54), outline=CONTORNO)
+    d.line((bx - 9, y + 24, bx + 8, y + 24), fill=(84, 60, 38))
+    d.point((bx, y + 27), fill=(170, 150, 110))
+    # rosario de cuentas
+    rx = x0 + 48
+    for k in range(9):
+        a = math.pi * k / 8
+        d.point((rx + round(5 * math.cos(a)), y + 9 + round(12 * math.sin(a))), fill=(160, 140, 104))
+    d.line((rx, y + 21, rx, y + 26), fill=(160, 140, 104))
+    d.line((rx - 2, y + 23, rx + 2, y + 23), fill=(160, 140, 104))
 
 
 def argolla(d, cx, cy, largo=22):
@@ -450,7 +503,7 @@ def n1():
     zocalo(s, img)
     d = ImageDraw.Draw(img)
     ventanuco(d, s.u(79.5), 34)
-    perchero(d, s.u(81.5), s.u(84.5), s.v(22.5))
+    perchero(d, s.u(81.2), s.u(85.0), s.v(21.6))
     argolla(d, s.u(75.0), s.v(23.0))
     rayas(d, s.u(73.2), s.v(21.0))
     # el muro tiene un rebaje de piedra sobre el camastro: la cama esta metida en un arco bajo
@@ -472,24 +525,25 @@ def n6():
     # librerias: entre pilastras, a medida de las repisas que caen en su tramo
     tramos = [(16, pil[0] - 14), (pil[0] + 14, pil[1] - 14), (pil[1] + 14, pil[2] - 14), (pil[2] + 14, s.w - 16)]
     for i, (a, b) in enumerate(tramos):
-        if i == 3:
-            continue                                          # pared de descanso
+        if i in (0, 3):
+            continue                  # las librerias del juego van ahi delante: pared de descanso detras
+
         dentro = [r for r in rep if r[0] < b and r[1] > a]
         top = min([r[2] for r in dentro], default=s.v(39.0)) + 4
         if dentro:
             a, b = min(r[0] for r in dentro) + 1, max(r[1] for r in dentro) - 2
-        libreria(s, img, a, b, top, s.h - 12, rng)
+        libreria(s, img, a, b, top, s.h - 12, rng, apagado=0.62)
     d = ImageDraw.Draw(img)
     for x in pil:
         pilar(s, img, x)
     d = ImageDraw.Draw(img)
-    # pared de descanso a la derecha: tapiz y atril
+    # tapiz alto a la derecha, por encima de la libreria del juego; el atril a la izquierda de la otra
     tx = (pil[2] + 14 + s.w - 16) // 2
     d.rectangle((tx - 16, 40, tx + 16, 110), fill=(60, 34, 34), outline=CONTORNO)
     d.rectangle((tx - 13, 43, tx + 13, 107), outline=(108, 86, 50))
     d.polygon([(tx - 6, 60), (tx + 6, 60), (tx, 74)], outline=(108, 86, 50))
     d.line((tx - 20, 38, tx + 20, 38), fill=(44, 40, 44))
-    atril(d, tx, s.h - 12)
+    atril(d, s.u(146.9), s.h - 12)
     medios_pilares(s, img, izq=(0, s.v(44)), der=(0, s.v(44)))
     return s, acabado(s, img)
 
@@ -510,38 +564,87 @@ def a1():
     fy = 40
     d.rectangle((pil[0] + 12, fy, s.w - 16, fy + 16), fill=(70, 60, 56), outline=CONTORNO)
     d.line((pil[0] + 13, fy + 1, s.w - 17, fy + 1), fill=(104, 90, 80))
-    for k, x in enumerate(range(pil[0] + 18, s.w - 22, 14)):
-        g = rng.choice(["A", "B", "C", "D", "E", "F", "G", "H", "I", "L", "M", "N", "O", "R", "S", "T"])
-        d.text((x, fy + 2), g, fill=(150, 130, 100))
+    sig = list(GLIFOS)
+    for k, x in enumerate(range(pil[0] + 17, s.w - 26, 14)):
+        if x + 12 > pil[1] - 12 and x < pil[1] + 12 or x + 12 > pil[2] - 12 and x < pil[2] + 12:
+            continue
+        d.rectangle((x, fy + 3, x + 11, fy + 13), fill=(62, 52, 48), outline=(44, 36, 34))
+        glifo(d, x + 1, fy + 4, sig[k % len(sig)])
     # mapas entre pilastras
     mapa(d, pil[0] + 22, 76, 58, 40, rng)
     mapa(d, pil[1] - 70, 84, 44, 32, rng)
     mapa(d, pil[2] + 18, 70, 46, 56, rng)
-    # bancos corridos al pie de la pared
-    banco(d, pil[1] + 14, pil[2] - 14, s.h - 12)
-    banco(d, pil[2] + 14, s.w - 20, s.h - 12)
     medios_pilares(s, img, izq=(0, s.v(44)), der=(0, s.v(44)))
     return s, acabado(s, img)
 
 
+def ristras(d, x0, x1, y, rng):
+    """clavos en la pared con ristras de ajos, manojos de hierbas y un embutido: nada que parezca una balda"""
+    for x in range(x0, x1, 22):
+        d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(40, 36, 40), outline=CONTORNO)
+        k = rng.random()
+        if k < 0.4:
+            for j in range(6):
+                d.ellipse((x - 3 + (j % 2) * 2, y + 3 + j * 4, x + 2 + (j % 2) * 2, y + 7 + j * 4),
+                          fill=(170, 156, 128), outline=CONTORNO)
+        elif k < 0.75:
+            d.line((x, y + 1, x, y + 5), fill=(90, 70, 44))
+            d.polygon([(x - 5, y + 5), (x + 5, y + 5), (x + 2, y + 22), (x - 2, y + 22)], fill=(70, 86, 50),
+                      outline=CONTORNO)
+        else:
+            d.line((x, y + 1, x, y + 4), fill=(90, 70, 44))
+            d.rounded_rectangle((x - 3, y + 4, x + 3, y + 26), 3, fill=(116, 52, 40), outline=CONTORNO)
+
+
+def mensula(d, cx, y):
+    """mensula de piedra bajo una balda (y = cara de arriba de la balda)"""
+    d.polygon([(cx - 6, y + 8), (cx + 6, y + 8), (cx + 4, y + 16), (cx, y + 22), (cx - 4, y + 16)],
+              fill=(78, 66, 60), outline=CONTORNO)
+    d.line((cx - 5, y + 9, cx + 5, y + 9), fill=(110, 94, 84))
+
+
+def cobres_colgados(d, x0, x1, y, rng, evita=()):
+    """cazos y sartenes colgados de ganchos bajo la balda (y = cara de arriba)"""
+    x = x0 + 10
+    while x < x1 - 10:
+        if any(abs(x - e) < 14 for e in evita):
+            x += 6
+            continue
+        d.line((x, y + 8, x, y + 12), fill=(30, 28, 30))
+        if rng.random() < 0.5:
+            r = rng.randint(6, 8)
+            d.ellipse((x - r, y + 12, x + r, y + 12 + 2 * r), fill=(118, 64, 40), outline=CONTORNO)
+            d.ellipse((x - r + 3, y + 15, x + r - 3, y + 9 + 2 * r), outline=(150, 92, 58))
+        else:
+            d.line((x, y + 12, x, y + 20), fill=(70, 40, 28))
+            d.ellipse((x - 8, y + 20, x + 8, y + 28), fill=(110, 60, 38), outline=CONTORNO)
+            d.line((x - 6, y + 22, x + 6, y + 22), fill=(150, 92, 58))
+        x += rng.randint(20, 26)
+
+
 def k2():
     """cocina grande: a la izquierda la despensa (sus baldas son las repisas del juego) con tarros, quesos y sacos;
-    barra de cobres sobre la chimenea del juego; arco de ladrillo de la campana; vasares a la derecha y pared lisa"""
+    arco tiznado del hogar tras la chimenea del juego; la balda larga de arriba es un vasar sobre mensulas de piedra
+    con los cobres colgados debajo; ristras en el muro de la derecha"""
     s = Sala("K2")
     rng = random.Random(2)
     img = piedra(s, 0.62)
     cornisa(s, img)
     zocalo(s, img)
-    despensa(s, img, s.h, rng)
-    pil = [s.u(x) for x in (202.5, 216.5)]
-    # arco rebajado grande detras de la chimenea del juego (el hogar de la cocina), mas oscuro y tiznado
-    cx = s.u(200.5)
-    hornacina(s, img, cx - 56, cx + 56, 200, 0.24)
-    for x in pil:
-        pilar(s, img, x, top=s.v(88.0))
+    cx = s.u(200.0)
+    hornacina(s, img, cx - 44, cx + 44, 190, 0.24)
+    izq = [r for r in s.repisas() if r[0] < s.u(202)]
+    vasar = [r for r in s.repisas() if r[0] >= s.u(202)]
+    s_izq = Sala("K2")
+    s_izq.repisas = lambda: izq
+    despensa(s_izq, img, s.h, rng)
     d = ImageDraw.Draw(img)
-    cobres(d, s.u(203.5), s.u(215.5), s.v(92.2), rng)
-    estanteria_pared(d, s.u(217.5), s.u(222.5), [s.v(95.5), s.v(99.0)], rng, tarros)
+    for x0, x1, y in vasar:
+        apoyos = list(range(x0 + 24, x1 - 8, 64))
+        for m in apoyos:
+            mensula(d, m, y)
+        cobres_colgados(d, x0, x1, y, rng, apoyos)
+    ristras(d, s.u(216.0), s.u(222.6), s.v(96.0), rng)
     medios_pilares(s, img, izq=(0, s.v(101)), der=(0, s.v(83)))
     return s, acabado(s, img)
 

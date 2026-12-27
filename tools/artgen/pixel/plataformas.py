@@ -9,6 +9,7 @@ Tipos (fila):
   0 tablon   la repisa de siempre (madera clara con escuadra), con el canto comun
   2 estante  estudio: balda de libreria de nogal, el costado de la libreria baja desde los extremos
   3 despensa cocina: balda de pino de la despensa, con su pie y escuadra de hierro
+  4 vasar    cocina: balda de pino sobre mensulas de piedra del muro (sin pies), escuadra de hierro en cada apoyo
   1 balda    bodega: balda gruesa de roble viejo, tablones con clavos, canto gastado; en los extremos el montante del
              botellero que baja, y en el tramo con apoyo un tirante de hierro
 
@@ -27,14 +28,14 @@ ROOT = Path(__file__).resolve().parents[3]
 ART = ROOT / "art" / "pixel" / "plataformas"
 GAME = ROOT / "assets" / "environment" / "plataformas"
 T = 16
-TIPOS = ["tablon", "balda", "estante", "despensa"]
+TIPOS = ["tablon", "balda", "estante", "despensa", "vasar"]
 CONTORNO = (18, 13, 15)
 CANTO = [(232, 206, 150), (176, 142, 98)]          # 1 px claro + 1 px medio: lo que se pisa, en todo el juego
 TABLON = [(74, 44, 28), (112, 68, 40), (146, 92, 54), (170, 112, 66)]
 ROBLE = [(30, 20, 15), (44, 29, 20), (58, 39, 26), (72, 50, 34), (88, 62, 42)]     # gama de toneles y botellero
 NOGAL = [(20, 13, 10), (30, 20, 15), (42, 28, 20), (56, 38, 27), (70, 48, 34)]      # librerias del estudio
 PINO = [(40, 29, 20), (56, 41, 28), (78, 58, 39), (98, 74, 50), (118, 90, 60)]      # despensa de la cocina
-MADERAS = {"balda": ROBLE, "estante": NOGAL, "despensa": PINO}
+MADERAS = {"balda": ROBLE, "estante": NOGAL, "despensa": PINO, "vasar": PINO}
 HIERRO = [(24, 22, 26), (44, 40, 44), (70, 66, 70)]
 CLAVO = (128, 120, 112)
 
@@ -75,7 +76,7 @@ def tablon(pieza):
     return a
 
 
-def balda(pieza, rng, ROBLE=ROBLE, tirante=True):
+def balda(pieza, rng, ROBLE=ROBLE, tirante=True, montante=True):
     """balda gruesa de roble viejo: 6 px de canto (2 de pisada + 4 de madera), veta, junta de tablones y clavos"""
     a = lienzo()
     for x in range(T):
@@ -95,7 +96,7 @@ def balda(pieza, rng, ROBLE=ROBLE, tirante=True):
     # clavos en la cara de la balda
     for x in ((3, 12) if pieza != 1 else (6,)):
         px(a, x, 4, CLAVO)
-    if pieza in (0, 3, 4):
+    if pieza in (0, 3, 4) and montante:
         # montante del botellero que baja desde la balda (la pata sigue en el fondo)
         lados = {0: [1], 3: [T - 5], 4: [1, T - 5]}[pieza]
         for x0 in lados:
@@ -120,12 +121,26 @@ def balda(pieza, rng, ROBLE=ROBLE, tirante=True):
     return a
 
 
+def escuadra(a, x):
+    """escuadra de hierro bajo la balda, contra el muro: brazo vertical y tornapunta"""
+    for y in range(8, T):
+        px(a, x, y, HIERRO[1])
+        px(a, x + 1, y, HIERRO[0])
+    for i in range(6):
+        px(a, x + 2 + i, 8 + i, HIERRO[1])
+    px(a, x, 8, HIERRO[2])
+    px(a, x, 13, CLAVO)
+
+
 def main():
     rng = random.Random(7)
     filas = []
     for tipo in TIPOS:
-        piezas = [tablon(p) if tipo == "tablon" else balda(p, rng, MADERAS[tipo], tipo != "estante")
-                  for p in range(5)]
+        piezas = [tablon(p) if tipo == "tablon" else
+                  balda(p, rng, MADERAS[tipo], tipo not in ("estante", "vasar"), tipo != "vasar") for p in range(5)]
+        if tipo == "vasar":
+            for p in (0, 2, 3, 4):
+                escuadra(piezas[p], {0: 3, 2: 7, 3: T - 6, 4: 7}[p])
         filas.append(np.concatenate(piezas, axis=1))
     atlas = Image.fromarray(np.concatenate(filas, axis=0))
     ART.mkdir(parents=True, exist_ok=True)

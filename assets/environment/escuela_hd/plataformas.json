@@ -3,7 +3,8 @@
     "tablon",
     "balda",
     "estante",
-    "despensa"
+    "despensa",
+    "vasar"
   ],
   "por_defecto": "tablon",
   "salas": {
@@ -12,6 +13,7 @@
     "K2 Cocina grande": "despensa"
   },
   "repisas": {
-    "276,109": "balda"
+    "276,109": "balda",
+    "205,91": "vasar"
   }
 }
