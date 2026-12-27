@@ -27,7 +27,8 @@ const piezas_antiguas: Array[String] = []
 ## sala detras con parallax. Sin la sala aqui, su fondo de antes. FONDO_FRONTAL=v1|v2|v3|- en el entorno los cambia
 ## todos a la vez ("-" = los de antes), para comparar. S1: "p1" hornacinas, "p2" arqueria, "p3" FLUX en alzado
 ## (tools/artgen/fondo_bodega.py)
-const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2", "S1 Bodega": "p1"}
+const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2", "S1 Bodega": "p1",
+		"N1 Celda": "p1", "N6 Sala de estudio": "p1", "A1 Primeras letras": "p1", "K2 Cocina grande": "p1"}
 
 ## luz local muy tenue alrededor de Halbert (nodo LuzLocal de su escena) para separarle del fondo: prueba, apagada
 const luz_halbert := true    # provisional, de prueba
