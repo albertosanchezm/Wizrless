@@ -52,6 +52,19 @@ def convierte(src, dst):
     im.save(dst)
 
 
+def sin_vela(ruta):
+    """el farol sin la vela pintada dentro: el juego le pone la llama de particulas (level.gd); queda el cristal"""
+    im = Image.open(ruta).convert("RGBA")
+    px = im.load()
+    cristal = (173, 146, 107, 255)
+    for y in range(26, 80):
+        for x in range(24, 72):
+            r, g, b, a = px[x, y]
+            if a and (r + g + b > 470 or r > 190 and g < 170) and b < r:
+                px[x, y] = cristal
+    im.save(ruta)
+
+
 def main():
     n = 0
     for pid in MUEBLES:
@@ -64,6 +77,7 @@ def main():
         if (ESC / f"{p}.png").exists():
             convierte(ESC / f"{p}.png", ESC / f"{p}_p1.png")
             n += 1
+    sin_vela(ESC / "farol_v2_p1.png")
     print("ok", n)
 
 
