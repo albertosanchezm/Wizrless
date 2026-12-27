@@ -13,6 +13,11 @@ const nombre_jefe := true
 ## activa sin tocar esto arrancando con "-- --arena" (Godot --path . -- --arena)
 const inicio_en_arena := false
 
+## REPASO de las salas (scripts/repaso.gd): Halbert empieza siempre en la celda N1 sin leer ni escribir la partida
+## guardada; N / B sala siguiente / anterior, J quita y pone a los enemigos (empiezan quitados), K captura en
+## docs/captures/repaso/; nombre de la sala en una esquina; Halbert no muere. false = el juego normal
+const repaso := true
+
 ## chimeneas de la escuela en lugar de los hornos provisionales (tools/artgen/pixel/chimeneas.py): "C1" gotica de
 ## piedra, "C2" senorial con el escudo de la Escuela, "C3" de cocina con caldero; "" = el horno antiguo
 const chimenea := "C3"
