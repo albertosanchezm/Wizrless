@@ -78,6 +78,8 @@ func _ready() -> void:
 	_shoulder = arm.position
 	_eyes_mat = _soul_eyes.material
 	body.play("idle")
+	# luz local tenue que le separa del fondo (Ajustes.luz_halbert o LUZ_HALBERT=1; apagada por defecto)
+	$LuzLocal.enabled = Ajustes.luz_halbert or OS.get_environment("LUZ_HALBERT") != ""
 
 
 func show_anim(anim: String, secs: float) -> void:

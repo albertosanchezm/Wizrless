@@ -1,0 +1,13 @@
+{
+  "tipos": [
+    "tablon",
+    "balda"
+  ],
+  "por_defecto": "tablon",
+  "salas": {
+    "S1 Bodega": "balda"
+  },
+  "repisas": {
+    "276,109": "balda"
+  }
+}

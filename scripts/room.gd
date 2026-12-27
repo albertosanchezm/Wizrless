@@ -20,6 +20,9 @@ var _hondo: Sprite2D         # sombra que crece hacia dentro de la roca (solo en
 var _hondo_img: Image
 var materiales: Array = []   # [[Rect2i, material]]: 0 sillar, 1 mamposteria, 2 ladrillo
 var _mat := PackedByteArray()
+## plataformas pisables del kit (tools/artgen/pixel/plataformas.py): tipo por sala y por repisa; sin datos, las de siempre
+const PLATAFORMAS := "res://assets/environment/plataformas/plataformas.png"
+var plataformas := {}        # {"tipos": [...], "por_defecto": tipo, "salas": [[Rect2i, tipo]], "repisas": {Vector2i: tipo}}
 var fondos_dir := ""         # carpeta de fondos por estancia; "" = los dos planos antiguos
 var fondos: Node2D
 var salas: Dictionary = {}   # nombre -> Rect2i (niveles)
@@ -87,6 +90,18 @@ func _build_tiles() -> void:
 			var td := muro.get_tile_data(Vector2i(x, y), 0)
 			td.add_collision_polygon(0)
 			td.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
+	if not plataformas.is_empty():
+		var pl := TileSetAtlasSource.new()
+		pl.texture = load(PLATAFORMAS)
+		pl.texture_region_size = Vector2i(TILE, TILE)
+		ts.add_source(pl, 2)
+		for ty in plataformas["tipos"].size():
+			for tx in 5:
+				pl.create_tile(Vector2i(tx, ty))
+				var td := pl.get_tile_data(Vector2i(tx, ty), 0)
+				td.add_collision_polygon(1)
+				td.set_collision_polygon_points(1, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, -h + 16), Vector2(-h, -h + 16)]))
+				td.set_collision_polygon_one_way(1, 0, true)
 	tiles = TileMapLayer.new()
 	tiles.tile_set = ts
 	add_child(tiles)
@@ -133,11 +148,50 @@ func _paint(area: Rect2i) -> void:
 					# los suelos alternan losas sin orden visible; las esquinas, sillar largo y corto
 					var v := (x * 7 + y * 3 + (x / 3) * 5) % 4 if mask < 4 else (y % 2) + 2 * ((x + y / 2) % 2)
 					cantos.set_cell(Vector2i(x, y), 0, Vector2i(mask, m * 4 + v))
+			elif c == "=" and not plataformas.is_empty():
+				var izq := x > 0 and map[y][x - 1] == "="
+				var der := x < cols - 1 and map[y][x + 1] == "="
+				var pieza := (4 if not der else 0) if not izq else (3 if not der else (2 if x % 4 == 2 else 1))
+				tiles.set_cell(Vector2i(x, y), 2, Vector2i(pieza, _tipo_plataforma(x, y)))
 			elif c == "=":
 				var bracket := (x % 3 == 1) and (x > 0 and map[y][x - 1] == "=") and (x < cols - 1 and map[y][x + 1] == "=")
 				tiles.set_cell(Vector2i(x, y), 0, Vector2i(7 if bracket else 6, 0))
 	if _hondo:
 		_shade(area)
+
+
+static func plataformas_de(carpeta: String, rooms: Dictionary) -> Dictionary:
+	## <carpeta>/plataformas.json: {"tipos": [...], "por_defecto": "tablon", "salas": {sala: tipo},
+	## "repisas": {"x,y": tipo}} (una repisa por cualquiera de sus casillas)
+	if not FileAccess.file_exists(carpeta + "plataformas.json"):
+		return {}
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(carpeta + "plataformas.json"))
+	var tipos: Array = d["tipos"]
+	var out := {"tipos": tipos, "por_defecto": tipos.find(d.get("por_defecto", tipos[0])), "salas": [], "repisas": {}}
+	for n in d.get("salas", {}):
+		if rooms.has(n):
+			out["salas"].append([rooms[n], tipos.find(d["salas"][n])])
+	for k in d.get("repisas", {}):
+		var xy: PackedStringArray = String(k).split(",")
+		out["repisas"][Vector2i(int(xy[0]), int(xy[1]))] = tipos.find(d["repisas"][k])
+	return out
+
+
+func _tipo_plataforma(x: int, y: int) -> int:
+	## la repisa entera (sus casillas seguidas) toma el tipo de cualquiera de ellas en "repisas"; si no, el de su sala
+	var a := x
+	while a > 0 and map[y][a - 1] == "=":
+		a -= 1
+	var b := x
+	while b < cols - 1 and map[y][b + 1] == "=":
+		b += 1
+	for k in range(a, b + 1):
+		if plataformas["repisas"].has(Vector2i(k, y)):
+			return plataformas["repisas"][Vector2i(k, y)]
+	for s in plataformas["salas"]:
+		if (s[0] as Rect2i).has_point(Vector2i(x, y)):
+			return s[1]
+	return plataformas["por_defecto"]
 
 
 func _open(x: int, y: int) -> bool:
