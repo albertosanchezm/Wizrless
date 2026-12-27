@@ -398,7 +398,7 @@ def p1():
         contrafuerte(img, x, h)
     medio_pilar(img, +1, h, bottom=v(122))
     medio_pilar(img, -1, h, bottom=h)
-    img = hollin(img)
+    # el hollin de cada vela lo pone el juego (Room._pon_vela): las velas se mueven a mano en el editor
     img = jerarquia(img)
     return sombra_contacto(img)
 

@@ -171,6 +171,7 @@ def pilar(s, img, cx, top=0, ancho=24, f=0.8, zocalo=True):
     """pilastra de la misma piedra, otra fabrica: sombra arrojada a la derecha, canto de luz, zocalo en el suelo"""
     h = s.h
     x0, x1 = cx - ancho // 2, cx + ancho // 2 - 1
+    ocupa(x0, top, x1, h, "pilar")      # no tapa una vela: tools/artgen/velas_escena.py las pone simetricas en el
     img.paste(oscurece(img, mascara(s, lambda d: d.rectangle((x1 + 1, top, x1 + 7, h), fill=255)), 0.62))
     pega_piedra(s, img, mascara(s, lambda d: d.rectangle((x0, top, x1, h), fill=255)), f)
     img.paste(oscurece(img, mascara(s, lambda d: d.rectangle((x1 - 4, top, x1, h), fill=255)), 0.72))
@@ -521,7 +522,7 @@ BRILLO = {"N1": 0.95, "N6": 1.15, "A1": 0.95, "K2": 1.3, "K1": 1.1, "G3-G4": 0.7
 
 
 def acabado(s, img):
-    candiles(s, img)
+    # el hollin de cada vela lo pone el juego (Room._pon_vela): las velas se mueven a mano en el editor
     return sombra_contacto(s, jerarquia(img, BRILLO.get(s.clave, 0.95)))
 
 
