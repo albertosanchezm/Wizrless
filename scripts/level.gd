@@ -554,9 +554,13 @@ func _build_piezas() -> void:
 			lb.position = foot + Vector2(-4.0 * T, -2.0 * T)
 			add_child(lb)
 		if it[0] == "farol":
-			var lf := Vfx.point_light(Color(1.0, 0.74, 0.45), 520.0, 0.7)
-			lf.position = foot + Vector2(0, -230)
-			add_child(lf)
+			if Llama.activas():
+				# la vela de dentro del farol con la llama de particulas (y su luz), como las velas de las salas
+				_llama(foot + Vector2(0, -222), 0.55, 0.7, 520.0)
+			else:
+				var lf := Vfx.point_light(Color(1.0, 0.74, 0.45), 520.0, 0.7)
+				lf.position = foot + Vector2(0, -230)
+				add_child(lf)
 
 
 func _pieza_dibujo(n: String, x: int, y: int) -> String:
