@@ -5,6 +5,8 @@ ya este en ella (revisada o no). La escena manda; este script y velas.json son s
 
   python tools/artgen/velas_escena.py            crea la escena si no existe
   python tools/artgen/velas_escena.py --nuevas   anade a la escena las salas que le falten
+  python tools/artgen/velas_escena.py --propuesta A2 A4 ...   solo calcula el reparto de esas salas y lo deja en
+      art/velas/pendientes.json (lista para anadir a mano o al cerrar las tandas); no toca la escena
 
 Composicion por sala (en casillas; una vela de pared tiene el pie a 3 casillas sobre su suelo y la llama a ~4):
   - flanqueando cada puerta lateral, chimenea, pizarra y altar;
@@ -195,7 +197,35 @@ def salas_de_la_escena():
             if l.startswith("[node name=") and 'parent="."' in l]
 
 
+def propuesta(claves):
+    """reparto de las salas pedidas a art/velas/pendientes.json, sin tocar la escena: lo que la escena ya tiene se
+    lista aparte para comparar; las salas marcadas revisada_por_alberto se saltan"""
+    mapa, _ = vs.lee_volcado(vs.INFORME.parent / "volcado.txt")
+    d = json.loads(vs.NIVEL.read_text(encoding="utf-8"))
+    esc = vs.Escuela(mapa, d)
+    txt = ESCENA.read_text(encoding="utf-8") if ESCENA.exists() else ""
+    actuales = vs.lee_escena(ESCENA) if ESCENA.exists() else []
+    ruta = vs.INFORME.parent / "pendientes.json"
+    out = json.loads(ruta.read_text(encoding="utf-8")) if ruta.exists() else {}
+    for nombre, r in d["salas"].items():
+        if nombre.split(" ")[0] not in claves:
+            continue
+        i = txt.find(f'[node name="{nombre}"')
+        if i >= 0 and "revisada_por_alberto = true" in txt[i:txt.find("[node name=", i + 5)]:
+            print("  %-28s revisada por Alberto: no se propone nada" % nombre)
+            continue
+        nuevas = [{"tipo": t, "pos": [x, y], "mirando": h} for t, x, y, h in reparto(esc, d, nombre, r)]
+        out[nombre] = {"propuesta": nuevas,
+                       "en_la_escena": [{"nodo": v["nodo"], "tipo": v["tipo"], "pos": list(v["pos"])}
+                                        for v in actuales if v["sala"] == nombre]}
+        print("  %-28s %2d propuestas, %2d en la escena" % (nombre, len(nuevas), len(out[nombre]["en_la_escena"])))
+    ruta.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("->", ruta.relative_to(ROOT))
+
+
 def main():
+    if "--propuesta" in sys.argv:
+        return propuesta(sys.argv[sys.argv.index("--propuesta") + 1:])
     nuevas = "--nuevas" in sys.argv
     if ESCENA.exists() and not nuevas:
         sys.exit(f"{ESCENA.relative_to(ROOT)} ya existe: no se sobrescribe nunca (--nuevas anade solo las salas que falten)")
