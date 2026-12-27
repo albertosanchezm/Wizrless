@@ -383,6 +383,7 @@ func _build_muebles() -> void:
 			_halos.append(h)
 			var pl := Vfx.point_light(Color(1.0, 0.66, 0.4), cfg[2], cfg[3])
 			pl.position = at
+			suaviza_luz(pl)
 			add_child(pl)
 
 
@@ -707,6 +708,33 @@ func room_at(p: Vector2) -> String:
 		if rooms[n].grow(1).has_point(t):
 			return n
 	return _room_name
+
+
+## salas con fondo frontal de prueba (Ajustes.fondo_frontal): sus luces calidas, mas suaves y menos naranjas, para
+## que el primer plano no tina la pared del fondo ni los muros solidos. [factor de energia, color]
+const LUZ_FRONTAL := [0.55, Color(1.0, 0.8, 0.64)]
+var _frontales: Dictionary = {}
+
+
+func luz_frontal(p: Vector2) -> bool:
+	if not data.has("fondos"):
+		return false
+	if _frontales.is_empty():
+		var dir := "res://assets/environment/%s/" % data["fondos"]
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fondos.json"))
+		for n in meta["salas"]:
+			_frontales[n] = Room.Fondos._frontal(dir, n, String(meta["salas"][n]["archivo"])) != ""
+	var t := Vector2i(int(floor(p.x / T)), int(floor(p.y / T)))
+	for n in rooms:
+		if rooms[n].has_point(t):
+			return _frontales.get(n, false)
+	return false
+
+
+func suaviza_luz(l: PointLight2D) -> void:
+	if luz_frontal(l.position):
+		l.energy *= LUZ_FRONTAL[0]
+		l.color = LUZ_FRONTAL[1]
 
 
 func region_px(n: String) -> Rect2:

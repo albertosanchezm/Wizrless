@@ -838,6 +838,8 @@ func _add_mood() -> void:
 		l.energy = 0.75
 		l.texture_scale = 2.2
 		l.position = p
+		if level:
+			level.suaviza_luz(l)     # mas suave en las salas con fondo frontal de prueba
 		world.add_child(l)
 		var g := Vfx.glow_sprite(Color(1.0, 0.55, 0.25, 0.55), 70.0)
 		g.position = p
