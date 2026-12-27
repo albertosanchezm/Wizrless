@@ -344,7 +344,9 @@ def piedra_del_juego(v1, mask):
     t = (t / t.mean()) ** 0.7
     fuego = (a[..., 0] > 120) & (a[..., 0] > a[..., 2] * 1.6)
     zona = (np.asarray(mask) > 0) & ~fuego & (a.mean(axis=2) > 38)       # no la boca del hogar
-    a[zona] = a[zona] * t[zona, None] * 1.12
+    # sin el grano de la trama: el color de la piedra, suavizado, y encima las juntas de los sillares
+    liso = np.asarray(v1.convert("RGB").filter(ImageFilter.GaussianBlur(6)), dtype=np.float32)
+    a[zona] = liso[zona] * t[zona, None] * 1.12
     m = np.asarray(mask) > 0
     borde = m & ~(np.asarray(mask.filter(ImageFilter.MinFilter(3))) > 0)
     a[borde] = (18, 13, 13)                                               # contorno, como las piezas
@@ -520,6 +522,212 @@ def _gris(im, k=0.4):
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
+PIEDRA = (88, 76, 70)
+PIEDRA_LUZ = (122, 106, 96)
+PIEDRA_SOMBRA = (52, 42, 40)
+MADERA = (52, 34, 24)
+MADERA_LUZ = (74, 50, 34)
+
+
+def _caja(d, box, fill, luz=None, sombra=None):
+    """Rectangulo con contorno, luz arriba e izquierda y sombra abajo: el bloque basico de todo lo tallado."""
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=fill, outline=CONTORNO)
+    if luz:
+        d.line((x0 + 1, y0 + 1, x1 - 1, y0 + 1), fill=luz)
+        d.line((x0 + 1, y0 + 1, x0 + 1, y1 - 1), fill=luz)
+    if sombra:
+        d.line((x0 + 1, y1 - 1, x1 - 1, y1 - 1), fill=sombra)
+
+
+def escudo(d, cx, top, ancho=30, alto=36):
+    """Escudo de la Escuela: campo partido azul y rojo apagados, estrella de plata vieja, borde dorado sucio."""
+    r = ancho // 2
+    pts = [(cx - r, top), (cx + r, top), (cx + r, top + alto * 0.55), (cx, top + alto), (cx - r, top + alto * 0.55)]
+    d.polygon(pts, fill=(60, 56, 82), outline=CONTORNO)
+    d.polygon([(cx, top), (cx + r, top), (cx + r, top + alto * 0.55), (cx, top + alto)], fill=(84, 40, 40))
+    d.line(pts + [pts[0]], fill=(126, 104, 62))
+    cy = top + alto * 0.42
+    for k in range(4):
+        ang = math.radians(45 * k)
+        d.line((cx - 7 * math.cos(ang), cy - 7 * math.sin(ang), cx + 7 * math.cos(ang), cy + 7 * math.sin(ang)),
+               fill=(150, 146, 136))
+
+
+def chimenea_monumental(img, cx, h, repisa_y, banda_y):
+    """Chimenea propia del salon: hogar entre columnillas, friso con tres paneles, la repisa del juego hace de
+    repisa de la chimenea; campana de sillares hasta la cornisa con un escudo grande. Fuego bajo y contenido."""
+    d = ImageDraw.Draw(img)
+    x0, x1 = cx - 88, cx + 88
+    # campana: se estrecha hasta la cornisa, de la piedra gris del juego
+    camp = piedra_gris(180, repisa_y, 0.98, desde=(cx - 90) % 64)
+    mask = Image.new("L", camp.size, 0)
+    ImageDraw.Draw(mask).polygon([(10, repisa_y), (170, repisa_y), (140, 6), (40, 6)], fill=255)
+    img.paste(camp, (cx - 90, 0), mask)
+    d.line((cx - 80, repisa_y, cx - 50, 6), fill=CONTORNO)
+    d.line((cx + 80, repisa_y, cx + 50, 6), fill=CONTORNO)
+    d.line((cx - 79, repisa_y, cx - 49, 6), fill=PIEDRA_LUZ)
+    # moldura donde la cruza la repisa alta (parece una imposta de la campana)
+    a = 50 + 30 * banda_y / repisa_y
+    _caja(d, (cx - a - 4, banda_y + 6, cx + a + 4, banda_y + 12), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)
+    # escudo grande con remate, entre la imposta y la repisa
+    sy = banda_y + 24
+    _caja(d, (cx - 26, sy - 4, cx + 26, sy + 54), PIEDRA_SOMBRA, None, None)            # cartela
+    escudo(d, cx, sy, 40, 48)
+    d.polygon([(cx - 14, sy - 4), (cx - 8, sy - 14), (cx, sy - 8), (cx + 8, sy - 14), (cx + 14, sy - 4)],
+              fill=(118, 98, 60), outline=CONTORNO)                                     # corona
+    # remate alto de la campana: florones en relieve
+    for y in range(40, banda_y - 10, 44):
+        d.ellipse((cx - 6, y, cx + 6, y + 12), fill=PIEDRA, outline=CONTORNO)
+        d.ellipse((cx - 2, y + 4, cx + 2, y + 8), fill=PIEDRA_LUZ)
+    # repisa de piedra (sobre ella va la de madera del juego) y friso con tres paneles
+    _caja(d, (x0 - 6, repisa_y + 6, x1 + 6, repisa_y + 14), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)
+    _caja(d, (x0, repisa_y + 14, x1, repisa_y + 52), (80, 68, 64), PIEDRA_LUZ, PIEDRA_SOMBRA)
+    for k in range(3):
+        px = x0 + 10 + k * 54
+        _caja(d, (px, repisa_y + 20, px + 48, repisa_y + 46), PIEDRA_SOMBRA)
+        d.arc((px + 12, repisa_y + 22, px + 36, repisa_y + 46), 200, 340, fill=PIEDRA_LUZ)   # hoja tallada
+        d.line((px + 24, repisa_y + 26, px + 24, repisa_y + 42), fill=PIEDRA)
+    # columnillas a los lados del hogar, con basa y capitel
+    for jx in (x0 + 2, x1 - 22):
+        _caja(d, (jx, repisa_y + 52, jx + 20, h - 12), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)
+        _caja(d, (jx + 5, repisa_y + 60, jx + 15, h - 22), (98, 86, 80), PIEDRA_LUZ)
+        _caja(d, (jx - 2, repisa_y + 52, jx + 22, repisa_y + 60), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)
+        _caja(d, (jx - 2, h - 22, jx + 22, h - 12), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)
+    # boca del hogar: arco rebajado, negro de hollin, ladrillo refractario al fondo
+    bx0, bx1, by0 = x0 + 22, x1 - 22, repisa_y + 52
+    d.rectangle((bx0, by0, bx1, h - 12), fill=(16, 11, 11))
+    d.pieslice((bx0, by0 - 10, bx1, by0 + 22), 0, 180, fill=(80, 68, 64))
+    d.arc((bx0, by0 - 10, bx1, by0 + 22), 0, 180, fill=CONTORNO)
+    for y in range(by0 + 30, h - 14, 6):
+        for x in range(bx0 + 6 + (y // 6 % 2) * 6, bx1 - 6, 12):
+            d.rectangle((x, y, x + 10, y + 4), fill=(30, 18, 16))
+    # fuego bajo: brasas y tres llamas pequenas en los morillos
+    d.rectangle((bx0 + 14, h - 20, bx1 - 14, h - 13), fill=(44, 22, 16))
+    for x in range(bx0 + 16, bx1 - 16, 4):
+        d.point((x, h - 15 - (x * 7) % 3), fill=(150, 64, 28))
+    for fx, fh_ in ((cx - 16, 12), (cx, 18), (cx + 15, 10)):
+        d.polygon([(fx - 5, h - 18), (fx + 5, h - 18), (fx + 1, h - 18 - fh_), (fx - 2, h - 18 - fh_ * 0.6)],
+                  fill=(160, 72, 30))
+        d.polygon([(fx - 2, h - 18), (fx + 2, h - 18), (fx, h - 18 - fh_ * 0.55)], fill=(196, 132, 60))
+    for mx in (bx0 + 12, bx1 - 16):                                                    # morillos
+        d.rectangle((mx, h - 24, mx + 4, h - 13), fill=(30, 26, 28))
+    # hogar de piedra al pie
+    _caja(d, (x0 - 8, h - 12, x1 + 8, h - 6), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)
+
+
+TAPICES = ["caza", "arbol", "leon", "rombos"]
+
+
+def tapiz(img, cx, top, ancho, alto, dibujo):
+    """Tapiz de lana apagada, colgado de una barra, con cenefa; cada tramo con su dibujo."""
+    d = ImageDraw.Draw(img)
+    x0, x1 = cx - ancho // 2, cx + ancho // 2
+    d.line((x0 - 6, top - 3, x1 + 6, top - 3), fill=(36, 28, 24), width=3)
+    d.ellipse((x0 - 9, top - 6, x0 - 3, top), fill=(110, 90, 56))
+    d.ellipse((x1 + 3, top - 6, x1 + 9, top), fill=(110, 90, 56))
+    fondo = {"caza": (52, 60, 52), "arbol": (70, 40, 38), "leon": (46, 48, 72), "rombos": (72, 58, 40)}[dibujo]
+    d.rectangle((x0, top, x1, top + alto), fill=(96, 78, 48), outline=CONTORNO)                 # cenefa
+    d.rectangle((x0 + 4, top + 4, x1 - 4, top + alto - 4), fill=fondo)
+    for x in range(x0 + 2, x1 - 1, 4):
+        d.line((x, top + alto, x, top + alto + 3), fill=(96, 78, 48))                           # flecos
+    ix0, iy0, ix1, iy1 = x0 + 4, top + 4, x1 - 4, top + alto - 4
+    cxx, cyy = (ix0 + ix1) // 2, (iy0 + iy1) // 2
+    claro = tuple(min(255, int(v * 1.7)) for v in fondo)
+    oscuro = tuple(int(v * 0.6) for v in fondo)
+    if dibujo == "caza":          # ciervo y arboles
+        for tx in (ix0 + 8, ix1 - 8):
+            d.polygon([(tx, iy0 + 12), (tx - 7, iy1 - 14), (tx + 7, iy1 - 14)], fill=oscuro)
+        d.rectangle((cxx - 10, cyy, cxx + 8, cyy + 8), fill=(112, 92, 60))
+        d.rectangle((cxx + 6, cyy - 8, cxx + 10, cyy + 2), fill=(112, 92, 60))
+        for lx in (cxx - 9, cxx - 4, cxx + 2, cxx + 7):
+            d.line((lx, cyy + 8, lx, cyy + 16), fill=(112, 92, 60))
+        d.line((cxx + 8, cyy - 8, cxx + 4, cyy - 16), fill=(112, 92, 60))
+        d.line((cxx + 10, cyy - 8, cxx + 14, cyy - 16), fill=(112, 92, 60))
+    elif dibujo == "arbol":       # arbol de la vida
+        d.rectangle((cxx - 2, cyy - 6, cxx + 2, iy1 - 8), fill=(110, 86, 52))
+        for k, rr in enumerate((18, 14, 10)):
+            d.ellipse((cxx - rr, cyy - 30 + k * 12 - rr // 2, cxx + rr, cyy - 30 + k * 12 + rr // 2), fill=claro)
+        for k in range(5):
+            d.point((ix0 + 6 + k * (ix1 - ix0 - 12) // 4, iy1 - 4), fill=claro)
+    elif dibujo == "leon":        # leon rampante
+        d.polygon([(cxx - 6, iy1 - 10), (cxx - 10, cyy), (cxx - 4, cyy - 16), (cxx + 6, cyy - 20), (cxx + 10, cyy - 10),
+                   (cxx + 4, cyy - 4), (cxx + 8, iy1 - 10)], fill=(130, 104, 58))
+        d.line((cxx + 6, cyy - 6, cxx + 16, cyy - 14), fill=(130, 104, 58), width=2)
+    else:                         # rombos
+        for yy in range(iy0 + 6, iy1 - 4, 14):
+            for xx in range(ix0 + 7, ix1 - 4, 14):
+                d.polygon([(xx, yy - 6), (xx + 6, yy), (xx, yy + 6), (xx - 6, yy)], fill=claro if (xx + yy) % 28 else oscuro)
+
+
+def hornacina(img, cx, h, ancho=40, alto=68):
+    """Hornacina con estatua de un maestro antiguo, de piedra, en la parte baja."""
+    d = ImageDraw.Draw(img)
+    y1, y0 = h - 14, h - 14 - alto
+    r = ancho // 2
+    d.rectangle((cx - r - 5, y0 + r - 5, cx + r + 5, y1), fill=PIEDRA, outline=CONTORNO)
+    d.pieslice((cx - r - 5, y0 - 5, cx + r + 5, y0 + 2 * r + 5), 180, 360, fill=PIEDRA, outline=CONTORNO)
+    d.rectangle((cx - r, y0 + r, cx + r, y1), fill=(30, 24, 26))
+    d.pieslice((cx - r, y0, cx + r, y0 + 2 * r), 180, 360, fill=(30, 24, 26))
+    # estatua: tunica, capucha, baculo
+    sc = (104, 98, 94)
+    so = (70, 64, 62)
+    d.polygon([(cx - 9, y1 - 6), (cx + 9, y1 - 6), (cx + 6, y0 + 26), (cx - 6, y0 + 26)], fill=sc, outline=CONTORNO)
+    d.ellipse((cx - 6, y0 + 14, cx + 6, y0 + 28), fill=sc, outline=CONTORNO)
+    d.ellipse((cx - 3, y0 + 18, cx + 3, y0 + 26), fill=so)
+    d.line((cx - 2, y0 + 32, cx - 2, y1 - 8), fill=so)
+    d.line((cx + 11, y0 + 16, cx + 11, y1 - 6), fill=so, width=2)
+    d.ellipse((cx + 8, y0 + 12, cx + 14, y0 + 18), fill=so)
+    _caja(d, (cx - 12, y1 - 6, cx + 12, y1), PIEDRA, PIEDRA_LUZ, PIEDRA_SOMBRA)            # peana
+
+
+def aparador_largo(img, cx, h, ancho=136):
+    """Aparador largo de roble con puertas talladas y la vajilla de plata encima, contra un friso de madera."""
+    d = ImageDraw.Draw(img)
+    x0, x1 = cx - ancho // 2, cx + ancho // 2
+    y0 = h - 50
+    _caja(d, (x0, y0, x1, h - 16), MADERA, MADERA_LUZ, (32, 20, 14))
+    for k in range(4):
+        px = x0 + 6 + k * (ancho - 12) // 4
+        _caja(d, (px, y0 + 6, px + (ancho - 12) // 4 - 4, h - 22), (44, 28, 20), None, None)
+        d.ellipse((px + 10, y0 + 14, px + 18, y0 + 22), outline=MADERA_LUZ)
+    for lx in (x0 + 2, x1 - 6):
+        d.rectangle((lx, h - 16, lx + 4, h - 12), fill=(30, 20, 14))
+    for k, x in enumerate(range(x0 + 12, x1 - 10, 22)):                    # vajilla, a contraluz, sin brillo
+        if k % 2:
+            d.rectangle((x - 3, y0 - 12, x + 3, y0), fill=(86, 84, 84), outline=CONTORNO)
+            d.rectangle((x - 1, y0 - 15, x + 1, y0 - 12), fill=(86, 84, 84))
+        else:
+            d.ellipse((x - 8, y0 - 18, x + 8, y0 - 1), fill=(80, 78, 80), outline=CONTORNO)
+            d.ellipse((x - 4, y0 - 14, x + 4, y0 - 5), outline=(100, 98, 98))
+
+
+def friso_madera(img, x0, x1, h, alto=64):
+    """Friso de madera tallada (arrimadero) a la altura del pecho; sin borde claro arriba: no se lee como repisa."""
+    d = ImageDraw.Draw(img)
+    y0 = h - 12 - alto
+    d.rectangle((x0, y0, x1, h - 12), fill=(40, 27, 20), outline=CONTORNO)
+    for x in range(x0 + 4, x1 - 20, 24):
+        _caja(d, (x, y0 + 6, x + 20, h - 18), (46, 31, 22))
+        d.line((x + 10, y0 + 10, x + 10, h - 22), fill=(56, 38, 27))           # pliegue de lino
+        d.arc((x + 4, y0 + 8, x + 16, y0 + 20), 180, 360, fill=(56, 38, 27))
+
+
+def arcos_ciegos(img, cx, h, n=3, ancho=30, alto=70):
+    d = ImageDraw.Draw(img)
+    x0 = cx - n * (ancho + 6) // 2
+    for k in range(n):
+        ax = x0 + k * (ancho + 6)
+        y0 = h - 14 - alto
+        r = ancho // 2
+        d.rectangle((ax, y0 + r, ax + ancho, h - 14), fill=(42, 32, 32), outline=CONTORNO)
+        d.pieslice((ax, y0, ax + ancho, y0 + 2 * r), 180, 360, fill=(42, 32, 32), outline=CONTORNO)
+        d.arc((ax + 1, y0 + 1, ax + ancho - 1, y0 + 2 * r - 1), 180, 270, fill=PIEDRA_LUZ)
+        _caja(d, (ax - 3, h - 14 - alto + r - 3, ax + 3, h - 14), PIEDRA, PIEDRA_LUZ)
+    _caja(d, (x0 + n * (ancho + 6) - 6, h - 14 - alto + ancho // 2 - 3, x0 + n * (ancho + 6), h - 14), PIEDRA,
+          PIEDRA_LUZ)
+
+
 def salon(n="g3_g4"):
     w, h = medidas(n)
     rep = repisas_de(n)
@@ -527,42 +735,38 @@ def salon(n="g3_g4"):
     paso = 256
     centro = w // 2 // 16 * 16
     pil = [x for x in range(centro - paso // 2 - paso * 3, w + paso, paso) if 0 < x < w]
-    # registro alto: ventanales iguales en cada tramo, con el alfeizar a la altura de la repisa que los cruza
     tramos = [(a, b) for a, b in zip([0] + pil, pil + [w])]
+    # la camara, con Halbert en el suelo, ve de y 170 hacia abajo: los ventanales arrancan a media altura y caben
+    # enteros en el encuadre; entre dos ventanales hay menos de una pantalla, asi que siempre se ve al menos uno
+    v_top, v_sill = 212, 376
+    bajos = ["hornacina", "aparador", "arcos", "hornacina"]
+    k = 0
     for i, (a, b) in enumerate(tramos):
         cx = (a + b) // 2
         if a < centro < b:
             continue
-        if b - a < 150:
-            estandarte(img, cx, 60, 160)
-            continue
-        cruza = [r for r in rep if r[0] < cx < r[1] and r[2] < 260]
-        vidriera(img, cx, 40, cruza[0][2] - 8 if cruza else 196, 80, semilla=i)
-        arco_ciego(img, cx - 44, cx + 44, 262, h)
-        estandarte(img, cx, 286, 110)
+        tapiz(img, cx, 26, 64, 104, TAPICES[k % 4])
+        vidriera(img, cx, v_top, v_sill, 80, semilla=i)
+        if bajos[k] == "aparador":
+            friso_madera(img, a + 22, b - 22, h)
+            aparador_largo(img, cx, h)
+        elif bajos[k] == "arcos":
+            arcos_ciegos(img, cx, h)
+        else:
+            hornacina(img, cx, h)
+        k += 1
     for x in pil:
         pilastra(img, x, w, h)
-    # chimenea senorial (C2) en el centro de su tramo, con el tiro hasta arriba; fuego bajo y sin reflejo
-    cuerpo = _gris(_oscurece(_pieza("chimenea_C2.png"), 0.8))
-    fuego = _pieza("chimenea_C2_fuego.png").crop((0, 0, 38, 41))
-    fuego = _oscurece(fuego, 0.55)
-    meta = json.loads((PIEZAS / "chimenea.json").read_text(encoding="utf-8"))["C2"]
-    ox, oy = centro - cuerpo.width // 2, h - cuerpo.height
-    # tiro: un pecho de chimenea de la misma piedra que la pared, hasta la cornisa
-    tx0, tx1 = ox + meta["tiro_x"] - 4, ox + meta["tiro_x"] + meta["tiro_ancho"] + 4
-    img.paste(piedra_gris(tx1 - tx0, oy + 4, 0.72, desde=tx0 % 64), (tx0, 0))
-    d = ImageDraw.Draw(img)
-    d.line((tx0, 0, tx0, oy), fill=CONTORNO)
-    d.line((tx1 - 1, 0, tx1 - 1, oy), fill=CONTORNO)
-    d.line((tx0 + 1, 0, tx0 + 1, oy), fill=(112, 98, 90))
-    img.paste(cuerpo, (ox, oy), cuerpo)
-    fu = meta["fuego"]
-    img.paste(fuego, (ox + fu[0], oy + fu[1]), fuego)
-    # menulas bajo cada extremo de las repisas (sobre una pilastra, si cae encima, se apoya en ella)
+    # chimenea monumental: la repisa de madera del centro le hace de repisa; la alta cruza la campana
+    medio = [r for r in rep if r[0] <= centro <= r[1]]
+    repisa_y = max(r[2] for r in medio)
+    banda_y = min(r[2] for r in medio)
+    chimenea_monumental(img, centro, h, repisa_y, banda_y)
     d = ImageDraw.Draw(img)
     for x0, x1, y in rep:
         for x in (x0 + 8, x1 - 9):
-            mensula_piedra(d, x, y)
+            if not (centro - 92 < x < centro + 92 and y >= repisa_y):     # la repisa de la chimenea apoya en ella
+                mensula_piedra(d, x, y)
     d.rectangle((0, 0, w, 6), fill=(46, 36, 34))                      # cornisa
     d.line((0, 6, w, 6), fill=CONTORNO)
     d.line((0, 5, w, 5), fill=(84, 70, 64))
@@ -591,20 +795,30 @@ def columna(n, h):
     full.paste(col, (8, 0))
     d = ImageDraw.Draw(full)
 
-    def moldura(y0, y1):
-        xs = np.arange(ancho + 16)
-        sh = 0.45 + 0.7 * np.sin(np.pi * (xs + 0.5) / (ancho + 16)) ** 0.8
-        for xx in xs:
-            c = tuple(int(v * sh[xx]) for v in (76, 66, 62))
-            d.line((xx, y0, xx, y1), fill=c)
-        d.rectangle((0, y0, ancho + 15, y1), outline=CONTORNO)
-        d.line((1, y0 + 1, ancho + 14, y0 + 1), fill=(140, 124, 112))
+    W = ancho + 16
+    xs = np.arange(W)
 
-    base = alto - round((fh.FRENTE_MAS - 0.2) * 16) - 2
-    moldura(base - 14, base - 4)
-    moldura(base - 4, alto - 1)
-    moldura(30, 40)
-    moldura(40, 46)
+    def anillo(y0, y1, ancho_px, base=(104, 92, 86), luz=True):
+        """Moldura redonda (toro) o recta, centrada, con sombra de cilindro."""
+        x0 = (W - ancho_px) // 2
+        sh = 0.45 + 0.7 * np.sin(np.pi * (np.arange(ancho_px) + 0.5) / ancho_px) ** 0.8
+        for i in range(ancho_px):
+            for y in range(y0, y1 + 1):
+                t = (y - y0) / max(1, y1 - y0)
+                curva = 1.0 + (0.25 * math.sin(math.pi * t) if luz else 0) - 0.25 * t
+                d.point((x0 + i, y), fill=tuple(int(v * sh[i] * curva) for v in base))
+        d.rectangle((x0, y0, x0 + ancho_px - 1, y1), outline=CONTORNO)
+
+    suelo = alto - 4        # pisa el borde de abajo del suelo que se ve (Room.SUELO_VISTO): el plano mas cercano
+    anillo(suelo - 10, suelo, W, (90, 80, 76), False)        # plinto cuadrado
+    anillo(suelo - 16, suelo - 10, W - 4)                    # toro inferior
+    anillo(suelo - 20, suelo - 16, W - 12, (54, 46, 44), False)   # escocia
+    anillo(suelo - 25, suelo - 20, W - 8)                    # toro superior
+    anillo(suelo - 28, suelo - 25, ancho + 2, (70, 62, 58), False)  # filete
+    d.rectangle((0, suelo + 1, W - 1, alto - 1), fill=(0, 0, 0, 0))   # nada por debajo del suelo
+    anillo(30, 36, W - 2, (84, 74, 70))                      # capitel: abaco y collarino
+    anillo(36, 42, W - 8)
+    anillo(42, 45, ancho + 2, (70, 62, 58), False)
     full.save(GAME / f"frente_{n}_v2.webp", lossless=True, method=6)
 
 
