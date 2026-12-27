@@ -257,7 +257,7 @@ func _build_props() -> void:
 	halo_tex.height = 64
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	if Llama.activas() and FileAccess.file_exists(fondos_dir + "velas.json"):
+	if Llama.activas() and (FileAccess.file_exists(fondos_dir + "velas.json") or _velas_escena() != ""):
 		_build_velas()
 		_hang_banners(tex_b)
 		return
@@ -302,8 +302,22 @@ var velas_nuevas := false     # las luces van con cada llama: main no pone las d
 var _velas_pos: Array = []
 
 
+func _velas_escena() -> String:
+	## velas colocadas a mano en el editor (scenes/velas_<nivel>.tscn): si existe, manda ella y no velas.json
+	var p := "res://scenes/velas_%s.tscn" % fondos_dir.trim_suffix("/").get_file().trim_suffix("_hd")
+	return p if ResourceLoader.exists(p) else ""
+
+
 func _build_velas() -> void:
 	velas_nuevas = true
+	if _velas_escena() != "":
+		var raiz: Node = load(_velas_escena()).instantiate()
+		for sala in raiz.get_children():
+			for v in sala.get_children():
+				if v is Vela:
+					_pon_vela(v, sala.position + v.position, String(sala.name))
+		raiz.free()
+		return
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fondos_dir + "velas.json"))
 	var kit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VELAS + "velas_kit.json"))["piezas"]
 	var k: Dictionary = kit["pared"]
@@ -344,6 +358,59 @@ func _build_velas() -> void:
 		add_child(sp)
 		_vela_llama(foot + mp, 1.0, 0.95, 3.0 * 256.0)     # mas alcance: suple a las que colgaban mas arriba
 		_velas_pos.append(foot + mp + Vector2(0, 24.0))
+
+
+func _pon_vela(v: Vela, pie_px: Vector2, sala: String) -> void:
+	## la vela tal como se ve en el editor: sprite con su pie en pie_px (pixeles de juego) y una llama por mecha
+	var d: Dictionary = v.datos()
+	var foot := pie_px * 4.0
+	var path := String(d["textura"])
+	var p1 := path.trim_suffix(".png") + "_p1.png"
+	if path.contains("/castillo/") and Ajustes.ornamentos_p1 and ResourceLoader.exists(p1) and _sala_p1(sala):
+		path = p1
+	var tex: Texture2D = load(path)
+	var sp := Sprite2D.new()
+	sp.texture = tex
+	sp.centered = false
+	sp.flip_h = d["flip"]
+	sp.position = foot - Vector2(tex.get_width() * 0.5, tex.get_height())
+	sp.z_index = int(d["z"])
+	sp.add_to_group("velas_juego")
+	add_child(sp)
+	if v.tipo == "pared":          # hollin en la pared, sobre la llama
+		var h := Sprite2D.new()
+		h.texture = _hollin_tex()
+		h.scale = Vector2(40.0, 96.0) / 32.0
+		h.position = foot + d["mechas"][0] + Vector2(0, -60)
+		h.z_index = int(d["z"]) - 1
+		h.add_to_group("velas_juego")
+		add_child(h)
+	for m in d["mechas"]:
+		_vela_llama(foot + m, float(d["llama"]), float(d["energia"]), float(d["radio"]))
+		_velas_pos.append(foot + m + Vector2(0, 24.0))
+
+
+var _hollin: GradientTexture2D
+
+
+func _hollin_tex() -> GradientTexture2D:
+	if _hollin == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0, 0, 0, 0.32))
+		g.set_color(1, Color(0, 0, 0, 0))
+		_hollin = GradientTexture2D.new()
+		_hollin.gradient = g
+		_hollin.fill = GradientTexture2D.FILL_RADIAL
+		_hollin.fill_from = Vector2(0.5, 0.5)
+		_hollin.fill_to = Vector2(1.0, 0.5)
+		_hollin.width = 32
+		_hollin.height = 32
+	return _hollin
+
+
+func _sala_p1(sala: String) -> bool:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fondos_dir + "fondos.json"))["salas"]
+	return meta.has(sala) and Room.Fondos._frontal(fondos_dir, sala, String(meta[sala]["archivo"])).ends_with("_p1")
 
 
 func _vela_llama(at: Vector2, tamano: float, energia: float, radio: float) -> void:
