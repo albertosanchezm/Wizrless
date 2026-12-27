@@ -517,7 +517,7 @@ def estanteria_pared(d, x0, x1, ys, rng, contenido):
 
 # ------------------------------------------------------------------------------------------------ salas
 # brillo por sala: los muros de cada sala reciben otra luz en el juego; se calibra para quedar ~27 % por debajo
-BRILLO = {"N1": 0.95, "N6": 1.15, "A1": 0.95, "K2": 1.3}
+BRILLO = {"N1": 0.95, "N6": 1.15, "A1": 0.95, "K2": 1.3, "K1": 1.1, "G3-G4": 0.78}
 
 
 def acabado(s, img):
@@ -685,7 +685,126 @@ def k2():
     return s, acabado(s, img)
 
 
-SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2}
+# ------------------------------------------------------------------------------------------------ tanda 2
+def _ff():
+    """las piezas del salon de tools/artgen/fondo_frontal.py (otro trabajo: solo se importa)"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import fondo_frontal
+    return fondo_frontal
+
+
+def vidriera_noche(s, img, ff, cx, top, sill, semilla):
+    """el ventanal del salon, de noche: los panos apagados, nunca mas claros que una vela"""
+    ff.vidriera(img, cx, top, sill, 80, semilla=semilla)
+    r = 40
+    ocupa(cx - r - 10, top - 6, cx + r + 10, sill + 8, "ventanal")
+    m = mascara(s, lambda d: (d.rectangle((cx - r, top + r, cx + r, sill), fill=255),
+                              d.pieslice((cx - r, top, cx + r, top + 2 * r), 180, 360, fill=255)))
+    img.paste(oscurece(img, m, 0.5))
+
+
+def estatua(s, img, ff, cx):
+    ocupa(cx - 26, s.h - 14 - 68 - 6, cx + 26, s.h, "hornacina")
+    ff.hornacina(img, cx, s.h, 40, 68)
+
+
+def g3():
+    """gran salon: pared de sillar con pilastras cada 256, la chimenea monumental en el centro (su repisa es la del
+    juego y la repisa alta de la tribuna cruza la campana), tapices arriba en cada tramo, ventanales apagados de
+    noche, una estatua de maestro en su hornacina a cada extremo y friso de madera tras las mesas nobles; las repisas
+    sobre mensulas de piedra"""
+    ff = _ff()
+    s = Sala("G3-G4")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    centro = s.w // 2 // 16 * 16
+    pil = [centro - 128 - 256, centro - 128, centro + 128, centro + 128 + 256]
+    tramos = list(zip([0] + pil, pil + [s.w]))
+    rep = s.repisas()
+    for i, (a, b) in enumerate(tramos):
+        cx = (a + b) // 2
+        if a < centro < b:
+            continue
+        ocupa(cx - 40, 18, cx + 40, 134, "tapiz")
+        ff.tapiz(img, cx, 26, 64, 104, ff.TAPICES[i % 4] if i < 2 else ff.TAPICES[(i - 1) % 4])
+        vidriera_noche(s, img, ff, cx, 212, 376, i)
+        if i in (1, 3):               # mesa noble del juego delante: friso de madera de pilastra a pilastra
+            ocupa(a + 22, s.h - 76, b - 22, s.h, "friso")
+            ff.friso_madera(img, a + 22, b - 22, s.h)
+    estatua(s, img, ff, 48)
+    estatua(s, img, ff, s.w - 48)
+    for x in pil:
+        pilar(s, img, x)
+    medio = [r for r in rep if r[0] <= centro <= r[1]]
+    repisa_y = max(r[2] for r in medio)
+    banda_y = min(r[2] for r in medio)
+    ocupa(centro - 96, 0, centro + 96, s.h, "chimenea")
+    ff.chimenea_monumental(img, centro, s.h, repisa_y, banda_y)
+    d = ImageDraw.Draw(img)
+    for x0, x1, y in rep:
+        for x in (x0 + 8, x1 - 9):
+            if not (centro - 92 < x < centro + 92 and y >= repisa_y):
+                ff.mensula_piedra(d, x, y)
+    medios_pilares(s, img, izq=(0, None), der=(0, s.v(101)))
+    return s, acabado(s, img)
+
+
+def espetera(d, x0, x1, y, rng):
+    """vasar de platos: listón con los platos de peltre de canto, apoyados en la pared (y = pie de los platos)"""
+    ocupa(x0 - 2, y - 20, x1 + 2, y + 4, "espetera")
+    d.rectangle((x0, y, x1, y + 3), fill=PINO[1], outline=CONTORNO)
+    d.line((x0 + 1, y + 1, x1 - 1, y + 1), fill=PINO[3])
+    for x in range(x0 + 8, x1 - 6, 15):
+        r = 7 if rng.random() < 0.7 else 5
+        d.ellipse((x - r, y - 2 * r, x + r, y), fill=(92, 90, 92), outline=CONTORNO)
+        d.ellipse((x - r + 3, y - 2 * r + 3, x + r - 3, y - 3), outline=(122, 118, 116))
+    d.rectangle((x0 + 2, y - 8, x0 + 4, y), fill=PINO[0])
+    d.rectangle((x1 - 4, y - 8, x1 - 2, y), fill=PINO[0])
+    d.line((x0, y - 9, x1, y - 9), fill=PINO[0])
+
+
+def jarras(d, x0, x1, y, rng):
+    """jarras y cantaros de barro colgados de clavos (y = altura de los clavos)"""
+    ocupa(x0 - 4, y - 2, x1 + 4, y + 26, "jarras")
+    for x in range(x0 + 6, x1 - 6, 18):
+        d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(40, 36, 40), outline=CONTORNO)
+        alto = rng.randint(14, 20)
+        d.line((x, y + 1, x, y + 4), fill=(60, 50, 40))
+        d.polygon([(x - 3, y + 4), (x + 3, y + 4), (x + 6, y + 4 + alto // 2), (x + 4, y + 4 + alto),
+                   (x - 4, y + 4 + alto), (x - 6, y + 4 + alto // 2)], fill=(112, 70, 48), outline=CONTORNO)
+        d.line((x - 3, y + 6, x - 4, y + 3 + alto), fill=(136, 92, 62))
+
+
+def k1():
+    """comedor de servicio: pared de sillar con dos pilastras; la repisa baja es un vasar de platos, la alta un vasar
+    sobre mensulas con los cazos colgados debajo y las jarras encima; ventanuco alto a la izquierda y ristras sobre
+    el brasero a la derecha; las mesas del refectorio son del juego"""
+    s = Sala("K1")
+    rng = random.Random(21)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    for x in (s.u(162.0), s.u(175.5)):
+        pilar(s, img, x)
+    d = ImageDraw.Draw(img)
+    ventanuco(d, s.u(148.5), 40)
+    ocupa(s.u(148.5) - 14, 36, s.u(148.5) + 14, 66, "ventanuco")
+    rep = sorted(s.repisas())
+    for x0, x1, y in rep:
+        apoyos = [x0 + 10, x1 - 11]
+        for m in apoyos:
+            mensula(d, m, y)
+    (b0, b1, by), (a0, a1, ay) = rep
+    espetera(d, b0 + 6, b1 - 6, by - 34, rng)
+    cobres_colgados(d, a0, a1, ay, rng, [a0 + 10, a1 - 11])
+    jarras(d, a0 + 10, a1 - 10, ay - 40, rng)
+    ristras(d, s.u(177.5), s.u(181.0), 60, rng)
+    medios_pilares(s, img, izq=(0, s.v(101)), der=(0, s.v(101)))
+    return s, acabado(s, img)
+
+
+SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3}
 
 
 def main():
@@ -699,6 +818,12 @@ def main():
         p = GAME / f"{s.archivo}_p1.webp"
         img.save(p, lossless=True, method=6)
         print(p.relative_to(ROOT), img.size)
+        meta = json.loads(FONDOS.read_text(encoding="utf-8"))["salas"][s.nombre]
+        if "frente" in meta:
+            # las columnas de primer plano son las mismas que con el fondo de frente v2 (fondo_frontal.columna)
+            col = GAME / f"{meta['frente']}_v2.webp"
+            if col.exists():
+                Image.open(col).save(GAME / f"{meta['frente']}_p1.webp", lossless=True, method=6)
 
 
 if __name__ == "__main__":
