@@ -356,6 +356,8 @@ func _build_muebles() -> void:
 		s.flip_h = bool(opts.get("flip", false))
 		s.z_index = -8
 		s.modulate = ORNAMENTO_TONO_P1 if p1 else MUEBLES_TONO
+		if p1:
+			s.modulate = ORNAMENTO_TONO_SALA.get(_sala_de(foot), {}).get(String(it[0]), s.modulate)
 		add_child(s)
 		if p1:
 			_sombra(s, foot)
@@ -420,6 +422,8 @@ var _llamas_sala := "-"
 ## ornamentos en las salas con fondo P1 (Ajustes.ornamentos_p1; ORNAMENTOS=antes los deja como estaban): su version
 ## _p1 (tools/artgen/pixel/ornamentos_p1.py, roble pardo), un tono de plano intermedio y sombra de contacto
 const ORNAMENTO_TONO_P1 := Color(0.84, 0.8, 0.8)
+## retoque de tono por sala y pieza: las mesas nobles del gran salon, de madera oscura, por encima de su pared en gris
+const ORNAMENTO_TONO_SALA := {"G3-G4 Gran salón": {"2B": Color(1.08, 1.02, 1.0)}}
 var _salas_p1: Dictionary = {}
 
 
@@ -431,11 +435,15 @@ func sala_p1(p: Vector2) -> bool:
 		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fondos.json"))
 		for n in meta["salas"]:
 			_salas_p1[n] = Room.Fondos._frontal(dir, n, String(meta["salas"][n]["archivo"])).ends_with("_p1")
+	return _salas_p1.get(_sala_de(p), false)
+
+
+func _sala_de(p: Vector2) -> String:
 	var t := Vector2i(int(floor(p.x / T)), int(floor((p.y - 8.0) / T)))
 	for n in rooms:
 		if rooms[n].has_point(t):
-			return _salas_p1.get(n, false)
-	return false
+			return n
+	return ""
 
 
 func _sombra(s: Sprite2D, foot: Vector2) -> void:
