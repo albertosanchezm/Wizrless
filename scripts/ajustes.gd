@@ -32,7 +32,8 @@ const fondo_frontal := {"K1 Comedor de servicio": "p1", "G3-G4 Gran salón": "p1
 		"A2-A3 Aula magna": "p1", "A4 Aula de runas": "p1", "A5 Sala de prácticas": "p1", "A6 Galería de maestros": "p1",
 		"K3 Hornos": "p1", "K4 Despensa": "p1", "N5 Lavatorio": "p1", "S2 Túnel de carros": "p1",
 		"N2 Corredor de celdas": "p1", "N3 Galería de los ventanales": "p1", "N4 Dormitorio común": "p1",
-		"G1 Galería alta": "p1", "G2 Antesala": "p1"}
+		"G1 Galería alta": "p1", "G2 Antesala": "p1",
+		"T1 Huerto": "p1", "T2 Claustro": "p1"}
 
 ## ornamentos (muebles y piezas) en la gama de los fondos P1, con sombra de contacto, en las salas que lo tienen
 const ornamentos_p1 := true
