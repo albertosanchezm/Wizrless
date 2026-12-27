@@ -1,11 +1,15 @@
 {
   "tipos": [
     "tablon",
-    "balda"
+    "balda",
+    "estante",
+    "despensa"
   ],
   "por_defecto": "tablon",
   "salas": {
-    "S1 Bodega": "balda"
+    "S1 Bodega": "balda",
+    "N6 Sala de estudio": "estante",
+    "K2 Cocina grande": "despensa"
   },
   "repisas": {
     "276,109": "balda"

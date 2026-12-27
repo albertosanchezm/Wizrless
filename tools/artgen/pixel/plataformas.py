@@ -7,6 +7,8 @@ de mundo (4 nativos), atravesable desde abajo.
 
 Tipos (fila):
   0 tablon   la repisa de siempre (madera clara con escuadra), con el canto comun
+  2 estante  estudio: balda de libreria de nogal, el costado de la libreria baja desde los extremos
+  3 despensa cocina: balda de pino de la despensa, con su pie y escuadra de hierro
   1 balda    bodega: balda gruesa de roble viejo, tablones con clavos, canto gastado; en los extremos el montante del
              botellero que baja, y en el tramo con apoyo un tirante de hierro
 
@@ -25,11 +27,14 @@ ROOT = Path(__file__).resolve().parents[3]
 ART = ROOT / "art" / "pixel" / "plataformas"
 GAME = ROOT / "assets" / "environment" / "plataformas"
 T = 16
-TIPOS = ["tablon", "balda"]
+TIPOS = ["tablon", "balda", "estante", "despensa"]
 CONTORNO = (18, 13, 15)
 CANTO = [(232, 206, 150), (176, 142, 98)]          # 1 px claro + 1 px medio: lo que se pisa, en todo el juego
 TABLON = [(74, 44, 28), (112, 68, 40), (146, 92, 54), (170, 112, 66)]
 ROBLE = [(30, 20, 15), (44, 29, 20), (58, 39, 26), (72, 50, 34), (88, 62, 42)]     # gama de toneles y botellero
+NOGAL = [(20, 13, 10), (30, 20, 15), (42, 28, 20), (56, 38, 27), (70, 48, 34)]      # librerias del estudio
+PINO = [(40, 29, 20), (56, 41, 28), (78, 58, 39), (98, 74, 50), (118, 90, 60)]      # despensa de la cocina
+MADERAS = {"balda": ROBLE, "estante": NOGAL, "despensa": PINO}
 HIERRO = [(24, 22, 26), (44, 40, 44), (70, 66, 70)]
 CLAVO = (128, 120, 112)
 
@@ -70,7 +75,7 @@ def tablon(pieza):
     return a
 
 
-def balda(pieza, rng):
+def balda(pieza, rng, ROBLE=ROBLE, tirante=True):
     """balda gruesa de roble viejo: 6 px de canto (2 de pisada + 4 de madera), veta, junta de tablones y clavos"""
     a = lienzo()
     for x in range(T):
@@ -100,7 +105,7 @@ def balda(pieza, rng):
                 px(a, x0 - 1, y, CONTORNO)
                 px(a, x0 + 4, y, CONTORNO)
             px(a, x0 + 1, 9, CLAVO)
-    if pieza == 2:
+    if pieza == 2 and tirante:
         # tirante de hierro en diagonal hacia la pared, con su argolla
         for i in range(7):
             px(a, 4 + i, 8 + i, HIERRO[1])
@@ -119,7 +124,8 @@ def main():
     rng = random.Random(7)
     filas = []
     for tipo in TIPOS:
-        piezas = [tablon(p) if tipo == "tablon" else balda(p, rng) for p in range(5)]
+        piezas = [tablon(p) if tipo == "tablon" else balda(p, rng, MADERAS[tipo], tipo != "estante")
+                  for p in range(5)]
         filas.append(np.concatenate(piezas, axis=1))
     atlas = Image.fromarray(np.concatenate(filas, axis=0))
     ART.mkdir(parents=True, exist_ok=True)
