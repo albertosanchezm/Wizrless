@@ -23,6 +23,24 @@ var _tex: Texture2D
 var _k: Dictionary
 
 
+func valor() -> Array:
+	var p := position
+	var n := get_parent()
+	while n and not (n is NivelEscena):
+		if n is Node2D:
+			p = (n as Node2D).transform * p
+		n = n.get_parent()
+	var v: Array = [pieza, NivelEscena.num((p.x - 32.0) / 64.0), NivelEscena.num(p.y / 64.0)]
+	var opts := {}
+	if volteado:
+		opts["flip"] = true
+	if repisa:
+		opts["repisa"] = true
+	if not opts.is_empty():
+		v.append(opts)
+	return v
+
+
 func _draw() -> void:
 	if not Engine.is_editor_hint():
 		return

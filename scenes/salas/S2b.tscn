@@ -1,0 +1,54 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/salas/sala.gd" id="1_hqihm"]
+[ext_resource type="TileSet" path="res://assets/salas/salas_tileset.tres" id="2_v6ndj"]
+[ext_resource type="Script" path="res://scripts/salas/pieza_sala.gd" id="3_r0ohj"]
+
+[node name="S2b" type="Node2D" unique_id=732499002]
+position = Vector2(22016, 6784)
+script = ExtResource("1_hqihm")
+id = "S2b"
+nombre = "Boca del túnel"
+planta = -6
+tamano = Vector2i(12, 9)
+
+[node name="Muros" type="TileMapLayer" parent="." unique_id=1976916279]
+tile_map_data = PackedByteArray("AAD//wAAAAAHAAIAAAAMAAAAAAAEAAIAAAD//wEAAAAHAAMAAAAMAAEAAAAEAAMAAAD//wIAAAAHAAQAAAAMAAIAAAAEAAQAAAD//wMAAAAPAAUAAAAMAAMAAAAEAAUAAAAMAAQAAAAEAAYAAAAMAAUAAAAEAAcAAAAMAAYAAAAEAAAAAAAMAAcAAAAEAAEAAAAMAAgAAAAEAAIAAAD//wkAAAAPAAMAAAAAAAkAAAAIAAMAAAABAAkAAAAJAAMAAAACAAkAAAAKAAMAAAADAAkAAAADAAMAAAAEAAkAAAAEAAMAAAAFAAkAAAAFAAMAAAAGAAkAAAAGAAMAAAAHAAkAAAAHAAMAAAAIAAkAAAAAAAMAAAAJAAkAAAABAAMAAAAKAAkAAAACAAMAAAALAAkAAAADAAMAAAAMAAkAAAAEAAMAAAA=")
+tile_set = ExtResource("2_v6ndj")
+
+[node name="Plataformas" type="TileMapLayer" parent="." unique_id=637413381]
+tile_map_data = PackedByteArray("AAACAAMAAQAAAAAAAAADAAMAAQABAAAAAAAEAAMAAQABAAAAAAAFAAMAAQABAAAAAAAGAAMAAQACAAAAAAAHAAMAAQABAAAAAAAIAAMAAQABAAAAAAAJAAMAAQABAAAAAAAKAAMAAQACAAAAAAALAAMAAQADAAAAAAAAAAYAAQAAAAAAAAABAAYAAQABAAAAAAACAAYAAQACAAAAAAADAAYAAQABAAAAAAAEAAYAAQADAAAAAAA=")
+tile_set = ExtResource("2_v6ndj")
+
+[node name="Muebles" type="Node2D" parent="." unique_id=1692991957]
+
+[node name="Piezas" type="Node2D" parent="." unique_id=668212114]
+
+[node name="boca_tunel" type="Node2D" parent="Piezas" unique_id=2074870749]
+position = Vector2(352, 576)
+script = ExtResource("3_r0ohj")
+pieza = "boca_tunel"
+metadata/orden = 85
+
+[node name="Puertas" type="Node2D" parent="." unique_id=69250290]
+
+[node name="Enemigos" type="Node2D" parent="." unique_id=968612556]
+
+[node name="Altares" type="Node2D" parent="." unique_id=486939719]
+
+[node name="Secretos" type="Node2D" parent="." unique_id=199910149]
+
+[node name="Dialogos" type="Node2D" parent="." unique_id=1063457455]
+
+[node name="Decorado" type="Node2D" parent="." unique_id=560700200]
+
+[node name="Salidas" type="Node2D" parent="." unique_id=584094813]
+
+[node name="Emboscada" type="Node2D" parent="." unique_id=814576687]
+
+[node name="Velas" type="Node2D" parent="." unique_id=1522863319]
+editor_description = "Copia. Las velas se editan aun en scenes/velas_escuela.tscn."
+visible = false
+position = Vector2(-22016, -6784)
+scale = Vector2(4, 4)
+metadata/_edit_lock_ = true

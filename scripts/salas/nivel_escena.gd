@@ -1,16 +1,37 @@
 @tool
 class_name NivelEscena
 extends Node2D
-## Escena del nivel (scenes/nivel_escuela.tscn): instancia las salas (scenes/salas/<id>.tscn) en su sitio.
-## Piloto: las salas que estan aqui mandan sobre el json (data/levels/escuela_fase1.json) en lo suyo (su rect, su
-## interior de muros y repisas, sus muebles y sus puertas); el resto del nivel sigue saliendo del json.
-## Lo activa Ajustes.nivel_escenas; con false el juego es el de siempre, solo json.
+## Escena del nivel (scenes/nivel_escuela.tscn): instancia las salas (scenes/salas/<id>.tscn) en su sitio y guarda,
+## como nodos a la vista, lo que es de todo el nivel (pasos entre salas, huecos cerrados, puertas de combate,
+## emboscada, cielo abierto, inicio, Devium, disparos de la arena...). Guia: docs/editar_salas.md.
+## Es la unica fuente del nivel: el juego monta sus datos con datos() (el mismo diccionario que daba el json, ya
+## archivado en data/archivo/) y el interior de cada sala sale de sus capas Muros y Plataformas.
+## Ajustes.nivel_escenas = false (o NIVEL=json) vuelve al json archivado.
 
 const ESCENA := "res://scenes/nivel_escuela.tscn"
+const JSON_ARCHIVADO := "res://data/archivo/escuela_fase1.json"
+const JSON_ANTIGUO := "res://data/levels/escuela_fase1.json"
+const T := 64.0
+const OLEADAS := ["oleadas", "oleadas_gatos", "oleadas_acolitos", "oleadas_guardias"]
+
+## lo que no es un sitio del nivel: nombre, tamano en casillas, fondos, armas iniciales, piloto, sala del cielo...
+@export var generales: Dictionary = {}
 
 
 static func activo() -> bool:
 	return Ajustes.nivel_escenas and OS.get_environment("NIVEL") != "json" and ResourceLoader.exists(ESCENA)
+
+
+static func num(v: float) -> float:
+	return snappedf(v, 0.001)
+
+
+## los datos del nivel desde la escena (cargandola)
+static func cargar() -> Dictionary:
+	var raiz: Node = load(ESCENA).instantiate()
+	var d := datos(raiz)
+	raiz.free()
+	return d
 
 
 static func salas_de(raiz: Node) -> Array[Sala]:
@@ -21,60 +42,116 @@ static func salas_de(raiz: Node) -> Array[Sala]:
 	return out
 
 
-## lo que cada sala de la escena manda en los datos del nivel (antes de construir el mapa)
-static func aplica_datos(d: Dictionary, raiz: Node) -> void:
-	for s in salas_de(raiz):
-		var o := s.origen()
-		var r := s.rect()
-		var clave := s.clave()
-		var viejo: Array = d["salas"].get(clave, [r.position.x, r.position.y, r.end.x, r.end.y])
-		var ocupa := Rect2i(int(viejo[0]), int(viejo[1]), int(viejo[2]) - int(viejo[0]), int(viejo[3]) - int(viejo[1]) + 1)
-		d["salas"][clave] = [float(r.position.x), float(r.position.y), float(r.end.x), float(r.end.y)]
-		# muebles: fuera los del json que caian en la sala; dentro los de la escena
-		var muebles: Array = d.get("muebles", []).filter(func(m): return not ocupa.has_point(Vector2i(int(m[1]), int(m[2]))))
-		for m in _hijos(s, "Muebles"):
-			if m is MuebleSala:
-				var pie: Vector2 = (s.position + m.position) / Sala.T
-				var it: Array = [m.pieza, _num(pie.x - 0.5), _num(pie.y)]
-				var opts := {}
-				if m.volteado:
-					opts["flip"] = true
-				if m.repisa:
-					opts["repisa"] = true
-				if not opts.is_empty():
-					it.append(opts)
-				muebles.append(it)
-		d["muebles"] = muebles
-		# puertas: las de la escena sustituyen a las del json con el mismo id
-		var puertas: Array = d.get("puertas", [])
-		for p in _hijos(s, "Puertas"):
-			if p is Puerta:
-				puertas = puertas.filter(func(q): return String(q["id"]) != p.id)
-				var pie: Vector2 = (s.position + p.position) / Sala.T
-				puertas.append({"id": p.id, "pos": [_num(pie.x), _num(pie.y)], "abierta": p.abierta})
-		d["puertas"] = puertas
+static func datos(raiz: Node) -> Dictionary:
+	var d: Dictionary = raiz.generales.duplicate(true) if raiz is NivelEscena else {}
+	d["salas"] = {}
+	var listas := {}          # clave -> [[orden, valor], ...]
+	var dicts := {}           # clave -> {nombre: valor}
+	var oleadas := {}         # clave -> [[], [], [], []]
+	for k in OLEADAS:
+		oleadas[k] = [[], [], [], []]
+	var celdas: Array = []
+	var i := 0
+	for n in _todos(raiz):
+		i += 1
+		var orden: int = n.get_meta("orden", 1000000 + i)
+		if n is Sala:
+			var r: Rect2i = n.rect()
+			d["salas"][n.clave()] = [float(r.position.x), float(r.position.y), float(r.end.x), float(r.end.y)]
+			celdas.append(_celdas(n))
+		elif n is MuebleSala:
+			_mete(listas, "muebles", orden, n.valor())
+		elif n is PiezaSala:
+			_mete(listas, "piezas", orden, n.valor())
+		elif n is EnemigoSala:
+			if n.oleada < 0:
+				_mete(listas, n.lista(), orden, n.valor())
+			else:
+				oleadas[n.lista()][n.oleada].append([orden, n.valor()])
+		elif n is SecretoSala:
+			_mete(listas, n.clave, orden, n.valor())
+		elif n is Puerta:
+			var p: Vector2 = _global(n) / T
+			_mete(listas, "puertas", orden, {"id": n.id, "pos": [num(p.x), num(p.y)], "abierta": n.abierta})
+		elif n is PuntoNivel or n is ZonaNivel:
+			var v: Variant = n.valor()
+			if n is ZonaNivel and n.nombre != "":
+				if not dicts.has(n.clave):
+					dicts[n.clave] = {}
+				dicts[n.clave][n.nombre] = v
+			elif n.unico:
+				d[n.clave] = v
+			else:
+				_mete(listas, n.clave, orden, v)
+	for k in listas:
+		var l: Array = listas[k]
+		l.sort_custom(func(a, b): return a[0] < b[0])
+		d[k] = l.map(func(e): return e[1])
+	for k in dicts:
+		d[k] = dicts[k]
+	for k in oleadas:
+		d[k] = oleadas[k].map(func(l):
+			l.sort_custom(func(a, b): return a[0] < b[0])
+			return l.map(func(e): return e[1]))
+	d["_celdas"] = celdas
+	return d
 
 
-## el interior de cada sala sale de sus capas Muros y Plataformas (despues de construir el mapa)
-static func aplica_mapa(map: Array, raiz: Node) -> void:
-	for s in salas_de(raiz):
-		var muros := s.get_node_or_null("Muros") as TileMapLayer
-		var repisas := s.get_node_or_null("Plataformas") as TileMapLayer
-		var o := s.origen()
-		for y in s.tamano.y:
-			var fila: String = map[o.y + y]
-			var nueva := ""
-			for x in s.tamano.x:
-				var c := Vector2i(x, y)
-				nueva += "#" if muros and muros.get_cell_source_id(c) != -1 else ("=" if repisas and repisas.get_cell_source_id(c) != -1 else ".")
-			map[o.y + y] = fila.substr(0, o.x) + nueva + fila.substr(o.x + s.tamano.x)
+static func _mete(listas: Dictionary, k: String, orden: int, v: Variant) -> void:
+	if not listas.has(k):
+		listas[k] = []
+	listas[k].append([orden, v])
 
 
-static func _hijos(s: Node, grupo: String) -> Array:
-	var n := s.get_node_or_null(grupo)
-	return n.get_children() if n else []
+static func _todos(n: Node) -> Array:
+	## todos los nodos de la escena en orden, sin entrar en las velas (van aparte) ni dentro de las puertas
+	var out: Array = []
+	for c in n.get_children():
+		out.append(c)
+		if c is Puerta or c.name == "Velas" or c is EnemigoSala:
+			continue
+		out.append_array(_todos(c))
+	return out
 
 
-static func _num(v: float) -> float:
-	## casillas (como numero del json); si se ha arrastrado fuera de la rejilla, con el decimal
-	return snappedf(v, 0.001)
+static func _global(n: Node2D) -> Vector2:
+	var p := n.position
+	var q := n.get_parent()
+	while q and not (q is NivelEscena):
+		if q is Node2D:
+			p = (q as Node2D).transform * p
+		q = q.get_parent()
+	return p
+
+
+static func _celdas(s: Sala) -> Array:
+	## [x0, y0, ancho, alto, filas...] de la sala con una casilla de borde: "#" piedra, "=" repisa, "." aire
+	var muros := s.get_node_or_null("Muros") as TileMapLayer
+	var repisas := s.get_node_or_null("Plataformas") as TileMapLayer
+	var o := s.origen() - Vector2i.ONE
+	var t := s.tamano + Vector2i(2, 2)
+	var out: Array = [o.x, o.y, t.x, t.y]
+	for y in t.y:
+		var fila := ""
+		for x in t.x:
+			var c := Vector2i(x - 1, y - 1)
+			fila += "#" if muros and muros.get_cell_source_id(c) != -1 else ("=" if repisas and repisas.get_cell_source_id(c) != -1 else ".")
+		out.append(fila)
+	return out
+
+
+## pone el interior (y el borde) de cada sala en el mapa; lo llama Level.build_map
+static func pon_celdas(g: Array, celdas: Array) -> void:
+	for c in celdas:
+		var x0: int = c[0]
+		var y0: int = c[1]
+		for y in int(c[3]):
+			var gy := y0 + y
+			if gy < 0 or gy >= g.size():
+				continue
+			var fila: String = c[4 + y]
+			var r: String = g[gy]
+			var a := maxi(x0, 0)
+			var b := mini(x0 + fila.length(), r.length())
+			if b > a:
+				g[gy] = r.substr(0, a) + fila.substr(a - x0, b - a) + r.substr(b)

@@ -1,9 +1,516 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/salas/nivel_escena.gd" id="1_qk4he"]
-[ext_resource type="PackedScene" path="res://scenes/salas/N1.tscn" id="2_qga8w"]
+[ext_resource type="Script" path="res://scripts/salas/nivel_escena.gd" id="1_cx2lq"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N1.tscn" id="2_4u1mn"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N2.tscn" id="3_sn1k5"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N3.tscn" id="4_bj5bo"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N4.tscn" id="5_rqkho"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N5.tscn" id="6_gk5k5"]
+[ext_resource type="PackedScene" path="res://scenes/salas/N6.tscn" id="7_82cno"]
+[ext_resource type="PackedScene" path="res://scenes/salas/A1.tscn" id="8_pu1gj"]
+[ext_resource type="PackedScene" path="res://scenes/salas/A2-A3.tscn" id="9_bbuaa"]
+[ext_resource type="PackedScene" path="res://scenes/salas/A4.tscn" id="10_yc5xg"]
+[ext_resource type="PackedScene" path="res://scenes/salas/A5.tscn" id="11_t2b37"]
+[ext_resource type="PackedScene" path="res://scenes/salas/A6.tscn" id="12_eognm"]
+[ext_resource type="PackedScene" path="res://scenes/salas/G1.tscn" id="13_i001u"]
+[ext_resource type="PackedScene" path="res://scenes/salas/G2.tscn" id="14_j0npu"]
+[ext_resource type="PackedScene" path="res://scenes/salas/G3-G4.tscn" id="15_xak1i"]
+[ext_resource type="PackedScene" path="res://scenes/salas/K1.tscn" id="16_fvkpt"]
+[ext_resource type="PackedScene" path="res://scenes/salas/K2.tscn" id="17_xradw"]
+[ext_resource type="PackedScene" path="res://scenes/salas/K3.tscn" id="18_lcypf"]
+[ext_resource type="PackedScene" path="res://scenes/salas/K4.tscn" id="19_wd7u6"]
+[ext_resource type="PackedScene" path="res://scenes/salas/S1.tscn" id="20_72160"]
+[ext_resource type="PackedScene" path="res://scenes/salas/S2.tscn" id="21_6e72x"]
+[ext_resource type="PackedScene" path="res://scenes/salas/T1.tscn" id="22_7kqpv"]
+[ext_resource type="PackedScene" path="res://scenes/salas/T2.tscn" id="23_p7ka5"]
+[ext_resource type="PackedScene" path="res://scenes/salas/T3-T4.tscn" id="24_gc4tl"]
+[ext_resource type="PackedScene" path="res://scenes/salas/S2b.tscn" id="25_e3xoi"]
+[ext_resource type="Script" path="res://scripts/salas/zona_nivel.gd" id="26_6etri"]
+[ext_resource type="Script" path="res://scripts/salas/punto_nivel.gd" id="27_wfpsq"]
 
-[node name="NivelEscuela" type="Node2D" unique_id=909908175]
-script = ExtResource("1_qk4he")
+[node name="NivelEscuela" type="Node2D" unique_id=132845786]
+script = ExtResource("1_cx2lq")
+generales = {
+"armas_iniciales": ["novicio"],
+"cielo": "T3-T4 Patio de la fuente",
+"cielo_suelo": 106.0,
+"fondos": "escuela_hd",
+"nombre": "La escuela de la orden, fase 1",
+"piloto": "res://scripts/escuela_pilot.gd",
+"tamano": [466.0, 146.0]
+}
 
-[node name="N1" parent="." unique_id=774929990 instance=ExtResource("2_qga8w")]
+[node name="N1" parent="." unique_id=18590804 instance=ExtResource("2_4u1mn")]
+
+[node name="N2" parent="." unique_id=764192304 instance=ExtResource("3_sn1k5")]
+
+[node name="N3" parent="." unique_id=485391840 instance=ExtResource("4_bj5bo")]
+
+[node name="N4" parent="." unique_id=633049706 instance=ExtResource("5_rqkho")]
+
+[node name="N5" parent="." unique_id=1461851069 instance=ExtResource("6_gk5k5")]
+
+[node name="N6" parent="." unique_id=272556159 instance=ExtResource("7_82cno")]
+
+[node name="A1" parent="." unique_id=1575734387 instance=ExtResource("8_pu1gj")]
+
+[node name="A2-A3" parent="." unique_id=1856971853 instance=ExtResource("9_bbuaa")]
+
+[node name="A4" parent="." unique_id=1072895559 instance=ExtResource("10_yc5xg")]
+
+[node name="A5" parent="." unique_id=1648815282 instance=ExtResource("11_t2b37")]
+
+[node name="A6" parent="." unique_id=1741998085 instance=ExtResource("12_eognm")]
+
+[node name="G1" parent="." unique_id=2039676497 instance=ExtResource("13_i001u")]
+
+[node name="G2" parent="." unique_id=1463060761 instance=ExtResource("14_j0npu")]
+
+[node name="G3-G4" parent="." unique_id=1535857200 instance=ExtResource("15_xak1i")]
+
+[node name="K1" parent="." unique_id=1184337781 instance=ExtResource("16_fvkpt")]
+
+[node name="K2" parent="." unique_id=33861517 instance=ExtResource("17_xradw")]
+
+[node name="K3" parent="." unique_id=215826100 instance=ExtResource("18_lcypf")]
+
+[node name="K4" parent="." unique_id=1884549886 instance=ExtResource("19_wd7u6")]
+
+[node name="S1" parent="." unique_id=540922425 instance=ExtResource("20_72160")]
+
+[node name="S2" parent="." unique_id=991357632 instance=ExtResource("21_6e72x")]
+
+[node name="T1" parent="." unique_id=2053490694 instance=ExtResource("22_7kqpv")]
+
+[node name="T2" parent="." unique_id=1464184303 instance=ExtResource("23_p7ka5")]
+
+[node name="T3-T4" parent="." unique_id=1475520507 instance=ExtResource("24_gc4tl")]
+
+[node name="S2b" parent="." unique_id=732499002 instance=ExtResource("25_e3xoi")]
+
+[node name="Pasos" type="Node2D" parent="." unique_id=1745840405]
+
+[node name="paso" type="Node2D" parent="Pasos" unique_id=554470932]
+position = Vector2(5632, 1472)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 201
+
+[node name="paso 2" type="Node2D" parent="Pasos" unique_id=1665181433]
+position = Vector2(9088, 1472)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 202
+
+[node name="paso 3" type="Node2D" parent="Pasos" unique_id=1199014394]
+position = Vector2(11648, 1472)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 203
+
+[node name="paso 4" type="Node2D" parent="Pasos" unique_id=1141176722]
+position = Vector2(13568, 1792)
+script = ExtResource("26_6etri")
+tamano = Vector2i(12, 6)
+metadata/orden = 204
+
+[node name="paso 5" type="Node2D" parent="Pasos" unique_id=46342453]
+position = Vector2(11648, 2816)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 205
+
+[node name="paso 6" type="Node2D" parent="Pasos" unique_id=186041301]
+position = Vector2(9088, 2816)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 206
+
+[node name="paso 7" type="Node2D" parent="Pasos" unique_id=934741686]
+position = Vector2(6592, 2816)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 207
+
+[node name="paso 8" type="Node2D" parent="Pasos" unique_id=1930451868]
+position = Vector2(1792, 3136)
+script = ExtResource("26_6etri")
+tamano = Vector2i(12, 6)
+metadata/orden = 208
+
+[node name="paso 9" type="Node2D" parent="Pasos" unique_id=1462729569]
+position = Vector2(4032, 4160)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 209
+
+[node name="paso 10" type="Node2D" parent="Pasos" unique_id=2061712359]
+position = Vector2(6592, 4160)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 210
+
+[node name="paso 11" type="Node2D" parent="Pasos" unique_id=1557673745]
+position = Vector2(8320, 4480)
+script = ExtResource("26_6etri")
+tamano = Vector2i(12, 6)
+metadata/orden = 211
+
+[node name="paso 12" type="Node2D" parent="Pasos" unique_id=1455327839]
+position = Vector2(6912, 5632)
+script = ExtResource("26_6etri")
+tamano = Vector2i(12, 6)
+metadata/orden = 212
+
+[node name="paso 13" type="Node2D" parent="Pasos" unique_id=1003054828]
+position = Vector2(6592, 6464)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 213
+
+[node name="paso 14" type="Node2D" parent="Pasos" unique_id=1162394354]
+position = Vector2(9088, 6464)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 214
+
+[node name="paso 15" type="Node2D" parent="Pasos" unique_id=2009438423]
+position = Vector2(11648, 6464)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 215
+
+[node name="paso 16" type="Node2D" parent="Pasos" unique_id=1910381894]
+position = Vector2(14336, 6464)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 216
+
+[node name="paso 17" type="Node2D" parent="Pasos" unique_id=1694491096]
+position = Vector2(16896, 6464)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 217
+
+[node name="paso 18" type="Node2D" parent="Pasos" unique_id=333692940]
+position = Vector2(17664, 6784)
+script = ExtResource("26_6etri")
+tamano = Vector2i(4, 4)
+metadata/orden = 218
+
+[node name="paso 19" type="Node2D" parent="Pasos" unique_id=1885168619]
+position = Vector2(19584, 7808)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 219
+
+[node name="paso 20" type="Node2D" parent="Pasos" unique_id=1603758646]
+position = Vector2(22016, 6784)
+script = ExtResource("26_6etri")
+tamano = Vector2i(12, 9)
+metadata/orden = 220
+
+[node name="paso 21" type="Node2D" parent="Pasos" unique_id=1166048729]
+position = Vector2(25856, 6464)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 5)
+metadata/orden = 221
+
+[node name="paso 22" type="Node2D" parent="Pasos" unique_id=428952832]
+position = Vector2(25856, 5248)
+script = ExtResource("26_6etri")
+tamano = Vector2i(3, 9)
+metadata/orden = 222
+
+[node name="Cerrados" type="Node2D" parent="." unique_id=1151078849]
+
+[node name="Biblioteca (barrera de luz)" type="Node2D" parent="Cerrados" unique_id=957181728]
+position = Vector2(3968, 1472)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Biblioteca (barrera de luz)"
+tamano = Vector2i(6, 5)
+metadata/orden = 223
+
+[node name="Conferencias" type="Node2D" parent="Cerrados" unique_id=1432569793]
+position = Vector2(1280, 2816)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Conferencias"
+tamano = Vector2i(6, 5)
+metadata/orden = 224
+
+[node name="Conferencias (balcón)" type="Node2D" parent="Cerrados" unique_id=599481019]
+position = Vector2(1280, 5120)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Conferencias (balcón)"
+tamano = Vector2i(6, 5)
+metadata/orden = 225
+
+[node name="Entrada (rastrillo)" type="Node2D" parent="Cerrados" unique_id=173549274]
+position = Vector2(1280, 6464)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Entrada (rastrillo)"
+tamano = Vector2i(6, 5)
+metadata/orden = 226
+
+[node name="Mirador (reja)" type="Node2D" parent="Cerrados" unique_id=939697287]
+position = Vector2(6592, 5312)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Mirador (reja)"
+tamano = Vector2i(3, 5)
+metadata/orden = 227
+
+[node name="Puerta atrancada" type="Node2D" parent="Cerrados" unique_id=1736029251]
+position = Vector2(19456, 6464)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Puerta atrancada"
+tamano = Vector2i(4, 5)
+metadata/orden = 228
+
+[node name="Resto de los sótanos (reja)" type="Node2D" parent="Cerrados" unique_id=364006225]
+position = Vector2(16832, 7808)
+script = ExtResource("26_6etri")
+clave = "cerrados"
+nombre = "Resto de los sótanos (reja)"
+tamano = Vector2i(4, 5)
+metadata/orden = 229
+
+[node name="Cierres" type="Node2D" parent="." unique_id=1638648724]
+
+[node name="cierre barrera" type="Node2D" parent="Cierres" unique_id=526823229]
+position = Vector2(4224, 1472)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["barrera"]
+metadata/orden = 230
+
+[node name="cierre puerta" type="Node2D" parent="Cierres" unique_id=905962316]
+position = Vector2(1536, 2816)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["puerta"]
+metadata/orden = 231
+
+[node name="cierre puerta 2" type="Node2D" parent="Cierres" unique_id=1292545491]
+position = Vector2(1536, 5120)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["puerta"]
+metadata/orden = 232
+
+[node name="cierre reja" type="Node2D" parent="Cierres" unique_id=853923949]
+position = Vector2(1536, 6464)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["reja"]
+metadata/orden = 233
+
+[node name="cierre reja 2" type="Node2D" parent="Cierres" unique_id=1738076765]
+position = Vector2(6656, 5312)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["reja"]
+metadata/orden = 234
+
+[node name="cierre reja 3" type="Node2D" parent="Cierres" unique_id=614617100]
+position = Vector2(17024, 7808)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["reja"]
+metadata/orden = 235
+
+[node name="cierre atajo" type="Node2D" parent="Cierres" unique_id=207570684]
+position = Vector2(19520, 6464)
+script = ExtResource("26_6etri")
+clave = "cierres"
+tamano = Vector2i(1, 5)
+forma = "columna"
+prefijo = ["atajo"]
+metadata/orden = 236
+
+[node name="Combate" type="Node2D" parent="." unique_id=2032865429]
+
+[node name="puerta de combate 103" type="Node2D" parent="Combate" unique_id=1909394482]
+position = Vector2(6592, 6464)
+script = ExtResource("26_6etri")
+clave = "puertas_combate"
+tamano = Vector2i(1, 5)
+forma = "columna"
+metadata/orden = 237
+
+[node name="puerta de combate 142" type="Node2D" parent="Combate" unique_id=497288407]
+position = Vector2(9088, 6464)
+script = ExtResource("26_6etri")
+clave = "puertas_combate"
+tamano = Vector2i(1, 5)
+forma = "columna"
+metadata/orden = 238
+
+[node name="puerta de combate 405" type="Node2D" parent="Combate" unique_id=1669092718]
+position = Vector2(25920, 6464)
+script = ExtResource("26_6etri")
+clave = "puertas_combate"
+tamano = Vector2i(1, 5)
+forma = "columna"
+metadata/orden = 239
+
+[node name="emboscada" type="Node2D" parent="Combate" unique_id=353397905]
+position = Vector2(1664, 4864)
+script = ExtResource("26_6etri")
+clave = "emboscada"
+tamano = Vector2i(50, 31)
+forma = "dict_rect"
+unico = true
+campos = {
+"puertas": [103.0, 142.0]
+}
+metadata/orden = 240
+
+[node name="cerrada al empezar" type="Node2D" parent="Combate" unique_id=1305589852]
+position = Vector2(9120, 6784)
+script = ExtResource("27_wfpsq")
+clave = "cerradas_al_empezar"
+forma = "x"
+metadata/orden = 241
+
+[node name="disparo_salon" type="Node2D" parent="Combate" unique_id=850599069]
+position = Vector2(4896, 4864)
+script = ExtResource("27_wfpsq")
+clave = "disparo_salon"
+forma = "x"
+unico = true
+metadata/orden = 252
+
+[node name="Inicio" type="Node2D" parent="." unique_id=427727137]
+
+[node name="inicio" type="Node2D" parent="Inicio" unique_id=313347552]
+position = Vector2(4768, 1792)
+script = ExtResource("27_wfpsq")
+clave = "inicio"
+unico = true
+metadata/orden = 247
+
+[node name="inicio_en_arena" type="Node2D" parent="Inicio" unique_id=1407724874]
+position = Vector2(25376, 6528)
+script = ExtResource("27_wfpsq")
+clave = "inicio_en_arena"
+unico = true
+metadata/orden = 248
+
+[node name="Arena" type="Node2D" parent="." unique_id=1937300580]
+
+[node name="cielo_abierto" type="Node2D" parent="Arena" unique_id=555716661]
+position = Vector2(19712, 4096)
+script = ExtResource("26_6etri")
+clave = "cielo_abierto"
+tamano = Vector2i(150, 18)
+unico = true
+metadata/orden = 242
+
+[node name="grieta" type="Node2D" parent="Arena" unique_id=61700955]
+position = Vector2(29312, 6464)
+script = ExtResource("26_6etri")
+clave = "grieta"
+tamano = Vector2i(4, 5)
+unico = true
+metadata/orden = 243
+
+[node name="solido_fuente" type="Node2D" parent="Arena" unique_id=1383655334]
+position = Vector2(27136, 6656)
+script = ExtResource("26_6etri")
+clave = "solido_fuente"
+tamano = Vector2i(8, 2)
+unico = true
+metadata/orden = 244
+
+[node name="repisa del patio" type="Node2D" parent="Arena" unique_id=2061234279]
+position = Vector2(26304, 6592)
+script = ExtResource("26_6etri")
+clave = "repisas_patio"
+tamano = Vector2i(6, 1)
+forma = "repisa"
+metadata/orden = 245
+
+[node name="repisa del patio 2" type="Node2D" parent="Arena" unique_id=1677646758]
+position = Vector2(28352, 6592)
+script = ExtResource("26_6etri")
+clave = "repisas_patio"
+tamano = Vector2i(6, 1)
+forma = "repisa"
+metadata/orden = 246
+
+[node name="devium" type="Node2D" parent="Arena" unique_id=1288337922]
+position = Vector2(27424, 6784)
+script = ExtResource("27_wfpsq")
+clave = "devium"
+unico = true
+metadata/orden = 249
+
+[node name="puerta_arena" type="Node2D" parent="Arena" unique_id=654322182]
+position = Vector2(25952, 6784)
+script = ExtResource("27_wfpsq")
+clave = "puerta_arena"
+forma = "x"
+unico = true
+metadata/orden = 250
+
+[node name="disparo_arena" type="Node2D" parent="Arena" unique_id=2083536049]
+position = Vector2(26208, 6784)
+script = ExtResource("27_wfpsq")
+clave = "disparo_arena"
+forma = "x"
+unico = true
+metadata/orden = 251
+
+[node name="Solidos" type="Node2D" parent="." unique_id=158175315]
+
+[node name="Repisas" type="Node2D" parent="." unique_id=488799185]
+
+[node name="repisas" type="Node2D" parent="Repisas" unique_id=227231706]
+position = Vector2(13568, 1984)
+script = ExtResource("26_6etri")
+clave = "repisas"
+tamano = Vector2i(6, 1)
+forma = "repisa"
+metadata/orden = 253
+
+[node name="repisas 2" type="Node2D" parent="Repisas" unique_id=2046900051]
+position = Vector2(2176, 3328)
+script = ExtResource("26_6etri")
+clave = "repisas"
+tamano = Vector2i(6, 1)
+forma = "repisa"
+metadata/orden = 254
+
+[node name="repisas 3" type="Node2D" parent="Repisas" unique_id=2107722418]
+position = Vector2(8320, 4672)
+script = ExtResource("26_6etri")
+clave = "repisas"
+tamano = Vector2i(6, 1)
+forma = "repisa"
+metadata/orden = 255
+
+[node name="repisas 4" type="Node2D" parent="Repisas" unique_id=1819317146]
+position = Vector2(7296, 5824)
+script = ExtResource("26_6etri")
+clave = "repisas"
+tamano = Vector2i(6, 1)
+forma = "repisa"
+metadata/orden = 256

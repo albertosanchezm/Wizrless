@@ -1,0 +1,81 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/salas/sala.gd" id="1_ivurh"]
+[ext_resource type="TileSet" path="res://assets/salas/salas_tileset.tres" id="2_04lqu"]
+[ext_resource type="Script" path="res://scripts/salas/punto_nivel.gd" id="3_j44xp"]
+[ext_resource type="Script" path="res://scripts/salas/salida_sala.gd" id="4_nrr3j"]
+
+[node name="T3-T4" type="Node2D" unique_id=1475520507]
+position = Vector2(26048, 5248)
+script = ExtResource("1_ivurh")
+id = "T3-T4"
+nombre = "Patio de la fuente"
+planta = -6
+tipo = "exterior"
+tamano = Vector2i(51, 24)
+
+[node name="Muros" type="TileMapLayer" parent="." unique_id=1687123200]
+tile_map_data = PackedByteArray("AAAzAP//AAACAAEAAAAzAAAAAAACAAIAAAAzAAEAAAACAAMAAAAzAAIAAAACAAQAAAAzAAMAAAACAAUAAAAzAAQAAAACAAYAAAAzAAUAAAACAAcAAAAzAAYAAAACAAAAAAAzAAcAAAACAAEAAAAzAAgAAAACAAIAAAD//wkAAAAGAAMAAAAzAAkAAAACAAMAAAD//woAAAAGAAQAAAAzAAoAAAACAAQAAAD//wsAAAAGAAUAAAAzAAsAAAACAAUAAAD//wwAAAAGAAYAAAAzAAwAAAACAAYAAAD//w0AAAAGAAcAAAAzAA0AAAACAAcAAAD//w4AAAAGAAAAAAAzAA4AAAACAAAAAAD//w8AAAAGAAEAAAAzAA8AAAACAAEAAAD//xAAAAAGAAIAAAAzABAAAAACAAIAAAD//xEAAAAGAAMAAAAzABEAAAACAAMAAAD//xIAAAAGAAQAAAAzABIAAAACAAQAAAAzABMAAAACAAUAAAAzABQAAAACAAYAAAAzABUAAAACAAcAAAAzABYAAAACAAAAAAAzABcAAAACAAEAAAD//xgAAAAGAAIAAAAAABgAAAAHAAIAAAABABgAAAAAAAIAAAACABgAAAABAAIAAAADABgAAAACAAIAAAAEABgAAAADAAIAAAAFABgAAAAEAAIAAAAGABgAAAAFAAIAAAAHABgAAAAGAAIAAAAIABgAAAAHAAIAAAAJABgAAAAAAAIAAAAKABgAAAABAAIAAAALABgAAAACAAIAAAAMABgAAAADAAIAAAANABgAAAAEAAIAAAAOABgAAAAFAAIAAAAPABgAAAAGAAIAAAAQABgAAAAHAAIAAAARABgAAAAAAAIAAAASABgAAAABAAIAAAATABgAAAACAAIAAAAUABgAAAADAAIAAAAVABgAAAAEAAIAAAAWABgAAAAFAAIAAAAXABgAAAAGAAIAAAAYABgAAAAHAAIAAAAZABgAAAAAAAIAAAAaABgAAAABAAIAAAAbABgAAAACAAIAAAAcABgAAAADAAIAAAAdABgAAAAEAAIAAAAeABgAAAAFAAIAAAAfABgAAAAGAAIAAAAgABgAAAAHAAIAAAAhABgAAAAAAAIAAAAiABgAAAABAAIAAAAjABgAAAACAAIAAAAkABgAAAADAAIAAAAlABgAAAAEAAIAAAAmABgAAAAFAAIAAAAnABgAAAAGAAIAAAAoABgAAAAHAAIAAAApABgAAAAAAAIAAAAqABgAAAABAAIAAAArABgAAAACAAIAAAAsABgAAAADAAIAAAAtABgAAAAEAAIAAAAuABgAAAAFAAIAAAAvABgAAAAGAAIAAAAwABgAAAAHAAIAAAAxABgAAAAAAAIAAAAyABgAAAABAAIAAAAzABgAAAACAAIAAAA=")
+tile_set = ExtResource("2_04lqu")
+
+[node name="Plataformas" type="TileMapLayer" parent="." unique_id=1724743579]
+tile_set = ExtResource("2_04lqu")
+
+[node name="Muebles" type="Node2D" parent="." unique_id=397100873]
+
+[node name="Piezas" type="Node2D" parent="." unique_id=1847499884]
+
+[node name="Puertas" type="Node2D" parent="." unique_id=1607667826]
+
+[node name="Enemigos" type="Node2D" parent="." unique_id=39674665]
+
+[node name="Altares" type="Node2D" parent="." unique_id=90335136]
+
+[node name="altar devium" type="Node2D" parent="Altares" unique_id=1606774481]
+position = Vector2(1952, 1536)
+script = ExtResource("3_j44xp")
+clave = "altares_padre"
+forma = "dict"
+campos = {
+"accion": "rematar_devium",
+"id": "devium"
+}
+metadata/orden = 175
+
+[node name="Secretos" type="Node2D" parent="." unique_id=1244510297]
+
+[node name="Dialogos" type="Node2D" parent="." unique_id=2138112021]
+
+[node name="Decorado" type="Node2D" parent="." unique_id=550508719]
+
+[node name="fountain" type="Node2D" parent="Decorado" unique_id=868638144]
+position = Vector2(1376, 1536)
+script = ExtResource("3_j44xp")
+clave = "decorado"
+prefijo = ["fountain"]
+metadata/orden = 186
+
+[node name="Salidas" type="Node2D" parent="." unique_id=506303875]
+
+[node name="Salida izquierda 1" type="Node2D" parent="Salidas" unique_id=618160143]
+position = Vector2(-192, 1216)
+script = ExtResource("4_nrr3j")
+tamano = Vector2i(3, 5)
+lado = "izquierda"
+destino = "T2 Claustro"
+
+[node name="Salida izquierda 2" type="Node2D" parent="Salidas" unique_id=1064711961]
+position = Vector2(-192, 0)
+script = ExtResource("4_nrr3j")
+tamano = Vector2i(3, 9)
+lado = "izquierda"
+destino = "T2 Claustro"
+
+[node name="Emboscada" type="Node2D" parent="." unique_id=1019320243]
+
+[node name="Velas" type="Node2D" parent="." unique_id=1997733846]
+editor_description = "Copia. Las velas se editan aun en scenes/velas_escuela.tscn."
+visible = false
+position = Vector2(-26048, -5248)
+scale = Vector2(4, 4)
+metadata/_edit_lock_ = true
