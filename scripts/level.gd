@@ -240,6 +240,9 @@ func _build_decor() -> void:
 				continue
 		elif piece == "broken_stair":
 			z = -9
+		if piece == "candles" and Llama.activas():
+			_cirios_altar(foot)
+			continue
 		var s := _sprite(piece, foot, z)
 		if piece == "candles":
 			_candles.append(s)
@@ -340,9 +343,10 @@ func _build_muebles() -> void:
 		var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
 		var opts: Dictionary = it[3] if it.size() > 3 else {}
 		var s := Sprite2D.new()
-		s.texture = load(PROPS + String(k["file"]))
+		var solido := Llama.activas() and k.has("luces") and ResourceLoader.exists(PROPS + String(it[0]) + "_solido.png")
+		s.texture = load(PROPS + (String(it[0]) + "_solido.png" if solido else String(k["file"])))
 		s.centered = false
-		s.hframes = int(k.get("frames", 1))
+		s.hframes = 1 if solido else int(k.get("frames", 1))
 		var w := float(k["size"][0])
 		s.position = foot - Vector2(w * 0.5, float(k["size"][1]))
 		s.flip_h = bool(opts.get("flip", false))
@@ -354,7 +358,7 @@ func _build_muebles() -> void:
 			secrets.hide_until_open(hid, s)
 		if s.hframes > 1:
 			_flames.append(s)
-		if k.has("llama"):
+		if k.has("llama") and not solido:
 			var fl := Sprite2D.new()
 			fl.texture = load(PROPS + String(k["llama"]))
 			fl.centered = false
@@ -373,6 +377,15 @@ func _build_muebles() -> void:
 			var kind := String(l[2])
 			var at := foot + Vector2(float(l[0]) * (-1.0 if s.flip_h else 1.0), float(l[1]))
 			var cfg: Array = FLAME_LIGHT[kind]
+			if solido:
+				if kind == "brasero":       # lenguas sobre las brasas: tres llamas en el ancho del cuenco
+					for dx in [-40.0, -22.0, -8.0, 8.0, 22.0, 40.0]:
+						var ll := _llama(at + Vector2(dx, MECHA[kind] + absf(dx) * 0.12),
+								LLAMA_TAMANO[kind] * (1.0 - absf(dx) / 90.0), cfg[3] / 6.0, cfg[2], hid)
+						ll.modulate = Color(1.0, 0.78, 0.55)     # fuego de brasas: mas anaranjado que una vela
+				else:
+					_llama(at + Vector2(0, MECHA[kind]), LLAMA_TAMANO[kind], cfg[3], cfg[2], hid)
+				continue
 			var h := Sprite2D.new()
 			h.texture = _halo_tex()
 			h.material = Vfx.additive()
@@ -386,6 +399,69 @@ func _build_muebles() -> void:
 			pl.position = at
 			suaviza_luz(pl)
 			add_child(pl)
+
+
+## llamas de particulas (scenes/fx/llama.tscn) en lugar de las pintadas: la mecha queda bajo el centro de la llama
+## pintada (MECHA, unidades de mundo), tamano por tipo; se encienden por salas (_llamas_por_sala)
+const LLAMA := preload("res://scenes/fx/llama.tscn")
+const MECHA := {"vela": 8.0, "cirio": 12.0, "brasero": 18.0}
+const LLAMA_TAMANO := {"vela": 0.8, "cirio": 1.3, "brasero": 1.6}
+var _llamas: Array = []          # [Llama, sala]
+var _llamas_t := 0.0
+var _llamas_sala := "-"
+
+
+func _llama(at: Vector2, tamano: float, energia: float, radio: float, oculta := "") -> Llama:
+	var l: Llama = LLAMA.instantiate()
+	l.position = at
+	l.tamano = tamano
+	l.luz_energia = energia
+	l.luz_radio = radio
+	l.add_to_group("llamas")
+	add_child(l)
+	var luz: PointLight2D = l.get_node("Luz")
+	suaviza_luz(luz)
+	l.luz_energia = luz.energy
+	if oculta != "":
+		secrets.hide_until_open(oculta, l)
+	return l
+
+
+func _cirios_altar(foot: Vector2) -> void:
+	## tres cirios en su bandeja (tools/artgen/pixel/velas.py, sin llama pintada) y una llama en cada mecha
+	var kit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Room.VELAS + "velas_kit.json"))["piezas"]
+	var k: Dictionary = kit["altar"]
+	var s := Sprite2D.new()
+	s.texture = load(Room.VELAS + String(k["file"]))
+	s.centered = false
+	s.position = foot - Vector2(s.texture.get_width() * 0.5, s.texture.get_height())
+	s.z_index = -8
+	s.modulate = MUEBLES_TONO
+	add_child(s)
+	for m in k["mechas"]:
+		_llama(foot + Vector2(float(m[0]), float(m[1])), 0.75, 0.6 / 3.0, 260.0)
+
+
+func _llamas_por_sala(delta: float) -> void:
+	## solo emiten las llamas de la sala visible y de sus vecinas (las que la tocan)
+	if _llamas.is_empty():
+		for n in get_tree().get_nodes_in_group("llamas"):
+			_llamas.append([n, room_at(n.global_position)])
+		for e in _llamas:
+			if e[0].get_parent() == main.room:
+				var luz: PointLight2D = e[0].get_node("Luz")
+				suaviza_luz(luz)
+				e[0].luz_energia = luz.energy
+	_llamas_t -= delta
+	var cur := room_at(main.halbert.position)
+	if _llamas_t > 0.0 and cur == _llamas_sala:
+		return
+	_llamas_t = 0.25
+	_llamas_sala = cur
+	var r: Rect2i = rooms.get(cur, Rect2i())
+	for e in _llamas:
+		var rs: Rect2i = rooms.get(e[1], Rect2i())
+		e[0].activa(e[1] == cur or rs.grow(2).intersects(r))
 
 
 func _build_piezas() -> void:
@@ -756,6 +832,8 @@ func arena_rect() -> Rect2:
 # ---------------------------------------------------------------- eventos
 func _process(delta: float) -> void:
 	_t += delta
+	if Llama.activas():
+		_llamas_por_sala(delta)
 	for i in _flames.size():
 		_flames[i].frame = int(_t * 8.0 + _flames[i].position.x * 0.013) % _flames[i].hframes   # capa y llama, a la par
 	for i in _halos.size():

@@ -831,6 +831,8 @@ func _add_mood() -> void:
 	var lights: Array = room.torch_positions().map(func(t): return t + Vector2(0, -24)) if level else \
 			[Vector2(640, 800), Vector2(1216, 690), Vector2(1856, 820), Vector2(2620, 700), Vector2(3330, 330),
 			Vector2(3800, 420)].map(func(t): return t + Vector2(0, LIFT * Room.TILE))
+	if room.velas_nuevas:
+		lights = []                  # cada llama de particulas lleva su luz (scenes/fx/llama.tscn)
 	for p: Vector2 in lights:
 		var l := PointLight2D.new()
 		l.texture = tex
