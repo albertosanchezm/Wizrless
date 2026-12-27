@@ -9,7 +9,7 @@ extends Node2D
 ## la escena, no se guardan en ella y no se pueden seleccionar. Rehornear: ver HORNEAR.
 
 const REF := "res://tools/velas_ref/"
-const HORNEAR := "RUTA=tools/pilotos/hornear_velas.json, y Godot con: --path . -- --demo-nivel (docs/editar_velas.md)"
+const HORNEAR := "doble clic en actualizar_referencia_velas.bat, en la carpeta del proyecto (docs/editar_velas.md)"
 ## lo que cambia lo que se ve detras de las velas: si algo es mas nuevo que el horneado, la referencia esta vieja
 const ENTRADAS := ["res://data/levels/escuela_fase1.json", "res://scripts/ajustes.gd",
 		"res://assets/props/castillo/muebles_kit.json", "res://assets/environment/escuela_hd/plataformas.json",

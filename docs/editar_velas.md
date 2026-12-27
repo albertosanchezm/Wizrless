@@ -74,12 +74,8 @@ juego, hornea antes con las velas (lo explica el apartado siguiente, con `hornea
 Cuando cambian el nivel, los fondos o los muebles, el nodo raíz muestra un **triángulo amarillo** con el aviso «La
 referencia está vieja» (también sale en la salida del editor). Para rehornearla:
 
-1. Ejecuta en PowerShell desde la carpeta del proyecto. Tarda un minuto: abre el juego, recorre las salas y se cierra solo.
-
-   ```powershell
-   $env:RUTA="tools/pilotos/hornear_velas.json"; & "$HOME\Desktop\Godot_v4.8-stable_win64.exe" --path . -- --demo-nivel
-   ```
-
+1. Haz doble clic en **`actualizar_referencia_velas.bat`**, en la carpeta del proyecto. Tarda un minuto: abre el
+   juego, recorre las salas y se cierra solo.
 2. En el editor, vuelve a abrir la escena con **Escena → Recargar escena guardada**.
 
 Las imágenes van a `tools/velas_ref/`, una por sala. Godot no importa esa carpeta y no entra en el juego.
