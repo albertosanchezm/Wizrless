@@ -418,7 +418,6 @@ const MECHA := {"vela": 8.0, "cirio": 12.0, "brasero": 18.0}
 const LLAMA_TAMANO := {"vela": 0.8, "cirio": 1.3, "brasero": 1.6}
 var _llamas: Array = []          # [Llama, sala]
 var _llamas_t := 0.0
-var _llamas_sala := "-"
 
 
 ## ornamentos en las salas con fondo P1 (Ajustes.ornamentos_p1; ORNAMENTOS=antes los deja como estaban): su version
@@ -501,7 +500,9 @@ func _cirios_altar(foot: Vector2) -> void:
 
 
 func _llamas_por_sala(delta: float) -> void:
-	## solo emiten las llamas de la sala visible y de sus vecinas (las que la tocan)
+	## la luz es del mundo, no de la sala de Halbert: una llama arde igual se mire desde donde se mire. Por
+	## rendimiento solo emiten las que estan cerca de lo que ve la camara, con un margen de su alcance mas media
+	## pantalla: se encienden (preprocesadas, ya ardiendo) mucho antes de entrar en la imagen y nunca a la vista
 	if _llamas.is_empty():
 		for n in get_tree().get_nodes_in_group("llamas"):
 			_llamas.append([n, room_at(n.global_position)])
@@ -511,15 +512,22 @@ func _llamas_por_sala(delta: float) -> void:
 				suaviza_luz(luz)
 				e[0].luz_energia = luz.energy
 	_llamas_t -= delta
-	var cur := room_at(main.halbert.position)
-	if _llamas_t > 0.0 and cur == _llamas_sala:
+	if _llamas_t > 0.0:
 		return
-	_llamas_t = 0.25
-	_llamas_sala = cur
-	var r: Rect2i = rooms.get(cur, Rect2i())
+	_llamas_t = 0.1
+	if OS.get_environment("LUZ") == "antes":     # comparar: como antes, solo la sala de Halbert y las que la tocan
+		var cur := room_at(main.halbert.position)
+		var rc: Rect2i = rooms.get(cur, Rect2i())
+		for e in _llamas:
+			var rs: Rect2i = rooms.get(e[1], Rect2i())
+			e[0].activa(e[1] == cur or rs.grow(2).intersects(rc))
+		return
+	var vista: Rect2 = main.view.get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, Vector2(main.view.size))
+	var cerca := vista.grow_individual(vista.size.x * 0.5, vista.size.y * 0.5, vista.size.x * 0.5, vista.size.y * 0.5)
 	for e in _llamas:
-		var rs: Rect2i = rooms.get(e[1], Rect2i())
-		e[0].activa(e[1] == cur or rs.grow(2).intersects(r))
+		var l: Llama = e[0]
+		var alcance := 2.0 * l.luz_radio + 64.0
+		e[0].activa(cerca.grow(alcance).has_point(l.global_position))
 
 
 func _build_piezas() -> void:
