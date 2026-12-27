@@ -60,7 +60,11 @@ def build():
         d = min(x - x0, x1 - x)
         jag = 2 + (rng.randint(0, 3) if d > 3 else rng.randint(3, 6))
         for y in range(0, jag):
-            c.px(x, y, ST if y < 2 else BRICK, 1 if y < 2 else 2)
+            # canto con luz: losa clara arriba y ladrillo partido iluminado, para que se lea que se baja
+            c.px(x, y, ST if y < 2 else BRICK, (4 if y == 0 else 3) if y < 2 else (4 if y == 2 else 3))
+        c.px(x, jag, ASH, 3 if rng.random() < 0.5 else 2)
+    # luz que entra por el hueco: las primeras filas bajo el canto, menos oscuras
+    c.darken(-np.clip(1.0 - (yy - 4) / 16.0, 0, 1) * 2.4 * (yy >= 4), inner)
     for _ in range(6):
         x = rng.choice([rng.randint(x0, x0 + 6), rng.randint(x1 - 6, x1)])
         y = rng.randint(4, 8)
