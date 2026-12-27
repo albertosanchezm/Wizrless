@@ -405,6 +405,8 @@ func _build_piezas() -> void:
 		s.z_index = 0 if solid else -8
 		s.modulate = MUEBLES_TONO
 		add_child(s)
+		if it.size() > 3 and it[3] is Dictionary and it[3].has("oculta"):
+			secrets.hide_until_open(String(it[3]["oculta"]), s)   # se ve al abrir su muro falso (el cenicero de F4)
 		if it[0] == "horno":
 			var l := Vfx.point_light(Color(1.0, 0.6, 0.35), 380.0, 0.6)
 			l.position = foot + Vector2(0, -70)
@@ -793,7 +795,11 @@ func _process(delta: float) -> void:
 			main.hud.show_banner("¡Emboscada!", Color(1.0, 0.7, 0.55))
 			_spawn_wave(0)
 	elif waves_state == 1:
-		wave_enemies = wave_enemies.filter(func(e): return is_instance_valid(e) and not e.dead)
+		# quien cae fuera de la zona de la emboscada (a un hueco sin salida) ya no la mantiene cerrada
+		var zr: Array = ambush()["zona"]
+		var zona := Rect2(Vector2(zr[0], zr[1]) * T, Vector2(zr[2] - zr[0], zr[3] - zr[1]) * T).grow(T)
+		wave_enemies = wave_enemies.filter(func(e): return is_instance_valid(e) and not e.dead \
+				and not (e.cayo > 2.0 * T and not zona.has_point(e.position)))
 		if wave_enemies.is_empty():
 			wave += 1
 			if wave < data["oleadas"].size():
