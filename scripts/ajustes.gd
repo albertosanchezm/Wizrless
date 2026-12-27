@@ -30,6 +30,8 @@ const piezas_antiguas: Array[String] = []
 const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2", "S1 Bodega": "p1",
 		"N1 Celda": "p1", "N6 Sala de estudio": "p1", "A1 Primeras letras": "p1", "K2 Cocina grande": "p1"}
 
+## ornamentos (muebles y piezas) en la gama de los fondos P1, con sombra de contacto, en las salas que lo tienen
+const ornamentos_p1 := true
 ## velas con llama de particulas (scenes/fx/llama.tscn) y solo la parte solida en sprite; false = las de antes
 const velas_particulas := true
 ## luz local muy tenue alrededor de Halbert (nodo LuzLocal de su escena) para separarle del fondo: prueba, apagada
