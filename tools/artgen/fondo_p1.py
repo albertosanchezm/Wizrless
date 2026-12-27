@@ -807,15 +807,27 @@ def k1():
 
 # ------------------------------------------------------------------------------------------------ tanda 3
 def grada(s, img, x0, x1, top, rng):
-    """grada de madera bajo una repisa (la repisa es su asiento): frente de tablas hasta el suelo, con el banco"""
-    ocupa(x0, top, x1, s.h, "grada")
+    """grada de madera: la repisa del juego es su asiento. Detras, el respaldo (tabla con canto claro); debajo, el
+    frente en escalones (huella clara, tabica oscura) que baja hasta el suelo, y los pies a los lados"""
+    ocupa(x0, top - 22, x1, s.h, "grada")
     d = ImageDraw.Draw(img)
-    d.rectangle((x0, top + 6, x1, s.h - 1), fill=PINO[0], outline=CONTORNO)
-    for x in range(x0 + 12, x1 - 4, 12):
-        d.line((x, top + 7, x, s.h - 2), fill=NOGAL[1])
-    for y in range(top + 22, s.h - 6, 26):
-        d.line((x0 + 1, y, x1 - 1, y), fill=PINO[1])                      # travesanos
-    d.line((x0 + 1, top + 7, x1 - 1, top + 7), fill=PINO[2])
+    # respaldo: por encima del asiento, contra el muro
+    d.rectangle((x0 + 2, top - 20, x1 - 2, top - 1), fill=PINO[0], outline=CONTORNO)
+    d.line((x0 + 3, top - 19, x1 - 3, top - 19), fill=PINO[3])                  # canto del respaldo
+    for x in range(x0 + 10, x1 - 6, 16):
+        d.line((x, top - 17, x, top - 2), fill=NOGAL[2])
+    # frente en escalones: cada uno huella clara arriba y tabica, y algo mas estrecho que el de encima
+    y, k = top + 6, 0
+    while y < s.h - 4:
+        a, b = x0 + 2 + 3 * k, x1 - 2 - 3 * k
+        alto = min(12, s.h - 1 - y)
+        d.rectangle((a, y, b, y + alto), fill=PINO[0] if k % 2 else NOGAL[3], outline=CONTORNO)
+        d.line((a + 1, y + 1, b - 1, y + 1), fill=PINO[3])                     # huella
+        y, k = y + alto, k + 1
+    d.line((x0 + 1, top + 6, x1 - 1, top + 6), fill=PINO[3])                    # canto del asiento
+    for x in (x0 + 1, x1 - 5):                                                  # pies
+        d.rectangle((x, top + 6, x + 4, s.h - 1), fill=PINO[1], outline=CONTORNO)
+        d.line((x + 1, top + 7, x + 1, s.h - 2), fill=PINO[2])
 
 
 def catedra(s, img, x0, x1, top):
@@ -914,9 +926,9 @@ def a4():
     cornisa(s, img)
     zocalo(s, img)
     d = ImageDraw.Draw(img)
-    circulo_runico(d, s.u(55.5), 70, 40)
+    circulo_runico(d, s.u(53.5), 70, 40)
     losa_runas(d, s.u(43.6), 80, 56, 84, rng)
-    losa_runas(d, s.u(58.8), 30, 50, 78, rng)
+    losa_runas(d, s.u(56.2), 30, 50, 78, rng)
     for x0, x1, y in s.repisas():
         if y > 4:
             for m in (x0 + 10, x1 - 11):
