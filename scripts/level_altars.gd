@@ -194,7 +194,7 @@ func mala_accion(accion: String) -> void:
 func _ruta() -> String:
 	if OS.get_environment("PARTIDA") != "":
 		return OS.get_environment("PARTIDA")
-	return "" if main.demo or level.debug_start() or not Ajustes.guardar_partida else "user://partida.json"
+	return "" if main.demo or level.debug_start() or Ajustes.repaso or not Ajustes.guardar_partida else "user://partida.json"
 
 
 func _leer() -> Dictionary:
