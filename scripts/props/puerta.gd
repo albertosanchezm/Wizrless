@@ -29,11 +29,16 @@ var _celdas: Array[Vector2i] = []      # celdas de la hoja (bloquean cerrada) y 
 var _t := -1.0
 var _prev := false
 @onready var _hoja: Sprite2D = $Hoja
+@onready var _hueco: Sprite2D = $Hueco
 @onready var _brillo: Sprite2D = $Brillo
 @onready var _forma: CollisionShape2D = $Cuerpo/Forma
 
 
 func _ready() -> void:
+	# por el hueco abierto se ve la sala de al lado: assets/props/escuela/puerta_hueco_<id>.png (puerta.py)
+	var f := "res://assets/props/escuela/puerta_hueco_%s.png" % id
+	if ResourceLoader.exists(f):
+		_hueco.texture = load(f)
 	_pinta(FOTOGRAMAS - 1 if abierta else 0)
 	_brillo.modulate.a = 0.0
 	if Engine.is_editor_hint():

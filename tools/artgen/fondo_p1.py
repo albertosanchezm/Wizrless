@@ -527,20 +527,25 @@ def acabado(s, img):
     return sombra_contacto(s, jerarquia(img, BRILLO.get(s.clave, 0.95)))
 
 
-def boveda_canon(s, img, arranque, flecha, borde=12):
+def boveda_canon(s, img, arranque, flecha, borde=12, margen=0):
     """boveda de canon rebajada vista de frente, de muro a muro: arco de dovelas que arranca a la altura arranque
     (px desde arriba) sobre impostas, con flecha px de subida; las enjutas de las esquinas de arriba son la misma
     piedra del nivel en sombra (la masa del techo), asi el techo real se lee curvo y no hay costura con la
-    silleria de encima. Debajo del arco, la pared se oscurece hacia la clave (la boveda le hace sombra)"""
-    a = s.w / 2
+    silleria de encima. Debajo del arco, la pared se oscurece hacia la clave (la boveda le hace sombra).
+    margen > 0 separa los arranques de los muros: el arco apoya en mensulas a margen px de cada lado y por fuera
+    la masa del techo baja hasta la imposta"""
+    ancho = s.w - 2 * margen
+    a = ancho / 2
     R = (a * a + flecha * flecha) / (2 * flecha)
     cy = arranque - flecha + R
     xs = np.arange(s.w)
-    curva = cy - np.sqrt(np.maximum(R * R - (xs - a) ** 2, 0))           # intrados: y por columna
+    curva = cy - np.sqrt(np.maximum(R * R - (xs - margen - a) ** 2, 0))  # intrados: y por columna
+    fuera = (xs < margen) | (xs >= s.w - margen)
+    curva[fuera] = arranque + borde                                       # fuera del arco: masa hasta la imposta
     yy = np.mgrid[0:s.h, 0:s.w][0]
     enjuta = yy < curva[None, :] - borde
-    banda = (yy >= curva[None, :] - borde) & (yy < curva[None, :])
-    bajo = (yy >= curva[None, :]) & (yy < curva[None, :] + 40)
+    banda = (yy >= curva[None, :] - borde) & (yy < curva[None, :]) & ~fuera[None, :]
+    bajo = (yy >= curva[None, :]) & (yy < curva[None, :] + 40) & ~fuera[None, :]
     a_img = np.asarray(img, dtype=np.float32).copy()
     masa = np.asarray(piedra(s, 0.62, 0.1, 0.0, (0, 0)), dtype=np.float32)          # la silleria del techo
     a_img[enjuta] = masa[enjuta] * (0.8 + 0.2 * np.clip(yy[enjuta] / max(arranque, 1), 0, 1))[:, None]
@@ -551,8 +556,8 @@ def boveda_canon(s, img, arranque, flecha, borde=12):
     img.paste(Image.fromarray(a_img.clip(0, 255).astype(np.uint8)))
     d = ImageDraw.Draw(img)
     # contornos del arco y juntas radiales de las dovelas
-    pts_i = [(x, curva[x]) for x in range(0, s.w, 2)]
-    pts_e = [(x, curva[x] - borde) for x in range(0, s.w, 2)]
+    pts_i = [(x, curva[x]) for x in range(margen, s.w - margen, 2)] + [(s.w - margen - 1, curva[s.w - margen - 1])]
+    pts_e = [(x, curva[x] - borde) for x in range(margen, s.w - margen, 2)] + [(s.w - margen - 1, curva[s.w - margen - 1] - borde)]
     d.line(pts_i, fill=CONTORNO)
     d.line([(x, y + 1) for x, y in pts_i], fill=(60, 48, 44))
     d.line(pts_e, fill=CONTORNO)
@@ -561,13 +566,20 @@ def boveda_canon(s, img, arranque, flecha, borde=12):
     n = 26
     for k in range(1, n):
         t = -ang0 + 2 * ang0 * k / n
-        xi, yi = a + R * math.sin(t), cy - R * math.cos(t)
-        xe, ye = a + (R + borde) * math.sin(t), cy - (R + borde) * math.cos(t)
+        xi, yi = margen + a + R * math.sin(t), cy - R * math.cos(t)
+        xe, ye = margen + a + (R + borde) * math.sin(t), cy - (R + borde) * math.cos(t)
         d.line((xi, yi, xe, ye), fill=CONTORNO)
-    # impostas: molduras de arranque en cada muro
-    for x0, x1 in ((0, 14), (s.w - 15, s.w - 1)):
-        d.rectangle((x0, arranque - 2, x1, arranque + 4), fill=(78, 66, 60), outline=CONTORNO)
-        d.line((x0 + 1, arranque - 1, x1 - 1, arranque - 1), fill=(118, 100, 88))
+    # impostas: molduras de arranque en cada muro, o mensulas bajo cada arranque si el arco esta separado del muro
+    if margen:
+        for c in (margen + 4, s.w - margen - 5):
+            d.rectangle((c - 9, arranque - 2, c + 9, arranque + 3), fill=(78, 66, 60), outline=CONTORNO)
+            d.line((c - 8, arranque - 1, c + 8, arranque - 1), fill=(118, 100, 88))
+            d.polygon([(c - 6, arranque + 3), (c + 6, arranque + 3), (c + 3, arranque + 11), (c, arranque + 15),
+                       (c - 3, arranque + 11)], fill=(78, 66, 60), outline=CONTORNO)
+    else:
+        for x0, x1 in ((0, 14), (s.w - 15, s.w - 1)):
+            d.rectangle((x0, arranque - 2, x1, arranque + 4), fill=(78, 66, 60), outline=CONTORNO)
+            d.line((x0 + 1, arranque - 1, x1 - 1, arranque - 1), fill=(118, 100, 88))
     ocupa(0, 0, s.w, arranque + 4, "boveda")
     return curva
 
@@ -619,7 +631,7 @@ def n1():
     img = acabado(s, img)
     # la boveda va despues del acabado: sus enjutas son la silleria del techo del juego (sin el ajuste de plano de
     # fondo), y asi el techo y la boveda son una misma masa, sin costura
-    boveda_canon(s, img, s.v(20.2), 58)
+    boveda_canon(s, img, s.v(20.2), 54, margen=18)
     return s, img
 
 

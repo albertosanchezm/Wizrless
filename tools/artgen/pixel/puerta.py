@@ -75,7 +75,7 @@ def hoja(ancho, sombra):
         xr = JAMBA + (x - x0) * (W - 2 * JAMBA) / max(ancho, 1)
         top = int(intrados(min(xr, W - JAMBA - 1))) + 1
         d.line((x, top, x, H - 1), fill=osc(M1))
-    if ancho > 6:
+    if ancho >= 6:
         for x in range(x0 + 6, x1, 6):
             d.line((x, TOPE + 4, x, H - 2), fill=osc(M0))
         d.line((x0 + 1, TOPE + ARCO, x0 + 1, H - 2), fill=osc(M3))
@@ -86,10 +86,36 @@ def hoja(ancho, sombra):
             cx, cy = x1 - 7, H // 2 + 4
             d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), outline=osc(H1))
             d.point((cx, cy - 3), fill=osc(H0))
-    # canto de la hoja (grueso de las tablas) en el lado libre
-    d.rectangle((x1 - 1, TOPE + ARCO // 2, x1 + 1, H - 1), fill=osc(M2), outline=CONT)
+    # canto de la hoja (grueso de las tablas) en el lado libre, con su filo de luz
+    d.rectangle((x1 - 1, TOPE + ARCO // 2, x1 + 2, H - 1), fill=osc(M2), outline=CONT)
+    d.line((x1 + 1, TOPE + ARCO // 2 + 1, x1 + 1, H - 2), fill=M3)
     d.line((x0, H - 1, x1, H - 1), fill=CONT)
     d.line((x0, TOPE + ARCO // 2, x0, H - 1), fill=CONT)
+    return im
+
+
+# lo que se ve por el hueco abierto de cada puerta: el fondo de la sala de al lado (webp, 16 px por casilla) desde
+# su columna x0 y su fila y0 en px nativos, mas la sombra del grueso del muro y el suelo
+HUECOS = {"N1-N2": ("assets/environment/escuela_hd/n2_p1.webp", 66, 128)}   # tramo liso, sin puertas pintadas
+
+
+def hueco(fondo, x0, y0):
+    """lo que se ve por el hueco con la puerta abierta: la pared P1 de la sala de al lado (su fondo, alineado),
+    con la sombra del grueso del muro en el derrame (izquierda y bajo el arco) y el suelo"""
+    src = Image.open(fondo).convert("RGBA")
+    im = src.crop((x0, y0, x0 + W, y0 + H))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            k = 1.0
+            k *= 0.45 + 0.55 * min(1.0, max(0.0, (x - JAMBA) / 14.0))          # derrame: sombra del muro
+            k *= 0.55 + 0.45 * min(1.0, max(0.0, (y - TOPE - ARCO) / 12.0))   # bajo el arco
+            px[x, y] = (int(r * k), int(g * k), int(b * k), 255)
+    d = ImageDraw.Draw(im)
+    d.line((JAMBA, JAMBA, JAMBA, H - 1), fill=(12, 9, 10))
+    d.rectangle((0, H - 3, W - 1, H - 1), fill=(70, 58, 50))                  # suelo que sigue
+    d.line((0, H - 3, W - 1, H - 3), fill=(110, 94, 80))
     return im
 
 
@@ -105,12 +131,15 @@ def brillo():
 
 def main():
     marco().resize((W * 4, H * 4), Image.NEAREST).save(OUT / "puerta_marco.png")
-    anchos = [36, 30, 21, 12, 5, 3]
+    # abierta (ultimo fotograma) queda en escorzo de 7 px contra la jamba: tablas, herrajes y canto con luz
+    anchos = [36, 30, 22, 14, 9, 7]
     hojas = Image.new("RGBA", (W * len(anchos), H), (0, 0, 0, 0))
     for k, a in enumerate(anchos):
-        hojas.alpha_composite(hoja(a, k / (len(anchos) - 1)), (W * k, 0))
+        hojas.alpha_composite(hoja(a, 0.3 * k / (len(anchos) - 1)), (W * k, 0))
     hojas.resize((hojas.width * 4, H * 4), Image.NEAREST).save(OUT / "puerta_madera.png")
     brillo().resize((48, 48), Image.NEAREST).save(OUT / "puerta_brillo.png")
+    for pid, (fondo, x0, y0) in HUECOS.items():
+        hueco(ROOT / fondo, x0, y0).resize((W * 4, H * 4), Image.NEAREST).save(OUT / ("puerta_hueco_%s.png" % pid))
     print("puerta_marco.png, puerta_madera.png (%d fotogramas), puerta_brillo.png" % len(anchos))
 
 
