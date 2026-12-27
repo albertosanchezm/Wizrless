@@ -1416,7 +1416,8 @@ class Lance:
 	var kind := "lanzas"
 	var size := 1.0
 	var destructible := false
-	var life := 3.2
+	const LIFE := 3.2 / 1.1    # alcance de siempre con la velocidad un 10 % mayor (2026-12-27)
+	var life := LIFE
 
 	func _ready() -> void:
 		z_index = 3

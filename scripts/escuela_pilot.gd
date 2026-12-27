@@ -107,6 +107,11 @@ func step(delta: float) -> void:
 				main.level.secrets.open_wall(main.level.secrets.walls[s["abre"]])
 			i += 1
 			return
+		if s.has("enemigo"):       # un enemigo de prueba: [x, y, tipo] (novice, guard, cat, acolyte)
+			main.spawn_enemy(Vector2(float(s["enemigo"][0]) * T + T * 0.5, float(s["enemigo"][1]) * T), true,
+					StringName(s["enemigo"][2]))
+			i += 1
+			return
 		if s.has("guardia"):       # un guardia de prueba en esa casilla
 			main.spawn_enemy(Vector2(float(s["guardia"][0]) * T + T * 0.5, float(s["guardia"][1]) * T), true, &"guard")
 			i += 1

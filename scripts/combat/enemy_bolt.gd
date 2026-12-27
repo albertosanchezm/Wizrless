@@ -7,7 +7,7 @@ var arena: Node
 var atk: EnemyAttackData
 var dir := Vector2.RIGHT
 var speed := 400.0
-var life := 2.5
+var life := 2.5 / 1.1     # alcance de siempre con la velocidad un 10 % mayor (2026-12-27)
 var _core: Sprite2D
 var _glow: Sprite2D
 

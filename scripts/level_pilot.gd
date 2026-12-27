@@ -493,7 +493,7 @@ func _boss_fight(f: DeviumFight, h: Halbert, sk: Dictionary, _delta: float) -> v
 	var dodge := 0.0
 	# lanzas (y disparos de estatua) en vuelo
 	for l in f.lances:
-		if not is_instance_valid(l) or 3.2 - l.life < float(sk["react"]):
+		if not is_instance_valid(l) or DeviumFight.Lance.LIFE - l.life < float(sk["react"]):
 			continue
 		var rel: Vector2 = body - l.position
 		var along: float = rel.dot(l.dir)
