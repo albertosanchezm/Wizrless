@@ -1264,7 +1264,144 @@ def s2():
     return s, acabado(s, img)
 
 
-SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6, "k3": k3, "k4": k4, "n5": n5, "s2": s2}
+# ------------------------------------------------------------------------------------------------ tanda 5
+def puerta_celda(d, cx, suelo, n, ancho=30, alto=58):
+    """puerta de celda cerrada, metida en su derrame: tablas, dos herrajes, mirilla con reja y el numero tallado
+    en el dintel; mas oscura que una puerta de paso del juego para no confundirse con ella"""
+    x0, x1, top = cx - ancho // 2, cx + ancho // 2, suelo - alto
+    ocupa(x0 - 6, top - 14, x1 + 6, suelo, "puerta")
+    d.rectangle((x0 - 5, top - 5, x1 + 5, suelo - 1), fill=(34, 28, 28), outline=CONTORNO)        # derrame
+    d.rectangle((x0, top, x1, suelo - 1), fill=NOGAL[3], outline=CONTORNO)
+    for x in range(x0 + 6, x1 - 2, 6):
+        d.line((x, top + 1, x, suelo - 2), fill=NOGAL[1])
+    for y in (top + 10, suelo - 14):
+        d.rectangle((x0 + 1, y, x1 - 1, y + 2), fill=(62, 58, 62))
+    d.rectangle((cx - 5, top + 18, cx + 5, top + 26), fill=(20, 18, 20), outline=(54, 50, 54))       # mirilla
+    d.line((cx, top + 18, cx, top + 26), fill=(54, 50, 54))
+    d.rectangle((cx - 8, top - 13, cx + 8, top - 6), fill=(70, 60, 56), outline=CONTORNO)            # numero
+    for k in range(n):
+        d.line((cx - 5 + k * 3, top - 11, cx - 5 + k * 3, top - 8), fill=(110, 96, 86))
+    d.point((x1 - 6, top + alto // 2), fill=(110, 104, 96))
+
+
+def libres(s, ancho, evita):
+    """centros (u) cada ancho px por la sala sin caer delante de los muebles del juego (evita: [(x tile, medio)])"""
+    out, x = [], 40
+    while x < s.w - 40:
+        if all(abs(x - s.u(t)) > m * 16 + ancho / 2 + 6 for t, m in evita):
+            out.append(x)
+            x += ancho + 40
+        else:
+            x += 8
+    return out
+
+
+def n2():
+    """corredor de celdas: sillar con puertas de celda cerradas a lo largo, numeradas, entre pilastras; las
+    estanterias y el candelabro del juego quedan en los tramos sin puerta"""
+    s = Sala("N2")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    evita = [(100, 1.9), (126, 1.9), (116, 1.2)]
+    puertas = libres(s, 30, evita)
+    pil = [(a + b) // 2 for a, b in zip(puertas, puertas[1:]) if b - a > 80]
+    for x in pil:
+        if all(abs(x - s.u(t)) > m * 16 + 14 for t, m in evita):
+            pilar(s, img, x)
+    d = ImageDraw.Draw(img)
+    for k, x in enumerate(puertas):
+        puerta_celda(d, x, s.h - 12, k % 4 + 1)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def n3():
+    """galeria de los ventanales: ventanales altos de noche entre pilastras, a lo largo; los candelabros del juego
+    van en los machones de pared entre ventanales"""
+    ff = _ff()
+    s = Sala("N3")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    evita = [(147, 1.2), (170, 1.2), (179, 1.2)]
+    vent = [x for x in libres(s, 80, evita)]
+    for i, x in enumerate(vent):
+        vidriera_noche(s, img, ff, x, 34, s.h - 70, 30 + i)
+    for a, b in zip(vent, vent[1:]):
+        pilar(s, img, (a + b) // 2)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def n4():
+    """dormitorio comun, bajo de techo: viga a lo largo, perchas con las capas de los novicios entre las literas del
+    juego, un ventanuco y el escudo de la Escuela pintado"""
+    ff = _ff()
+    s = Sala("N4")
+    rng = random.Random(14)
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    d = ImageDraw.Draw(img)
+    ocupa(0, 12, s.w, 22, "viga")
+    caja(d, (0, 12, s.w, 20), NOGAL[2], NOGAL[3])
+    for x in range(24, s.w, 96):
+        d.polygon([(x - 6, 20), (x + 6, 20), (x, 30)], fill=NOGAL[2], outline=CONTORNO)
+    perchero(d, s.u(193.2), s.u(197.4), s.h - 100)
+    perchero(d, s.u(212.2), s.u(216.4), s.h - 100)
+    ventanuco(d, s.u(219.5), 40)
+    cx = s.u(205.0)
+    ocupa(cx - 18, 36, cx + 18, 78, "escudo")
+    ff.escudo(d, cx, 38, 30, 36)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def g1():
+    """galeria alta: arqueria ciega de piedra a lo largo (arcos poco hondos sobre columnillas), estandartes de la
+    Escuela; el tapiz y el candelabro del juego quedan delante de un pano liso"""
+    ff = _ff()
+    s = Sala("G1")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    evita = [(122, 1.6), (125, 1.0), (138, 1.0)]
+    arcos = libres(s, 48, evita)
+    for x in arcos:
+        hornacina(s, img, x - 22, x + 22, s.h - 64, 0.78, suelo=s.h - 14)     # arco ciego, poco hondo: no es un paso
+    d = ImageDraw.Draw(img)
+    for a, b in zip(arcos, arcos[1:]):
+        if b - a < 120:
+            ocupa((a + b) // 2 - 12, 30, (a + b) // 2 + 12, 118, "estandarte")
+            ff.estandarte(img, (a + b) // 2, 32, 84, 22)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+def g2():
+    """antesala: el altar del juego en el centro, bajo un arco de honor de dovelas con el escudo de la Escuela en la
+    clave; tapices a los lados entre pilastras"""
+    ff = _ff()
+    s = Sala("G2")
+    img = piedra(s, 0.62)
+    cornisa(s, img)
+    zocalo(s, img)
+    cx = s.u(130.0)
+    hornacina(s, img, cx - 50, cx + 50, s.h - 30, 0.6)
+    for x in (cx - 84, cx + 84):
+        pilar(s, img, x)
+    d = ImageDraw.Draw(img)
+    ocupa(cx - 18, 18, cx + 18, 60, "escudo")
+    ff.escudo(d, cx, 20, 30, 36)
+    for tx, dib in ((s.u(113.5), "leon"), (s.u(118.5), "rombos")):
+        ocupa(tx - 22, 36, tx + 22, 130, "tapiz")
+        ff.tapiz(img, tx, 40, 36, 86, dib)
+    medios_auto(s, img)
+    return s, acabado(s, img)
+
+
+SALAS = {"n1": n1, "n6": n6, "a1": a1, "k2": k2, "k1": k1, "g3": g3, "a2": a2, "a4": a4, "a5": a5, "a6": a6, "k3": k3, "k4": k4, "n5": n5, "s2": s2, "n2": n2, "n3": n3, "n4": n4, "g1": g1, "g2": g2}
 
 
 def main():
