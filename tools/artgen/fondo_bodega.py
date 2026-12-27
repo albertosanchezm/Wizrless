@@ -378,7 +378,13 @@ def p1():
         d = ImageDraw.Draw(img)
         if x0 < altar < x1:
             continue
-        if x1 - x0 >= 64:
+        reales = [t for t in nivel().get("piezas", []) if t[0] == "tonel" and x0 <= u(t[1] + 0.5) <= x1
+                  and t[2] == sala()[3]]
+        if reales:
+            # el tonel del juego ya esta en esta hornacina: no se pinta otro detras; balda alta con botellas
+            balda(d, x0 + 1, x1 - 1, h - 66)
+            botellas(d, x0 + 2, x1 - 2, h - 70)
+        elif x1 - x0 >= 64:
             y = toneles(img, x0 + 2, x1 - 2, h)
             if y - 30 > top + r * 0.6:
                 tinajas(d, x0 + 4, x1 - 4, y)

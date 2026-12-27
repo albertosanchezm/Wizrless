@@ -539,7 +539,7 @@ def n1():
     argolla(d, s.u(75.0), s.v(23.0))
     rayas(d, s.u(73.2), s.v(21.0))
     # el muro tiene un rebaje de piedra sobre el camastro: la cama esta metida en un arco bajo
-    hornacina(s, img, s.u(68.6), s.u(73.6), 54, 0.3)
+    hornacina(s, img, s.u(69.0), s.u(74.0), 54, 0.3)          # centrada en el catre del juego (1A en 71)
     medios_pilares(s, img, izq=(0, s.v(23)), der=(0, s.v(23)))
     return s, acabado(s, img)
 
@@ -589,7 +589,7 @@ def a1():
     img = piedra(s, 0.62)
     cornisa(s, img)
     zocalo(s, img)
-    pil = [s.u(x) for x in (114.0, 128.5, 135.5)]
+    pil = [s.u(x) for x in (113.0, 126.0, 135.5)]    # la pizarra centrada en su pano; el candelabro en el siguiente
     for x in pil:
         pilar(s, img, x)
     d = ImageDraw.Draw(img)
