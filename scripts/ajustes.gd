@@ -25,8 +25,9 @@ const piezas_antiguas: Array[String] = []
 ## fondos frontales de prueba (tools/artgen/fondo_frontal.py): pared del fondo de frente, sin fuga ni suelo pintado.
 ## Por sala: "v1" imagen de FLUX sobre maqueta plana, "v2" sillares del juego con elementos, "v3" v2 con arcos y otra
 ## sala detras con parallax. Sin la sala aqui, su fondo de antes. FONDO_FRONTAL=v1|v2|v3|- en el entorno los cambia
-## todos a la vez ("-" = los de antes), para comparar
-const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2"}
+## todos a la vez ("-" = los de antes), para comparar. S1: "p1" hornacinas, "p2" arqueria, "p3" FLUX en alzado
+## (tools/artgen/fondo_bodega.py)
+const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2", "S1 Bodega": "p1"}
 
 ## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
 const camara_fantasma := true
