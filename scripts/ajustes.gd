@@ -30,7 +30,7 @@ const piezas_antiguas: Array[String] = []
 const fondo_frontal := {"K1 Comedor de servicio": "v2", "G3-G4 Gran salón": "v2", "S1 Bodega": "p1"}
 
 ## luz local muy tenue alrededor de Halbert (nodo LuzLocal de su escena) para separarle del fondo: prueba, apagada
-const luz_halbert := false
+const luz_halbert := true    # provisional, de prueba
 
 ## camara con Phantom Camera (scripts/camara.gd, valores en data/camara/camara.tres); false = la camara antigua
 const camara_fantasma := true
