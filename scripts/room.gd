@@ -104,6 +104,7 @@ func _build_tiles() -> void:
 				td.set_collision_polygon_one_way(1, 0, true)
 	tiles = TileMapLayer.new()
 	tiles.tile_set = ts
+	tiles.rendering_quadrant_size = 6     # cada cuadrante se pinta aparte: menos de 16 luces por elemento (ver TROZO)
 	add_child(tiles)
 	var tc := TileSet.new()
 	tc.tile_size = Vector2i(TILE, TILE)
@@ -116,6 +117,7 @@ func _build_tiles() -> void:
 			canto.create_tile(Vector2i(x, y))
 	cantos = TileMapLayer.new()
 	cantos.tile_set = tc
+	cantos.rendering_quadrant_size = 6
 	add_child(cantos)
 	_mat.resize(cols * rows)
 	for m in materiales:
@@ -472,6 +474,75 @@ func _frontales_al_aire() -> void:
 			spr.z_index = -18
 
 
+## Godot pinta como mucho 16 luces 2D por elemento (MAX_LIGHTS_PER_ITEM del renderizador, fijo): un fondo de sala
+## entero recibia la luz de 20-35 velas y el motor descartaba las que pasaban del limite, distintas segun cuales
+## estuvieran encendidas (la luz de una pared cambiaba al acercarse a otra sala). Cada fondo se pinta en trozos de
+## TROZO unidades de mundo, en un nodo hermano con su misma posicion, escala, tono y capa; el sprite original
+## queda oculto (escuela_fondos.gd le sigue moviendo la region con el parallax) y los trozos copian su region
+## cuando cambia.
+const TROZO := 384.0            # lado de cada trozo en unidades de mundo (6 casillas)
+var _trozos: Array = []          # [sprite original, nodo de los trozos, [[trozo, desplazamiento, tamano], ...], region]
+
+
+func _trocea_fondos() -> void:
+	if OS.get_environment("TROZOS") == "no" or OS.get_environment("LUZ") == "antes":   # comparar: fondos enteros
+		return
+	var grandes: Array = fondos._planos.map(func(p): return p[0])
+	for c in fondos.get_children():
+		if c is Sprite2D and c.texture and c.texture.resource_path.ends_with("liso.webp"):
+			grandes.append(c)      # la pared lisa de todo el nivel, detras de los fondos
+	if _hondo and _hondo.texture:
+		grandes.append(_hondo)     # la sombra de la roca, de todo el nivel
+	for s: Sprite2D in grandes:
+		var tam: Vector2 = s.region_rect.size if s.region_enabled else s.texture.get_size()
+		var tr := Vector2.ONE * TROZO / s.scale.x
+		if tam.x <= tr.x and tam.y <= tr.y:
+			continue
+		var caja := Node2D.new()
+		caja.position = s.position
+		caja.scale = s.scale
+		caja.z_index = s.z_index
+		caja.modulate = s.modulate
+		caja.light_mask = s.light_mask
+		s.get_parent().add_child(caja)
+		s.get_parent().move_child(caja, s.get_index())
+		var lista: Array = []
+		var y := 0.0
+		while y < tam.y:
+			var x := 0.0
+			while x < tam.x:
+				var t := Sprite2D.new()
+				t.texture = s.texture
+				t.texture_repeat = s.texture_repeat
+				t.texture_filter = s.texture_filter
+				t.material = s.material
+				t.light_mask = s.light_mask
+				t.centered = false
+				t.region_enabled = true
+				t.position = Vector2(x, y)
+				caja.add_child(t)
+				lista.append([t, Vector2(x, y), Vector2(minf(tr.x, tam.x - x), minf(tr.y, tam.y - y))])
+				x += tr.x
+			y += tr.y
+		s.visible = false
+		_trozos.append([s, caja, lista, Rect2()])
+	_sigue_trozos()
+
+
+func _sigue_trozos() -> void:
+	for e in _trozos:
+		var s: Sprite2D = e[0]
+		var reg: Rect2 = s.region_rect if s.region_enabled else Rect2(Vector2.ZERO, s.texture.get_size())
+		var tex_cambia: bool = e[2][0][0].texture != s.texture      # la sombra de la roca se rehace al caer un muro falso
+		if reg == e[3] and not tex_cambia:
+			continue
+		e[3] = reg
+		e[1].z_index = s.z_index
+		for t in e[2]:
+			t[0].region_rect = Rect2(reg.position + t[1], t[2])
+			t[0].texture = s.texture
+
+
 func _build_background() -> void:
 	var back := ColorRect.new()
 	back.color = Color8(14, 11, 15)  # paleta Castillo: vacio
@@ -485,6 +556,7 @@ func _build_background() -> void:
 		add_child(fondos)
 		fondos.build(fondos_dir, salas, size_px())
 		_frontales_al_aire()
+		_trocea_fondos()
 		return
 	for spec in [["far", 0.35, Color(0.5, 0.46, 0.44), -25], ["mid", 0.62, Color(0.74, 0.7, 0.66), -20]]:
 		var s := Sprite2D.new()
@@ -522,6 +594,7 @@ func update_parallax(cam_center: Vector2, view: Vector2, region := Rect2(), delt
 	## vista en todo el recorrido de la camara dentro de la sala.
 	if fondos:
 		fondos.update(cam_center, region, delta)
+		_sigue_trozos()
 		return
 	var lo := view * 0.5
 	if repeat_bg and region.size != Vector2.ZERO:
