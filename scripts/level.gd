@@ -344,15 +344,21 @@ func _build_muebles() -> void:
 		var opts: Dictionary = it[3] if it.size() > 3 else {}
 		var s := Sprite2D.new()
 		var solido := Llama.activas() and k.has("luces") and ResourceLoader.exists(PROPS + String(it[0]) + "_solido.png")
-		s.texture = load(PROPS + (String(it[0]) + "_solido.png" if solido else String(k["file"])))
+		var dibujo := String(it[0]) + "_solido.png" if solido else String(k["file"])
+		var p1 := sala_p1(foot) and ResourceLoader.exists(PROPS + dibujo.trim_suffix(".png") + "_p1.png")
+		if p1:
+			dibujo = dibujo.trim_suffix(".png") + "_p1.png"
+		s.texture = load(PROPS + dibujo)
 		s.centered = false
 		s.hframes = 1 if solido else int(k.get("frames", 1))
 		var w := float(k["size"][0])
 		s.position = foot - Vector2(w * 0.5, float(k["size"][1]))
 		s.flip_h = bool(opts.get("flip", false))
 		s.z_index = -8
-		s.modulate = MUEBLES_TONO
+		s.modulate = ORNAMENTO_TONO_P1 if p1 else MUEBLES_TONO
 		add_child(s)
+		if p1:
+			_sombra(s, foot)
 		var hid: String = secrets.hidden_id(foot)
 		if hid != "":
 			secrets.hide_until_open(hid, s)
@@ -409,6 +415,48 @@ const LLAMA_TAMANO := {"vela": 0.8, "cirio": 1.3, "brasero": 1.6}
 var _llamas: Array = []          # [Llama, sala]
 var _llamas_t := 0.0
 var _llamas_sala := "-"
+
+
+## ornamentos en las salas con fondo P1 (Ajustes.ornamentos_p1; ORNAMENTOS=antes los deja como estaban): su version
+## _p1 (tools/artgen/pixel/ornamentos_p1.py, roble pardo), un tono de plano intermedio y sombra de contacto
+const ORNAMENTO_TONO_P1 := Color(0.84, 0.8, 0.8)
+var _salas_p1: Dictionary = {}
+
+
+func sala_p1(p: Vector2) -> bool:
+	if not Ajustes.ornamentos_p1 or OS.get_environment("ORNAMENTOS") == "antes" or not data.has("fondos"):
+		return false
+	if _salas_p1.is_empty():
+		var dir := "res://assets/environment/%s/" % data["fondos"]
+		var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "fondos.json"))
+		for n in meta["salas"]:
+			_salas_p1[n] = Room.Fondos._frontal(dir, n, String(meta["salas"][n]["archivo"])).ends_with("_p1")
+	var t := Vector2i(int(floor(p.x / T)), int(floor((p.y - 8.0) / T)))
+	for n in rooms:
+		if rooms[n].has_point(t):
+			return _salas_p1.get(n, false)
+	return false
+
+
+func _sombra(s: Sprite2D, foot: Vector2) -> void:
+	## sombra de contacto: la silueta oscura un pixel a la derecha y arriba (sobre la pared) y una mancha en el pie
+	var sh := Sprite2D.new()
+	sh.texture = s.texture
+	sh.centered = false
+	sh.hframes = s.hframes
+	sh.flip_h = s.flip_h
+	sh.position = s.position + Vector2(4, -4)
+	sh.modulate = Color(0, 0, 0, 0.32)
+	sh.z_index = s.z_index - 1
+	add_child(sh)
+	var w := s.texture.get_width() / float(s.hframes)
+	var pie := Sprite2D.new()
+	pie.texture = _halo_tex()
+	pie.modulate = Color(0, 0, 0, 0.9)
+	pie.scale = Vector2(w * 1.05 / 64.0, 0.35)
+	pie.position = foot + Vector2(0, -3)
+	pie.z_index = s.z_index - 1
+	add_child(pie)
 
 
 func _llama(at: Vector2, tamano: float, energia: float, radio: float, oculta := "") -> Llama:
@@ -472,16 +520,20 @@ func _build_piezas() -> void:
 			_chimenea(it, it[0] == "horno")
 			continue
 		var s := Sprite2D.new()
-		s.texture = load(PIEZAS + _pieza_dibujo(String(it[0]), int(it[1]), int(it[2])) + ".png")
-		s.centered = false
 		var foot := Vector2(float(it[1]) * T + T * 0.5, float(it[2]) * T)
+		var dib := _pieza_dibujo(String(it[0]), int(it[1]), int(it[2]))
+		var p1 := sala_p1(foot) and ResourceLoader.exists(PIEZAS + dib + "_p1.png")
+		s.texture = load(PIEZAS + dib + ("_p1" if p1 else "") + ".png")
+		s.centered = false
 		var solid: bool = it[0] == "tonel" and main.room.solid_at(foot + Vector2(0, -T))   # apilados: son la escalera
 		if it[0] == "tonel" and solid:
 			foot.x -= T * 0.5
 		s.position = foot - Vector2(s.texture.get_width() * 0.5, s.texture.get_height())
 		s.z_index = 0 if solid else -8
-		s.modulate = MUEBLES_TONO
+		s.modulate = ORNAMENTO_TONO_P1 if p1 else MUEBLES_TONO
 		add_child(s)
+		if p1 and not solid:
+			_sombra(s, foot)
 		if it.size() > 3 and it[3] is Dictionary and it[3].has("oculta"):
 			secrets.hide_until_open(String(it[3]["oculta"]), s)   # se ve al abrir su muro falso (el cenicero de F4)
 		if it[0] == "horno":
