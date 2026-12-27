@@ -13,8 +13,31 @@ extends Resource
 @export var altura := 170.0
 
 @export_group("Salas")
-## transicion al pasar de una sala a otra
+## transicion al pasar de una sala a otra (solo con seguimiento_continuo = false)
 @export var transicion_sala := 0.35
+
+@export_group("Seguimiento continuo")
+## true: una sola camara que sigue a Halbert sin barridos al cruzar fronteras; false: la camara por sala de antes
+@export var seguimiento_continuo := true
+## tiempo de respuesta del muelle (criticamente amortiguado: sin rebasar ni volver atras)
+@export var respuesta := 0.5
+## velocidad maxima (Halbert corre a 470) y aceleracion maxima; en caidas largas sigue la velocidad de Halbert
+@export var velocidad_max := 600.0
+@export var aceleracion_max := 1500.0
+## zona muerta horizontal (a cada lado): moverse poco no mueve la camara
+@export var zona_muerta := 56.0
+## en el aire la altura solo cambia si Halbert sube o baja mas que esto; en el suelo sigue la altura nueva
+@export var banda_subida := 260.0
+@export var banda_bajada := 40.0
+## los limites de dos salas comunicadas se mezclan a lo largo de esta distancia (unidades; 64 = una casilla)
+@export var mezcla := 576.0
+## una sala mas estrecha que esta fraccion de la vista (pozo, paso) no se encuadra entera: se centra en Halbert
+@export var estrecha := 0.45
+## margen alrededor de Halbert que el destino de la camara siempre deja dentro de la vista (el limite duro es 0)
+@export var margen_halbert := 160.0
+## adelanto en el seguimiento continuo (pequeno y lento: girarse no da tirones)
+@export var adelanto_continuo := 64.0
+@export var adelanto_continuo_velocidad := 90.0
 
 @export_group("Arena de Devium")
 @export var transicion_arena := 0.6

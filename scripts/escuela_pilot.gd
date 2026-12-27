@@ -95,6 +95,13 @@ func step(delta: float) -> void:
 			_log("estado %s: final %s, oleadas %d, cierres %s, en %s, vida %d de %d" % [s["estado"], main.level.finished, main.level.waves_state, str(g), str((main.halbert.position / T).snapped(Vector2(0.1, 0.1))), int(main.player_hp), int(main.PLAYER_HP)])
 			i += 1
 			return
+		if s.has("sin_enemigos"):  # medidas de camara: nadie que distraiga la ruta
+			for e in main.enemies.duplicate():
+				if is_instance_valid(e) and e.get_children().any(func(c): return c is NoviceAI):
+					main.enemies.erase(e)
+					e.queue_free()
+			i += 1
+			return
 		if s.has("fin"):
 			_log("curas de ayuda %d %s, objetos %s" % [_heals, str(_low), str(main.level.secrets.found)])
 			i += 1
