@@ -108,7 +108,13 @@ static func feet(p: Array) -> Vector2:
 func setup(m: Node, d: Dictionary) -> void:
 	main = m
 	data = d
+	var escena: Node = load(NivelEscena.ESCENA).instantiate() if NivelEscena.activo() and d.get("fondos") == "escuela_hd" else null
+	if escena:
+		NivelEscena.aplica_datos(d, escena)          # las salas convertidas a escena mandan en lo suyo
 	map = build_map(d)
+	if escena:
+		NivelEscena.aplica_mapa(map, escena)
+		escena.free()
 	for n in d["salas"]:
 		var r: Array = d["salas"][n]
 		rooms[n] = Rect2i(r[0], r[1], r[2] - r[0], r[3] - r[1])
