@@ -203,6 +203,15 @@
      "brasero"
     ]
    ]
+  },
+  "1D": {
+   "file": "1D.png",
+   "nombre": "Cama de novicio (a la medida de Halbert)",
+   "size": [
+    264,
+    136
+   ],
+   "frames": 1
   }
  }
 }
