@@ -203,6 +203,31 @@ func step(delta: float) -> void:
 				_horno = 0
 				i += 1
 			return
+		if s.has("luces"):         # luces 2D que alcanzan cada fondo de sala (Godot pinta como mucho 15-16 por elemento)
+			var luces: Array = []
+			for l in main.get_tree().root.find_children("*", "PointLight2D", true, false):
+				if l.is_visible_in_tree() and l.texture:
+					var rad: float = l.texture.get_width() * 0.5 * l.texture_scale * l.global_scale.x
+					luces.append(Rect2(l.global_position - Vector2(rad, rad), Vector2(rad, rad) * 2.0))
+			var peor := 0
+			for it in main.room.fondos.find_children("*", "Sprite2D", true, false):
+				if it.self_modulate.a == 0.0 or not it.visible:
+					continue
+				var r: Rect2 = it.get_global_transform() * (it.region_rect if it.region_enabled else Rect2(Vector2.ZERO, it.texture.get_size()))
+				var n := luces.filter(func(x: Rect2): return x.intersects(r)).size()
+				peor = maxi(peor, n)
+				if n >= int(s["luces"]):
+					_log("luces: %d alcanzan un trozo de fondo en %s %s %s" % [n, main.level.room_at(r.get_center()), str(r), it.texture.resource_path])
+			_log("luces: como mucho %d sobre un trozo de fondo" % peor)
+			_log("luces: %d en total" % luces.size())
+			i += 1
+			return
+		if s.has("cruce"):         # luz de una zona fija del mundo mientras Halbert cruza: ver _cruce
+			move = 0.0
+			if _cruce(s, delta):
+				i += 1
+				t = 0.0
+			return
 		if s.has("medir"):         # fps y tiempo de fotograma durante N segundos (con --disable-vsync)
 			if _medida.is_empty():
 				_medida = [Time.get_ticks_usec(), Engine.get_process_frames(), 0.0]
@@ -358,3 +383,65 @@ func _enemigos_check(delta: float) -> bool:
 			_log("ningun muro falso es suelo")
 		return true
 	return false
+
+
+# ---------------------------------------------------------------- luz al cruzar de sala
+var _cr := {}
+
+
+func _cruce(s: Dictionary, delta: float) -> bool:
+	## {"cruce": [x0, y0, x1, y1], "zona": [x, y, w, h], "seg": 4, "nombre": "..."} (casillas): Halbert va de un punto
+	## a otro en seg segundos y en cada fotograma se mide el brillo medio de la zona del mundo en la imagen del
+	## juego. La iluminacion es del mundo: salvo el parpadeo de las velas, no debe cambiar por el cruce
+	var c: Array = s["cruce"]
+	var a := Vector2(float(c[0]) * T + T * 0.5, float(c[1]) * T)
+	var b := Vector2(float(c[2]) * T + T * 0.5, float(c[3]) * T)
+	if _cr.is_empty():
+		_cr = {"t": -0.6, "v": [], "sala": []}
+	_cr["t"] += delta
+	var k := clampf(float(_cr["t"]) / float(s.get("seg", 4.0)), 0.0, 1.0)
+	main.halbert.position = a.lerp(b, k)
+	main.halbert.velocity = Vector2.ZERO
+	if float(_cr["t"]) >= 0.0:
+		var img: Image = main.view.get_texture().get_image()
+		_cr["f"] = int(_cr.get("f", 0)) + 1
+		if s.has("fotos") and int(_cr["f"]) % 3 == 0:     # fotogramas para un GIF del cruce
+			img.save_png("%s/%s_%04d.png" % [s["fotos"], s.get("nombre", "cruce"), int(_cr["f"])])
+		var z: Array = s["zona"]
+		var ct: Transform2D = main.view.get_canvas_transform()
+		var p0: Vector2 = ct * (Vector2(z[0], z[1]) * T)
+		var p1: Vector2 = ct * (Vector2(float(z[0]) + float(z[2]), float(z[1]) + float(z[3])) * T)
+		var r := Rect2i(Vector2i(p0.round()), Vector2i((p1 - p0).round()))
+		if not Rect2i(Vector2i.ZERO, img.get_size()).encloses(r):
+			return float(_cr["t"]) >= float(s.get("seg", 4.0)) + 0.5 and _cruce_fin(s)   # zona fuera de la imagen: no cuenta
+		var suma := 0.0
+		var n := 0
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				var col := img.get_pixel(x, y)
+				suma += 0.299 * col.r + 0.587 * col.g + 0.114 * col.b
+				n += 1
+		_cr["v"].append(255.0 * suma / maxi(n, 1))
+		_cr["sala"].append(main.level.room_at(main.halbert.position))
+	if k < 1.0 or float(_cr["t"]) < float(s.get("seg", 4.0)) + 0.5:
+		return false
+	return _cruce_fin(s)
+
+
+func _cruce_fin(s: Dictionary) -> bool:
+	var v: Array = _cr["v"]
+	if v.is_empty():
+		_log("cruce %s: la zona no se ve" % s.get("nombre", ""))
+		_cr = {}
+		return true
+	var salas: Array = _cr["sala"]
+	var cambio := salas.find(salas[-1])
+	var antes: Array = v.slice(0, maxi(cambio, 1))
+	var despues: Array = v.slice(cambio)
+	var media := func(arr: Array) -> float: return arr.reduce(func(x, y): return x + y, 0.0) / maxf(arr.size(), 1.0)
+	_log("cruce %s: %s -> %s, brillo de la zona min %.1f max %.1f (variacion %.1f), media antes %.1f despues %.1f, %d fotogramas" % [
+		s.get("nombre", ""), salas[0], salas[-1], v.min(), v.max(), v.max() - v.min(), media.call(antes), media.call(despues), v.size()])
+	if s.has("volcar"):
+		_log("cruce %s valores %s" % [s.get("nombre", ""), str(v.map(func(x): return snappedf(x, 0.1)))])
+	_cr = {}
+	return true
