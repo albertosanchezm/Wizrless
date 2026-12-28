@@ -17,6 +17,7 @@ func _init() -> void:
 	var map: Array = Level.build_map(d)
 	var v := d.duplicate(true)
 	v.erase("_celdas")
+	v.erase("_velas")
 	v["_volcado"] = "Volcado de scenes/nivel_escuela.tscn (mapa_escuela.bat). No se edita: se edita la escena."
 	v["repisas"] = _repisas(map, d)
 	v["solidos"] = _solidos(map, d)

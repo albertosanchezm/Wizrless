@@ -16,6 +16,7 @@ var cols := 0
 var rows := 0
 var tiles: TileMapLayer
 var cantos: TileMapLayer     # coronaciones, dinteles y esquinas: sin colision, encima de la piedra
+var trabas: Array[TileMapLayer] = []     # piedras que entran en la fabrica de al lado (ver _traba)
 var _hondo: Sprite2D         # sombra que crece hacia dentro de la roca (solo en niveles)
 var _hondo_img: Image
 var materiales: Array = []   # [[Rect2i, material]]: 0 sillar, 1 mamposteria, 2 ladrillo
@@ -90,6 +91,15 @@ func _build_tiles() -> void:
 			var td := muro.get_tile_data(Vector2i(x, y), 0)
 			td.add_collision_polygon(0)
 			td.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
+	# esquina: solo la colision. La piedra de esquina, con el canto gastado, la dibuja entera la capa de cantos
+	var hueca := TileSetAtlasSource.new()
+	hueca.texture = ImageTexture.create_from_image(Image.create_empty(TILE, TILE, false, Image.FORMAT_RGBA8))
+	hueca.texture_region_size = Vector2i(TILE, TILE)
+	ts.add_source(hueca, 3)
+	hueca.create_tile(Vector2i.ZERO)
+	var te := hueca.get_tile_data(Vector2i.ZERO, 0)
+	te.add_collision_polygon(0)
+	te.set_collision_polygon_points(0, 0, PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
 	if not plataformas.is_empty():
 		var pl := TileSetAtlasSource.new()
 		pl.texture = load(PLATAFORMAS)
@@ -115,6 +125,21 @@ func _build_tiles() -> void:
 	for y in 12:
 		for x in range(1, 16):
 			canto.create_tile(Vector2i(x, y))
+	for eje in 2:      # trabas: 0, de los lados; 1, de arriba y de abajo
+		var tt := TileSet.new()
+		tt.tile_size = Vector2i(TILE, TILE)
+		var ta := TileSetAtlasSource.new()
+		ta.texture = load(MUROS + "trabas.png")
+		ta.texture_region_size = Vector2i(TILE, TILE)
+		tt.add_source(ta, 0)
+		for y in PANO * 2:
+			for x in PANO * 4:
+				ta.create_tile(Vector2i(x, y))
+		var capa := TileMapLayer.new()
+		capa.tile_set = tt
+		capa.rendering_quadrant_size = 6
+		add_child(capa)
+		trabas.append(capa)
 	cantos = TileMapLayer.new()
 	cantos.tile_set = tc
 	cantos.rendering_quadrant_size = 6
@@ -146,6 +171,10 @@ func _paint(area: Rect2i) -> void:
 				tiles.set_cell(Vector2i(x, y), 1, Vector2i(x % PANO + m * PANO, y % PANO))
 				var mask := (1 if _open(x, y - 1) else 0) | (2 if _open(x, y + 1) else 0) \
 						| (4 if _open(x - 1, y) else 0) | (8 if _open(x + 1, y) else 0)
+				if mask & 3 and mask & 12:
+					tiles.set_cell(Vector2i(x, y), 3, Vector2i.ZERO)
+				else:
+					_traba(x, y, m)
 				if mask:
 					# los suelos alternan losas sin orden visible; las esquinas, sillar largo y corto
 					var v := (x * 7 + y * 3 + (x / 3) * 5) % 4 if mask < 4 else (y % 2) + 2 * ((x + y / 2) % 2)
@@ -196,6 +225,27 @@ func _tipo_plataforma(x: int, y: int) -> int:
 	return plataformas["por_defecto"]
 
 
+
+func _traba(x: int, y: int, m: int) -> void:
+	## donde se juntan dos piedras, los sillares (y si no, los ladrillos) que cruzan la junta entran enteros en la
+	## otra: las dos fabricas quedan trabadas y no cortadas a plomo. trabas.png: por direccion y casilla del paño
+	const RANGO := [2, 0, 1]
+	for k in 4:        # la piedra que manda esta a la izquierda, a la derecha, arriba o abajo
+		var c: Vector2i = Vector2i(x, y) + [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN][k]
+		if c.x < 0 or c.y < 0 or c.x >= cols or c.y >= rows or map[c.y][c.x] != "#":
+			continue
+		var o := int(_mat[c.y * cols + c.x])
+		if RANGO[o] > RANGO[m]:
+			trabas[k / 2].set_cell(Vector2i(x, y), 0, Vector2i(x % PANO + k * PANO, y % PANO + (PANO if o == 2 else 0)))
+
+
+func _borra(area: Rect2i) -> void:
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			for capa in [tiles, cantos] + trabas:
+				capa.erase_cell(Vector2i(x, y))
+
+
 func _open(x: int, y: int) -> bool:
 	return x >= 0 and x < cols and y >= 0 and y < rows and map[y][x] != "#"
 
@@ -230,10 +280,7 @@ func carve(rects: Array, ledges: Array) -> void:
 			var row := map[int(r[1])]
 			map[int(r[1])] = row.substr(0, x) + "=" + row.substr(x + 1)
 	area = area.grow(5).intersection(Rect2i(0, 0, cols, rows))
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
-			tiles.erase_cell(Vector2i(x, y))
-			cantos.erase_cell(Vector2i(x, y))
+	_borra(area)
 	_paint(area)
 
 
@@ -302,22 +349,27 @@ const VELAS := "res://assets/props/velas/"
 const LLAMA := preload("res://scenes/fx/llama.tscn")
 var velas_nuevas := false     # las luces van con cada llama: main no pone las de antorcha
 var _velas_pos: Array = []
+var velas: Array = []         # las del grupo Velas de cada sala (NivelEscena._velas); si las hay, mandan ellas
 
 
 func _velas_escena() -> String:
-	## velas colocadas a mano en el editor (scenes/velas_<nivel>.tscn): si existe, manda ella y no velas.json
+	## escena de velas anterior a las salas (scenes/velas_<nivel>.tscn): solo si el nivel no trae las suyas
 	var p := "res://scenes/velas_%s.tscn" % fondos_dir.trim_suffix("/").get_file().trim_suffix("_hd")
 	return p if ResourceLoader.exists(p) else ""
 
 
 func _build_velas() -> void:
 	velas_nuevas = true
+	if not velas.is_empty():
+		for v in velas:
+			_pon_vela(v[3], v[1], v[2], v[0])
+		return
 	if _velas_escena() != "":
 		var raiz: Node = load(_velas_escena()).instantiate()
 		for sala in raiz.get_children():
 			for v in sala.get_children():
 				if v is Vela:
-					_pon_vela(v, sala.position + v.position, String(sala.name))
+					_pon_vela(v.datos(), v.tipo, (sala.position + v.position) * 4.0, String(sala.name))
 		raiz.free()
 		return
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fondos_dir + "velas.json"))
@@ -362,10 +414,8 @@ func _build_velas() -> void:
 		_velas_pos.append(foot + mp + Vector2(0, 24.0))
 
 
-func _pon_vela(v: Vela, pie_px: Vector2, sala: String) -> void:
-	## la vela tal como se ve en el editor: sprite con su pie en pie_px (pixeles de juego) y una llama por mecha
-	var d: Dictionary = v.datos()
-	var foot := pie_px * 4.0
+func _pon_vela(d: Dictionary, tipo: String, foot: Vector2, sala: String) -> void:
+	## la vela tal como se ve en el editor: sprite con su pie en foot y una llama por mecha
 	var path := String(d["textura"])
 	var p1 := path.trim_suffix(".png") + "_p1.png"
 	if path.contains("/castillo/") and Ajustes.ornamentos_p1 and ResourceLoader.exists(p1) and _sala_p1(sala):
@@ -379,7 +429,7 @@ func _pon_vela(v: Vela, pie_px: Vector2, sala: String) -> void:
 	sp.z_index = int(d["z"])
 	sp.add_to_group("velas_juego")
 	add_child(sp)
-	if v.tipo == "pared":          # hollin en la pared, sobre la llama
+	if tipo == "pared":          # hollin en la pared, sobre la llama
 		var h := Sprite2D.new()
 		h.texture = _hollin_tex()
 		h.scale = Vector2(40.0, 96.0) / 32.0
@@ -644,10 +694,7 @@ func muro(area: Rect2i) -> void:
 		for x in range(area.position.x, area.end.x):
 			set_block(x, y, true)
 	var a := area.grow(5).intersection(Rect2i(0, 0, cols, rows))
-	for y in range(a.position.y, a.end.y):
-		for x in range(a.position.x, a.end.x):
-			tiles.erase_cell(Vector2i(x, y))
-			cantos.erase_cell(Vector2i(x, y))
+	_borra(a)
 	_paint(a)
 
 

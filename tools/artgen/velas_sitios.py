@@ -1,6 +1,6 @@
 """COMPROBADOR de las velas de la escuela: avisa de las que no tienen apoyo; nunca mueve ni escribe ninguna.
 
-Las velas las coloca Alberto a mano en scenes/velas_escuela.tscn (docs/editar_velas.md); esa escena es suya, como sus
+Las velas las coloca Alberto a mano en cada sala, scenes/salas/<id>.tscn (docs/editar_velas.md); esa escena es suya, como sus
 dibujos: ningun script la sobrescribe. El reparto de partida salio de tools/artgen/velas_escena.py. Lo de abajo es
 la historia de velas.json, que queda solo como punto de partida.
 
@@ -30,6 +30,7 @@ recuperar las que tenian, para que no queden oscuras. Escribe la lista de velas 
 """
 import json
 import math
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -224,6 +225,24 @@ def lee_escena(p):
     return out
 
 
+def lee_salas():
+    """las velas del juego: el grupo Velas de cada sala (scenes/salas), con su sitio en scenes/nivel_escuela.tscn"""
+    nivel = (ROOT / "scenes" / "nivel_escuela.tscn").read_text(encoding="utf-8")
+    ruta = {i: p for p, i in re.findall(r'path="res://(scenes/salas/[^"]+)" id="([^"]+)"', nivel)}
+    out = []
+    for i, cuerpo in re.findall(r'\[node name="[^"]*" parent="\."[^\]]*instance=ExtResource\("([^"]+)"\)\]\n([^\[]*)', nivel):
+        if i not in ruta:
+            continue
+        p = ROOT / ruta[i]
+        m = re.search(r"^position = Vector2\(([-\d.]+), ([-\d.]+)\)", cuerpo, re.M)
+        ox, oy = (float(m[1]) / 4, float(m[2]) / 4) if m else (0.0, 0.0)
+        t = p.read_text(encoding="utf-8")
+        sala = re.search(r'^id = "(.*)"', t, re.M)[1] + " " + re.search(r'^nombre = "(.*)"', t, re.M)[1]
+        out += [{**v, "sala": sala, "pos": (v["pos"][0] + ox, v["pos"][1] + oy)}
+                for v in lee_escena(p) if v["sala"] == "Velas"]
+    return out
+
+
 def comprueba(esc, v):
     """None si la vela de la escena tiene apoyo; si no, por que (no la mueve: solo avisa)"""
     x, y = v["pos"][0] / 16, v["pos"][1] / 16                  # pie, en casillas
@@ -283,13 +302,13 @@ def tapadas(velas):
 
 
 def main():
-    """COMPROBADOR: lee scenes/velas_escuela.tscn (la que edita Alberto) y avisa de las velas sin apoyo. Nunca mueve,
+    """COMPROBADOR: lee las velas de scenes/salas (las que edita Alberto) y avisa de las velas sin apoyo. Nunca mueve,
     quita ni escribe velas: solo art/velas/informe.txt"""
-    escena = ROOT / "scenes" / "velas_escuela.tscn"
+    escena = ROOT / "scenes" / "salas"
     mapa, _ = lee_volcado(INFORME.parent / "volcado.txt")
     d = json.loads(NIVEL.read_text(encoding="utf-8"))
     esc = Escuela(mapa, d)
-    velas = lee_escena(escena)
+    velas = lee_salas()
     malas = [(v, comprueba(esc, v)) for v in velas]
     lineas = ["Velas de %s: %d" % (escena.relative_to(ROOT), len(velas)), "", "SIN APOYO (solo aviso, no se toca nada):"]
     lineas += ["  %-28s %-9s %-10s pie (%4d, %4d) px  %s" % (v["sala"], v["nodo"], v["tipo"], v["pos"][0], v["pos"][1], m)

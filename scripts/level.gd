@@ -167,6 +167,7 @@ func configure_room(room: Room) -> void:
 	if data.has("fondos"):
 		room.fondos_dir = "res://assets/environment/%s/" % data["fondos"]
 		room.salas = rooms
+		room.velas = data.get("_velas", [])
 		room.exterior = sky
 		room.materiales = Room.Fondos.materiales(room.fondos_dir, rooms)
 		room.plataformas = Room.plataformas_de(room.fondos_dir, rooms)
@@ -188,10 +189,12 @@ func _ready() -> void:
 	_build_muebles()
 	_build_piezas()
 	if data.has("fondos"):
+		_build_puertas()            # antes que los marcos: cada puerta pone su dintel y las jambas llegan hasta el
 		var marcos := EscuelaMarcos.new()
 		add_child(marcos)
 		marcos.build(self)
-	_build_puertas()
+	else:
+		_build_puertas()
 	_build_patio_platforms()
 	for g in data["puertas_combate"]:
 		var gate := Gate.new()

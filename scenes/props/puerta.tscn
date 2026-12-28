@@ -36,7 +36,7 @@ position = Vector2(0, -256)
 
 [node name="Boton" type="Sprite2D" parent="."]
 z_index = -9
-position = Vector2(-36, -176)
+position = Vector2(-56, -168)
 texture = ExtResource("5_boton")
 hframes = 2
 

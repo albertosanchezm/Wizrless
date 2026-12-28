@@ -51,6 +51,7 @@ static func datos(raiz: Node) -> Dictionary:
 	for k in OLEADAS:
 		oleadas[k] = [[], [], [], []]
 	var celdas: Array = []
+	var velas: Array = []
 	var i := 0
 	for n in _todos(raiz):
 		i += 1
@@ -59,6 +60,7 @@ static func datos(raiz: Node) -> Dictionary:
 			var r: Rect2i = n.rect()
 			d["salas"][n.clave()] = [float(r.position.x), float(r.position.y), float(r.end.x), float(r.end.y)]
 			celdas.append(_celdas(n))
+			velas.append_array(_velas(n))
 		elif n is MuebleSala:
 			_mete(listas, "muebles", orden, n.valor())
 		elif n is PiezaSala:
@@ -96,6 +98,7 @@ static func datos(raiz: Node) -> Dictionary:
 			l.sort_custom(func(a, b): return a[0] < b[0])
 			return l.map(func(e): return e[1]))
 	d["_celdas"] = celdas
+	d["_velas"] = velas
 	return d
 
 
@@ -124,6 +127,16 @@ static func _global(n: Node2D) -> Vector2:
 			p = (q as Node2D).transform * p
 		q = q.get_parent()
 	return p
+
+
+static func _velas(s: Sala) -> Array:
+	## [sala, tipo, pie en unidades de mundo, Vela.datos()] de cada vela del grupo Velas
+	var out: Array = []
+	var g := s.get_node_or_null("Velas")
+	for v in g.get_children() if g else []:
+		if v is Vela:
+			out.append([s.clave(), v.tipo, s.position + g.transform * v.position, v.datos()])
+	return out
 
 
 static func _celdas(s: Sala) -> Array:

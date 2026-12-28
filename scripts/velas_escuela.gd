@@ -2,7 +2,7 @@
 extends Node2D
 ## Velas de la escuela, editables a mano (guia: docs/editar_velas.md). Un nodo por sala con sus velas
 ## (scenes/fx/vela.tscn) en pixeles de juego: esta raiz esta a escala 4 (1 pixel de juego = 4 unidades de mundo).
-## El juego lee esta escena (Room._build_velas) y nada mas.
+## RETIRADA (2026-12-28): el juego lee las velas de cada sala (grupo Velas de scenes/salas/<id>.tscn), no estas.
 ##
 ## En el editor pinta detras el nivel tal como se ve en el juego, sin velas ni personajes, a pleno brillo: las
 ## imagenes horneadas de tools/velas_ref/ (fuera del juego: tools/ no se importa ni se exporta). Se cargan al abrir
@@ -93,7 +93,7 @@ func _avisa() -> void:
 
 
 func _get_configuration_warnings() -> PackedStringArray:
-	return PackedStringArray([_aviso]) if _aviso != "" else PackedStringArray()
+	return PackedStringArray(["Esta escena ya no cuenta: las velas se mueven en cada sala, scenes/salas/<id>.tscn (docs/editar_velas.md)."])
 
 
 func _draw() -> void:

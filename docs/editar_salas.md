@@ -49,7 +49,7 @@ pintado en Plataformas se atraviesa desde abajo.
 | **Puertas** | las que abre Halbert (`docs/editar_puertas.md`) |
 | **Altares**, **Decorado**, **Dialogos**, **Secretos** | altares, curaciones, adornos, notas, muros falsos |
 | **Salidas** | a qué sala lleva cada hueco (para el mapa) |
-| **Velas** | copia oculta; las que manda el juego siguen en `scenes/velas_escuela.tscn` (`docs/editar_velas.md`) |
+| **Velas** | se arrastran como los muebles; cuenta el pie (`docs/editar_velas.md`) |
 
 ## Mover una sala entera
 

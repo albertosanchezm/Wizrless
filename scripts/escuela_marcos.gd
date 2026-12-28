@@ -103,6 +103,10 @@ func _sprite(tex: String) -> Sprite2D:
 
 func _pilastra(x: int, y0: int, y1: int, fuera: bool) -> void:
 	## pilastra centrada en la junta x, de y0 (arriba) a y1 (suelo), en casillas
+	# el dintel de una puerta baja el techo del paso: la jamba empieza debajo
+	var filas: PackedStringArray = level.main.room.map
+	while y0 < y1 - 1 and (filas[y0][x - 1] == "#" or filas[y0][x] == "#"):
+		y0 += 1
 	var s := _sprite("marco_jamba")
 	var w := s.texture.get_width()
 	s.region_enabled = true
@@ -121,6 +125,10 @@ func _pilastra(x: int, y0: int, y1: int, fuera: bool) -> void:
 		# sillares de la pilastra en la gama de los fondos P1 (tools/artgen/marcos_p1.py), mas apagados que el suelo
 		s.texture = load(DIR + "marco_jamba_p1.png")
 		base.texture = load(DIR + "marco_basa_p1.png")
+		if not fuera:            # imposta: recibe la esquina del dintel, que cae en el eje de la jamba
+			cap.visible = true
+			cap.texture = load(DIR + "marco_imposta_p1.png")
+			cap.position = Vector2(x * T - cap.texture.get_width() * 0.5, top)
 
 
 func _sombra(x0: int, x1: int, y: int, hacia_abajo: bool) -> void:

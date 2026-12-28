@@ -261,52 +261,41 @@ metadata/_edit_group_ = true
 metadata/_edit_lock_ = true
 
 [node name="Velas" type="Node2D" parent="." unique_id=765704019]
-editor_description = "Copia. Las velas se editan aun en scenes/velas_escuela.tscn."
-visible = false
+editor_description = "Las velas de la sala: el juego lee estas (docs/editar_velas.md). La posicion es el pie, en pixeles de juego."
 scale = Vector2(4, 4)
 metadata/_edit_lock_ = true
 
 [node name="Vela 1" parent="Velas" unique_id=1970158434 instance=ExtResource("10_wc046")]
 position = Vector2(226, 450)
 mirando = "izquierda"
-metadata/_edit_lock_ = true
 
 [node name="Vela 2" parent="Velas" unique_id=483779223 instance=ExtResource("10_wc046")]
 position = Vector2(226, 338)
 mirando = "izquierda"
-metadata/_edit_lock_ = true
 
 [node name="Vela 3" parent="Velas" unique_id=297290806 instance=ExtResource("10_wc046")]
 position = Vector2(990, 450)
-metadata/_edit_lock_ = true
 
 [node name="Vela 4" parent="Velas" unique_id=870232960 instance=ExtResource("10_wc046")]
 position = Vector2(990, 338)
-metadata/_edit_lock_ = true
 
 [node name="Vela 5" parent="Velas" unique_id=1523396711 instance=ExtResource("10_wc046")]
 position = Vector2(482, 450)
 mirando = "izquierda"
-metadata/_edit_lock_ = true
 
 [node name="Vela 6" parent="Velas" unique_id=216151945 instance=ExtResource("10_wc046")]
 position = Vector2(734, 450)
-metadata/_edit_lock_ = true
 
 [node name="Vela 7" parent="Velas" unique_id=402393197 instance=ExtResource("10_wc046")]
 position = Vector2(506, 434)
 mirando = "izquierda"
-metadata/_edit_lock_ = true
 
 [node name="Vela 8" parent="Velas" unique_id=617537951 instance=ExtResource("10_wc046")]
 position = Vector2(710, 434)
-metadata/_edit_lock_ = true
 
 [node name="Vela 9" parent="Velas" unique_id=1332707881 instance=ExtResource("10_wc046")]
 position = Vector2(506, 306)
 mirando = "izquierda"
-metadata/_edit_lock_ = true
 
 [node name="Vela 10" parent="Velas" unique_id=1873484918 instance=ExtResource("10_wc046")]
 position = Vector2(710, 306)
-metadata/_edit_lock_ = true

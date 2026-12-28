@@ -130,33 +130,26 @@ metadata/_edit_group_ = true
 metadata/_edit_lock_ = true
 
 [node name="Velas" type="Node2D" parent="." unique_id=2090272370]
-editor_description = "Copia. Las velas se editan aun en scenes/velas_escuela.tscn."
-visible = false
+editor_description = "Las velas de la sala: el juego lee estas (docs/editar_velas.md). La posicion es el pie, en pixeles de juego."
 scale = Vector2(4, 4)
 metadata/_edit_lock_ = true
 
 [node name="Vela 1" parent="Velas" unique_id=2067120547 instance=ExtResource("9_xfpuc")]
 position = Vector2(22, 368)
-metadata/_edit_lock_ = true
 
 [node name="Vela 2" parent="Velas" unique_id=344689776 instance=ExtResource("9_xfpuc")]
 position = Vector2(610, 368)
 mirando = "izquierda"
-metadata/_edit_lock_ = true
 
 [node name="Vela 3" parent="Velas" unique_id=1390026573 instance=ExtResource("9_xfpuc")]
 position = Vector2(180, 416)
 tipo = "pie"
-metadata/_edit_lock_ = true
 
 [node name="Vela 4" parent="Velas" unique_id=523486875 instance=ExtResource("9_xfpuc")]
 position = Vector2(301, 368)
-metadata/_edit_lock_ = true
 
 [node name="Vela 5" parent="Velas" unique_id=914396118 instance=ExtResource("9_xfpuc")]
 position = Vector2(54, 146)
-metadata/_edit_lock_ = true
 
 [node name="Vela 6" parent="Velas" unique_id=416804491 instance=ExtResource("9_xfpuc")]
 position = Vector2(342, 146)
-metadata/_edit_lock_ = true

@@ -11,7 +11,7 @@ func _init() -> void:
 	print("escena del nivel leida en %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	var fallos := 0
 	# solidos y repisas de dentro de las salas estan pintados en sus Muros y Plataformas: cuentan en el mapa
-	for k in a.keys().filter(func(k): return k not in ["solidos", "repisas"]) + b.keys().filter(func(k): return not a.has(k) and k not in ["_celdas", "solidos", "repisas"]):
+	for k in a.keys().filter(func(k): return k not in ["solidos", "repisas"]) + b.keys().filter(func(k): return not a.has(k) and k not in ["_celdas", "_velas", "solidos", "repisas"]):
 		var va := _norma(a.get(k))
 		var vb := _norma(b.get(k))
 		if va != vb:
