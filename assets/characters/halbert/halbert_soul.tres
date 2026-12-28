@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=243 format=3]
+[gd_resource type="SpriteFrames" load_steps=317 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_idle_eyes.png" id="1_idle_eyes"]
 
@@ -88,13 +88,41 @@
 
 [ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_turn_cracks.png" id="44_turn_cracks"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_frost_eyes.png" id="45_dash_frost_eyes"]
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_idle_baston_eyes.png" id="45_idle_baston_eyes"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_frost_cracks.png" id="46_dash_frost_cracks"]
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_idle_baston_cracks.png" id="46_idle_baston_cracks"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_shadow_eyes.png" id="47_dash_shadow_eyes"]
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_run_baston_eyes.png" id="47_run_baston_eyes"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_shadow_cracks.png" id="48_dash_shadow_cracks"]
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_run_baston_cracks.png" id="48_run_baston_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_jump_rise_baston_eyes.png" id="49_jump_rise_baston_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_jump_rise_baston_cracks.png" id="50_jump_rise_baston_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_jump_apex_baston_eyes.png" id="51_jump_apex_baston_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_jump_apex_baston_cracks.png" id="52_jump_apex_baston_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_fall_baston_eyes.png" id="53_fall_baston_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_fall_baston_cracks.png" id="54_fall_baston_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_land_baston_eyes.png" id="55_land_baston_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_land_baston_cracks.png" id="56_land_baston_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_hit_baston_eyes.png" id="57_hit_baston_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_hit_baston_cracks.png" id="58_hit_baston_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_frost_eyes.png" id="59_dash_frost_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_frost_cracks.png" id="60_dash_frost_cracks"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_shadow_eyes.png" id="61_dash_shadow_eyes"]
+
+[ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_dash_shadow_cracks.png" id="62_dash_shadow_cracks"]
 
 [sub_resource type="AtlasTexture" id="at_1"]
 atlas = ExtResource("1_idle_eyes")
@@ -793,84 +821,324 @@ atlas = ExtResource("44_turn_cracks")
 region = Rect2(320, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_175"]
-atlas = ExtResource("45_dash_frost_eyes")
+atlas = ExtResource("45_idle_baston_eyes")
 region = Rect2(0, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_176"]
-atlas = ExtResource("45_dash_frost_eyes")
+atlas = ExtResource("45_idle_baston_eyes")
 region = Rect2(320, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_177"]
-atlas = ExtResource("45_dash_frost_eyes")
+atlas = ExtResource("45_idle_baston_eyes")
 region = Rect2(640, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_178"]
-atlas = ExtResource("45_dash_frost_eyes")
+atlas = ExtResource("45_idle_baston_eyes")
 region = Rect2(960, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_179"]
-atlas = ExtResource("45_dash_frost_eyes")
+atlas = ExtResource("45_idle_baston_eyes")
 region = Rect2(1280, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_180"]
-atlas = ExtResource("46_dash_frost_cracks")
-region = Rect2(0, 0, 320, 288)
+atlas = ExtResource("45_idle_baston_eyes")
+region = Rect2(1600, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_181"]
-atlas = ExtResource("46_dash_frost_cracks")
-region = Rect2(320, 0, 320, 288)
+atlas = ExtResource("45_idle_baston_eyes")
+region = Rect2(1920, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_182"]
-atlas = ExtResource("46_dash_frost_cracks")
-region = Rect2(640, 0, 320, 288)
+atlas = ExtResource("45_idle_baston_eyes")
+region = Rect2(2240, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_183"]
-atlas = ExtResource("46_dash_frost_cracks")
-region = Rect2(960, 0, 320, 288)
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(0, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_184"]
-atlas = ExtResource("46_dash_frost_cracks")
-region = Rect2(1280, 0, 320, 288)
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(320, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_185"]
-atlas = ExtResource("47_dash_shadow_eyes")
-region = Rect2(0, 0, 320, 288)
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(640, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_186"]
-atlas = ExtResource("47_dash_shadow_eyes")
-region = Rect2(320, 0, 320, 288)
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(960, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_187"]
-atlas = ExtResource("47_dash_shadow_eyes")
-region = Rect2(640, 0, 320, 288)
-
-[sub_resource type="AtlasTexture" id="at_188"]
-atlas = ExtResource("47_dash_shadow_eyes")
-region = Rect2(960, 0, 320, 288)
-
-[sub_resource type="AtlasTexture" id="at_189"]
-atlas = ExtResource("47_dash_shadow_eyes")
+atlas = ExtResource("46_idle_baston_cracks")
 region = Rect2(1280, 0, 320, 288)
 
+[sub_resource type="AtlasTexture" id="at_188"]
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(1600, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_189"]
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(1920, 0, 320, 288)
+
 [sub_resource type="AtlasTexture" id="at_190"]
-atlas = ExtResource("48_dash_shadow_cracks")
-region = Rect2(0, 0, 320, 288)
+atlas = ExtResource("46_idle_baston_cracks")
+region = Rect2(2240, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_191"]
-atlas = ExtResource("48_dash_shadow_cracks")
-region = Rect2(320, 0, 320, 288)
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(0, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_192"]
-atlas = ExtResource("48_dash_shadow_cracks")
-region = Rect2(640, 0, 320, 288)
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(320, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_193"]
-atlas = ExtResource("48_dash_shadow_cracks")
-region = Rect2(960, 0, 320, 288)
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(640, 0, 320, 288)
 
 [sub_resource type="AtlasTexture" id="at_194"]
-atlas = ExtResource("48_dash_shadow_cracks")
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(960, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_195"]
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(1280, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_196"]
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(1600, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_197"]
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(1920, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_198"]
+atlas = ExtResource("47_run_baston_eyes")
+region = Rect2(2240, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_199"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_200"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_201"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_202"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(960, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_203"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(1280, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_204"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(1600, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_205"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(1920, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_206"]
+atlas = ExtResource("48_run_baston_cracks")
+region = Rect2(2240, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_207"]
+atlas = ExtResource("49_jump_rise_baston_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_208"]
+atlas = ExtResource("49_jump_rise_baston_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_209"]
+atlas = ExtResource("49_jump_rise_baston_eyes")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_210"]
+atlas = ExtResource("50_jump_rise_baston_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_211"]
+atlas = ExtResource("50_jump_rise_baston_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_212"]
+atlas = ExtResource("50_jump_rise_baston_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_213"]
+atlas = ExtResource("51_jump_apex_baston_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_214"]
+atlas = ExtResource("51_jump_apex_baston_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_215"]
+atlas = ExtResource("52_jump_apex_baston_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_216"]
+atlas = ExtResource("52_jump_apex_baston_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_217"]
+atlas = ExtResource("53_fall_baston_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_218"]
+atlas = ExtResource("53_fall_baston_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_219"]
+atlas = ExtResource("53_fall_baston_eyes")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_220"]
+atlas = ExtResource("54_fall_baston_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_221"]
+atlas = ExtResource("54_fall_baston_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_222"]
+atlas = ExtResource("54_fall_baston_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_223"]
+atlas = ExtResource("55_land_baston_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_224"]
+atlas = ExtResource("55_land_baston_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_225"]
+atlas = ExtResource("55_land_baston_eyes")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_226"]
+atlas = ExtResource("56_land_baston_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_227"]
+atlas = ExtResource("56_land_baston_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_228"]
+atlas = ExtResource("56_land_baston_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_229"]
+atlas = ExtResource("57_hit_baston_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_230"]
+atlas = ExtResource("57_hit_baston_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_231"]
+atlas = ExtResource("57_hit_baston_eyes")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_232"]
+atlas = ExtResource("58_hit_baston_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_233"]
+atlas = ExtResource("58_hit_baston_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_234"]
+atlas = ExtResource("58_hit_baston_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_235"]
+atlas = ExtResource("59_dash_frost_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_236"]
+atlas = ExtResource("59_dash_frost_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_237"]
+atlas = ExtResource("59_dash_frost_eyes")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_238"]
+atlas = ExtResource("59_dash_frost_eyes")
+region = Rect2(960, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_239"]
+atlas = ExtResource("59_dash_frost_eyes")
+region = Rect2(1280, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_240"]
+atlas = ExtResource("60_dash_frost_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_241"]
+atlas = ExtResource("60_dash_frost_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_242"]
+atlas = ExtResource("60_dash_frost_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_243"]
+atlas = ExtResource("60_dash_frost_cracks")
+region = Rect2(960, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_244"]
+atlas = ExtResource("60_dash_frost_cracks")
+region = Rect2(1280, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_245"]
+atlas = ExtResource("61_dash_shadow_eyes")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_246"]
+atlas = ExtResource("61_dash_shadow_eyes")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_247"]
+atlas = ExtResource("61_dash_shadow_eyes")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_248"]
+atlas = ExtResource("61_dash_shadow_eyes")
+region = Rect2(960, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_249"]
+atlas = ExtResource("61_dash_shadow_eyes")
+region = Rect2(1280, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_250"]
+atlas = ExtResource("62_dash_shadow_cracks")
+region = Rect2(0, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_251"]
+atlas = ExtResource("62_dash_shadow_cracks")
+region = Rect2(320, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_252"]
+atlas = ExtResource("62_dash_shadow_cracks")
+region = Rect2(640, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_253"]
+atlas = ExtResource("62_dash_shadow_cracks")
+region = Rect2(960, 0, 320, 288)
+
+[sub_resource type="AtlasTexture" id="at_254"]
+atlas = ExtResource("62_dash_shadow_cracks")
 region = Rect2(1280, 0, 320, 288)
 
 [resource]
-animations = [{"frames": [{"duration": 1.0, "texture": SubResource("at_1")}, {"duration": 1.0, "texture": SubResource("at_2")}, {"duration": 1.0, "texture": SubResource("at_3")}, {"duration": 1.0, "texture": SubResource("at_4")}, {"duration": 1.0, "texture": SubResource("at_5")}, {"duration": 1.0, "texture": SubResource("at_6")}, {"duration": 1.0, "texture": SubResource("at_7")}, {"duration": 1.0, "texture": SubResource("at_8")}], "loop": true, "name": &"idle_eyes", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_9")}, {"duration": 1.0, "texture": SubResource("at_10")}, {"duration": 1.0, "texture": SubResource("at_11")}, {"duration": 1.0, "texture": SubResource("at_12")}, {"duration": 1.0, "texture": SubResource("at_13")}, {"duration": 1.0, "texture": SubResource("at_14")}, {"duration": 1.0, "texture": SubResource("at_15")}, {"duration": 1.0, "texture": SubResource("at_16")}], "loop": true, "name": &"idle_cracks", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_17")}, {"duration": 1.0, "texture": SubResource("at_18")}, {"duration": 1.0, "texture": SubResource("at_19")}, {"duration": 1.0, "texture": SubResource("at_20")}, {"duration": 1.0, "texture": SubResource("at_21")}, {"duration": 1.0, "texture": SubResource("at_22")}, {"duration": 1.0, "texture": SubResource("at_23")}, {"duration": 1.0, "texture": SubResource("at_24")}], "loop": true, "name": &"run_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_25")}, {"duration": 1.0, "texture": SubResource("at_26")}, {"duration": 1.0, "texture": SubResource("at_27")}, {"duration": 1.0, "texture": SubResource("at_28")}, {"duration": 1.0, "texture": SubResource("at_29")}, {"duration": 1.0, "texture": SubResource("at_30")}, {"duration": 1.0, "texture": SubResource("at_31")}, {"duration": 1.0, "texture": SubResource("at_32")}], "loop": true, "name": &"run_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_33")}, {"duration": 1.0, "texture": SubResource("at_34")}, {"duration": 1.0, "texture": SubResource("at_35")}], "loop": false, "name": &"jump_rise_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_36")}, {"duration": 1.0, "texture": SubResource("at_37")}, {"duration": 1.0, "texture": SubResource("at_38")}], "loop": false, "name": &"jump_rise_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_39")}, {"duration": 1.0, "texture": SubResource("at_40")}], "loop": true, "name": &"jump_apex_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_41")}, {"duration": 1.0, "texture": SubResource("at_42")}], "loop": true, "name": &"jump_apex_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_43")}, {"duration": 1.0, "texture": SubResource("at_44")}, {"duration": 1.0, "texture": SubResource("at_45")}], "loop": true, "name": &"fall_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_46")}, {"duration": 1.0, "texture": SubResource("at_47")}, {"duration": 1.0, "texture": SubResource("at_48")}], "loop": true, "name": &"fall_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_49")}, {"duration": 1.0, "texture": SubResource("at_50")}, {"duration": 1.0, "texture": SubResource("at_51")}], "loop": false, "name": &"land_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_52")}, {"duration": 1.0, "texture": SubResource("at_53")}, {"duration": 1.0, "texture": SubResource("at_54")}], "loop": false, "name": &"land_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_55")}, {"duration": 1.0, "texture": SubResource("at_56")}, {"duration": 1.0, "texture": SubResource("at_57")}, {"duration": 1.0, "texture": SubResource("at_58")}], "loop": false, "name": &"cast_eyes", "speed": 14.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_59")}, {"duration": 1.0, "texture": SubResource("at_60")}, {"duration": 1.0, "texture": SubResource("at_61")}, {"duration": 1.0, "texture": SubResource("at_62")}], "loop": false, "name": &"cast_cracks", "speed": 14.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_63")}, {"duration": 1.0, "texture": SubResource("at_64")}, {"duration": 1.0, "texture": SubResource("at_65")}], "loop": false, "name": &"hit_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_66")}, {"duration": 1.0, "texture": SubResource("at_67")}, {"duration": 1.0, "texture": SubResource("at_68")}], "loop": false, "name": &"hit_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_69")}, {"duration": 1.0, "texture": SubResource("at_70")}, {"duration": 1.0, "texture": SubResource("at_71")}, {"duration": 1.0, "texture": SubResource("at_72")}, {"duration": 1.0, "texture": SubResource("at_73")}, {"duration": 1.0, "texture": SubResource("at_74")}, {"duration": 1.0, "texture": SubResource("at_75")}, {"duration": 1.0, "texture": SubResource("at_76")}], "loop": false, "name": &"cast_heavy_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_77")}, {"duration": 1.0, "texture": SubResource("at_78")}, {"duration": 1.0, "texture": SubResource("at_79")}, {"duration": 1.0, "texture": SubResource("at_80")}, {"duration": 1.0, "texture": SubResource("at_81")}, {"duration": 1.0, "texture": SubResource("at_82")}, {"duration": 1.0, "texture": SubResource("at_83")}, {"duration": 1.0, "texture": SubResource("at_84")}], "loop": false, "name": &"cast_heavy_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_85")}, {"duration": 1.0, "texture": SubResource("at_86")}, {"duration": 1.0, "texture": SubResource("at_87")}, {"duration": 1.0, "texture": SubResource("at_88")}, {"duration": 1.0, "texture": SubResource("at_89")}], "loop": false, "name": &"dash_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_90")}, {"duration": 1.0, "texture": SubResource("at_91")}, {"duration": 1.0, "texture": SubResource("at_92")}, {"duration": 1.0, "texture": SubResource("at_93")}, {"duration": 1.0, "texture": SubResource("at_94")}], "loop": false, "name": &"dash_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_95")}, {"duration": 1.0, "texture": SubResource("at_96")}, {"duration": 1.0, "texture": SubResource("at_97")}, {"duration": 1.0, "texture": SubResource("at_98")}], "loop": false, "name": &"double_jump_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_99")}, {"duration": 1.0, "texture": SubResource("at_100")}, {"duration": 1.0, "texture": SubResource("at_101")}, {"duration": 1.0, "texture": SubResource("at_102")}], "loop": false, "name": &"double_jump_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_103")}, {"duration": 1.0, "texture": SubResource("at_104")}, {"duration": 1.0, "texture": SubResource("at_105")}], "loop": true, "name": &"glide_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_106")}, {"duration": 1.0, "texture": SubResource("at_107")}, {"duration": 1.0, "texture": SubResource("at_108")}], "loop": true, "name": &"glide_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_109")}, {"duration": 1.0, "texture": SubResource("at_110")}, {"duration": 1.0, "texture": SubResource("at_111")}], "loop": true, "name": &"dive_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_112")}, {"duration": 1.0, "texture": SubResource("at_113")}, {"duration": 1.0, "texture": SubResource("at_114")}], "loop": true, "name": &"dive_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_115")}, {"duration": 1.0, "texture": SubResource("at_116")}, {"duration": 1.0, "texture": SubResource("at_117")}], "loop": false, "name": &"grapple_throw_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_118")}, {"duration": 1.0, "texture": SubResource("at_119")}, {"duration": 1.0, "texture": SubResource("at_120")}], "loop": false, "name": &"grapple_throw_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_121")}, {"duration": 1.0, "texture": SubResource("at_122")}, {"duration": 1.0, "texture": SubResource("at_123")}, {"duration": 1.0, "texture": SubResource("at_124")}], "loop": true, "name": &"grapple_hang_eyes", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_125")}, {"duration": 1.0, "texture": SubResource("at_126")}, {"duration": 1.0, "texture": SubResource("at_127")}, {"duration": 1.0, "texture": SubResource("at_128")}], "loop": true, "name": &"grapple_hang_cracks", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_129")}, {"duration": 1.0, "texture": SubResource("at_130")}, {"duration": 1.0, "texture": SubResource("at_131")}, {"duration": 1.0, "texture": SubResource("at_132")}, {"duration": 1.0, "texture": SubResource("at_133")}, {"duration": 1.0, "texture": SubResource("at_134")}], "loop": true, "name": &"swim_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_135")}, {"duration": 1.0, "texture": SubResource("at_136")}, {"duration": 1.0, "texture": SubResource("at_137")}, {"duration": 1.0, "texture": SubResource("at_138")}, {"duration": 1.0, "texture": SubResource("at_139")}, {"duration": 1.0, "texture": SubResource("at_140")}], "loop": true, "name": &"swim_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_141")}, {"duration": 1.0, "texture": SubResource("at_142")}, {"duration": 1.0, "texture": SubResource("at_143")}], "loop": false, "name": &"interact_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_144")}, {"duration": 1.0, "texture": SubResource("at_145")}, {"duration": 1.0, "texture": SubResource("at_146")}], "loop": false, "name": &"interact_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_147")}, {"duration": 1.0, "texture": SubResource("at_148")}, {"duration": 1.0, "texture": SubResource("at_149")}, {"duration": 1.0, "texture": SubResource("at_150")}], "loop": false, "name": &"kneel_in_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_151")}, {"duration": 1.0, "texture": SubResource("at_152")}, {"duration": 1.0, "texture": SubResource("at_153")}, {"duration": 1.0, "texture": SubResource("at_154")}], "loop": false, "name": &"kneel_in_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_155")}, {"duration": 1.0, "texture": SubResource("at_156")}], "loop": true, "name": &"kneel_loop_eyes", "speed": 2.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_157")}, {"duration": 1.0, "texture": SubResource("at_158")}], "loop": true, "name": &"kneel_loop_cracks", "speed": 2.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_159")}, {"duration": 1.0, "texture": SubResource("at_160")}, {"duration": 1.0, "texture": SubResource("at_161")}], "loop": false, "name": &"kneel_out_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_162")}, {"duration": 1.0, "texture": SubResource("at_163")}, {"duration": 1.0, "texture": SubResource("at_164")}], "loop": false, "name": &"kneel_out_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_165")}, {"duration": 1.0, "texture": SubResource("at_166")}, {"duration": 1.0, "texture": SubResource("at_167")}], "loop": false, "name": &"pickup_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_168")}, {"duration": 1.0, "texture": SubResource("at_169")}, {"duration": 1.0, "texture": SubResource("at_170")}], "loop": false, "name": &"pickup_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_171")}, {"duration": 1.0, "texture": SubResource("at_172")}], "loop": false, "name": &"turn_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_173")}, {"duration": 1.0, "texture": SubResource("at_174")}], "loop": false, "name": &"turn_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_175")}, {"duration": 1.0, "texture": SubResource("at_176")}, {"duration": 1.0, "texture": SubResource("at_177")}, {"duration": 1.0, "texture": SubResource("at_178")}, {"duration": 1.0, "texture": SubResource("at_179")}], "loop": false, "name": &"dash_frost_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_180")}, {"duration": 1.0, "texture": SubResource("at_181")}, {"duration": 1.0, "texture": SubResource("at_182")}, {"duration": 1.0, "texture": SubResource("at_183")}, {"duration": 1.0, "texture": SubResource("at_184")}], "loop": false, "name": &"dash_frost_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_185")}, {"duration": 1.0, "texture": SubResource("at_186")}, {"duration": 1.0, "texture": SubResource("at_187")}, {"duration": 1.0, "texture": SubResource("at_188")}, {"duration": 1.0, "texture": SubResource("at_189")}], "loop": false, "name": &"dash_shadow_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_190")}, {"duration": 1.0, "texture": SubResource("at_191")}, {"duration": 1.0, "texture": SubResource("at_192")}, {"duration": 1.0, "texture": SubResource("at_193")}, {"duration": 1.0, "texture": SubResource("at_194")}], "loop": false, "name": &"dash_shadow_cracks", "speed": 16.0}]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("at_1")}, {"duration": 1.0, "texture": SubResource("at_2")}, {"duration": 1.0, "texture": SubResource("at_3")}, {"duration": 1.0, "texture": SubResource("at_4")}, {"duration": 1.0, "texture": SubResource("at_5")}, {"duration": 1.0, "texture": SubResource("at_6")}, {"duration": 1.0, "texture": SubResource("at_7")}, {"duration": 1.0, "texture": SubResource("at_8")}], "loop": true, "name": &"idle_eyes", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_9")}, {"duration": 1.0, "texture": SubResource("at_10")}, {"duration": 1.0, "texture": SubResource("at_11")}, {"duration": 1.0, "texture": SubResource("at_12")}, {"duration": 1.0, "texture": SubResource("at_13")}, {"duration": 1.0, "texture": SubResource("at_14")}, {"duration": 1.0, "texture": SubResource("at_15")}, {"duration": 1.0, "texture": SubResource("at_16")}], "loop": true, "name": &"idle_cracks", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_17")}, {"duration": 1.0, "texture": SubResource("at_18")}, {"duration": 1.0, "texture": SubResource("at_19")}, {"duration": 1.0, "texture": SubResource("at_20")}, {"duration": 1.0, "texture": SubResource("at_21")}, {"duration": 1.0, "texture": SubResource("at_22")}, {"duration": 1.0, "texture": SubResource("at_23")}, {"duration": 1.0, "texture": SubResource("at_24")}], "loop": true, "name": &"run_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_25")}, {"duration": 1.0, "texture": SubResource("at_26")}, {"duration": 1.0, "texture": SubResource("at_27")}, {"duration": 1.0, "texture": SubResource("at_28")}, {"duration": 1.0, "texture": SubResource("at_29")}, {"duration": 1.0, "texture": SubResource("at_30")}, {"duration": 1.0, "texture": SubResource("at_31")}, {"duration": 1.0, "texture": SubResource("at_32")}], "loop": true, "name": &"run_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_33")}, {"duration": 1.0, "texture": SubResource("at_34")}, {"duration": 1.0, "texture": SubResource("at_35")}], "loop": false, "name": &"jump_rise_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_36")}, {"duration": 1.0, "texture": SubResource("at_37")}, {"duration": 1.0, "texture": SubResource("at_38")}], "loop": false, "name": &"jump_rise_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_39")}, {"duration": 1.0, "texture": SubResource("at_40")}], "loop": true, "name": &"jump_apex_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_41")}, {"duration": 1.0, "texture": SubResource("at_42")}], "loop": true, "name": &"jump_apex_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_43")}, {"duration": 1.0, "texture": SubResource("at_44")}, {"duration": 1.0, "texture": SubResource("at_45")}], "loop": true, "name": &"fall_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_46")}, {"duration": 1.0, "texture": SubResource("at_47")}, {"duration": 1.0, "texture": SubResource("at_48")}], "loop": true, "name": &"fall_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_49")}, {"duration": 1.0, "texture": SubResource("at_50")}, {"duration": 1.0, "texture": SubResource("at_51")}], "loop": false, "name": &"land_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_52")}, {"duration": 1.0, "texture": SubResource("at_53")}, {"duration": 1.0, "texture": SubResource("at_54")}], "loop": false, "name": &"land_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_55")}, {"duration": 1.0, "texture": SubResource("at_56")}, {"duration": 1.0, "texture": SubResource("at_57")}, {"duration": 1.0, "texture": SubResource("at_58")}], "loop": false, "name": &"cast_eyes", "speed": 14.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_59")}, {"duration": 1.0, "texture": SubResource("at_60")}, {"duration": 1.0, "texture": SubResource("at_61")}, {"duration": 1.0, "texture": SubResource("at_62")}], "loop": false, "name": &"cast_cracks", "speed": 14.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_63")}, {"duration": 1.0, "texture": SubResource("at_64")}, {"duration": 1.0, "texture": SubResource("at_65")}], "loop": false, "name": &"hit_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_66")}, {"duration": 1.0, "texture": SubResource("at_67")}, {"duration": 1.0, "texture": SubResource("at_68")}], "loop": false, "name": &"hit_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_69")}, {"duration": 1.0, "texture": SubResource("at_70")}, {"duration": 1.0, "texture": SubResource("at_71")}, {"duration": 1.0, "texture": SubResource("at_72")}, {"duration": 1.0, "texture": SubResource("at_73")}, {"duration": 1.0, "texture": SubResource("at_74")}, {"duration": 1.0, "texture": SubResource("at_75")}, {"duration": 1.0, "texture": SubResource("at_76")}], "loop": false, "name": &"cast_heavy_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_77")}, {"duration": 1.0, "texture": SubResource("at_78")}, {"duration": 1.0, "texture": SubResource("at_79")}, {"duration": 1.0, "texture": SubResource("at_80")}, {"duration": 1.0, "texture": SubResource("at_81")}, {"duration": 1.0, "texture": SubResource("at_82")}, {"duration": 1.0, "texture": SubResource("at_83")}, {"duration": 1.0, "texture": SubResource("at_84")}], "loop": false, "name": &"cast_heavy_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_85")}, {"duration": 1.0, "texture": SubResource("at_86")}, {"duration": 1.0, "texture": SubResource("at_87")}, {"duration": 1.0, "texture": SubResource("at_88")}, {"duration": 1.0, "texture": SubResource("at_89")}], "loop": false, "name": &"dash_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_90")}, {"duration": 1.0, "texture": SubResource("at_91")}, {"duration": 1.0, "texture": SubResource("at_92")}, {"duration": 1.0, "texture": SubResource("at_93")}, {"duration": 1.0, "texture": SubResource("at_94")}], "loop": false, "name": &"dash_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_95")}, {"duration": 1.0, "texture": SubResource("at_96")}, {"duration": 1.0, "texture": SubResource("at_97")}, {"duration": 1.0, "texture": SubResource("at_98")}], "loop": false, "name": &"double_jump_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_99")}, {"duration": 1.0, "texture": SubResource("at_100")}, {"duration": 1.0, "texture": SubResource("at_101")}, {"duration": 1.0, "texture": SubResource("at_102")}], "loop": false, "name": &"double_jump_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_103")}, {"duration": 1.0, "texture": SubResource("at_104")}, {"duration": 1.0, "texture": SubResource("at_105")}], "loop": true, "name": &"glide_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_106")}, {"duration": 1.0, "texture": SubResource("at_107")}, {"duration": 1.0, "texture": SubResource("at_108")}], "loop": true, "name": &"glide_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_109")}, {"duration": 1.0, "texture": SubResource("at_110")}, {"duration": 1.0, "texture": SubResource("at_111")}], "loop": true, "name": &"dive_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_112")}, {"duration": 1.0, "texture": SubResource("at_113")}, {"duration": 1.0, "texture": SubResource("at_114")}], "loop": true, "name": &"dive_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_115")}, {"duration": 1.0, "texture": SubResource("at_116")}, {"duration": 1.0, "texture": SubResource("at_117")}], "loop": false, "name": &"grapple_throw_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_118")}, {"duration": 1.0, "texture": SubResource("at_119")}, {"duration": 1.0, "texture": SubResource("at_120")}], "loop": false, "name": &"grapple_throw_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_121")}, {"duration": 1.0, "texture": SubResource("at_122")}, {"duration": 1.0, "texture": SubResource("at_123")}, {"duration": 1.0, "texture": SubResource("at_124")}], "loop": true, "name": &"grapple_hang_eyes", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_125")}, {"duration": 1.0, "texture": SubResource("at_126")}, {"duration": 1.0, "texture": SubResource("at_127")}, {"duration": 1.0, "texture": SubResource("at_128")}], "loop": true, "name": &"grapple_hang_cracks", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_129")}, {"duration": 1.0, "texture": SubResource("at_130")}, {"duration": 1.0, "texture": SubResource("at_131")}, {"duration": 1.0, "texture": SubResource("at_132")}, {"duration": 1.0, "texture": SubResource("at_133")}, {"duration": 1.0, "texture": SubResource("at_134")}], "loop": true, "name": &"swim_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_135")}, {"duration": 1.0, "texture": SubResource("at_136")}, {"duration": 1.0, "texture": SubResource("at_137")}, {"duration": 1.0, "texture": SubResource("at_138")}, {"duration": 1.0, "texture": SubResource("at_139")}, {"duration": 1.0, "texture": SubResource("at_140")}], "loop": true, "name": &"swim_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_141")}, {"duration": 1.0, "texture": SubResource("at_142")}, {"duration": 1.0, "texture": SubResource("at_143")}], "loop": false, "name": &"interact_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_144")}, {"duration": 1.0, "texture": SubResource("at_145")}, {"duration": 1.0, "texture": SubResource("at_146")}], "loop": false, "name": &"interact_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_147")}, {"duration": 1.0, "texture": SubResource("at_148")}, {"duration": 1.0, "texture": SubResource("at_149")}, {"duration": 1.0, "texture": SubResource("at_150")}], "loop": false, "name": &"kneel_in_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_151")}, {"duration": 1.0, "texture": SubResource("at_152")}, {"duration": 1.0, "texture": SubResource("at_153")}, {"duration": 1.0, "texture": SubResource("at_154")}], "loop": false, "name": &"kneel_in_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_155")}, {"duration": 1.0, "texture": SubResource("at_156")}], "loop": true, "name": &"kneel_loop_eyes", "speed": 2.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_157")}, {"duration": 1.0, "texture": SubResource("at_158")}], "loop": true, "name": &"kneel_loop_cracks", "speed": 2.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_159")}, {"duration": 1.0, "texture": SubResource("at_160")}, {"duration": 1.0, "texture": SubResource("at_161")}], "loop": false, "name": &"kneel_out_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_162")}, {"duration": 1.0, "texture": SubResource("at_163")}, {"duration": 1.0, "texture": SubResource("at_164")}], "loop": false, "name": &"kneel_out_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_165")}, {"duration": 1.0, "texture": SubResource("at_166")}, {"duration": 1.0, "texture": SubResource("at_167")}], "loop": false, "name": &"pickup_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_168")}, {"duration": 1.0, "texture": SubResource("at_169")}, {"duration": 1.0, "texture": SubResource("at_170")}], "loop": false, "name": &"pickup_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_171")}, {"duration": 1.0, "texture": SubResource("at_172")}], "loop": false, "name": &"turn_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_173")}, {"duration": 1.0, "texture": SubResource("at_174")}], "loop": false, "name": &"turn_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_175")}, {"duration": 1.0, "texture": SubResource("at_176")}, {"duration": 1.0, "texture": SubResource("at_177")}, {"duration": 1.0, "texture": SubResource("at_178")}, {"duration": 1.0, "texture": SubResource("at_179")}, {"duration": 1.0, "texture": SubResource("at_180")}, {"duration": 1.0, "texture": SubResource("at_181")}, {"duration": 1.0, "texture": SubResource("at_182")}], "loop": true, "name": &"idle_baston_eyes", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_183")}, {"duration": 1.0, "texture": SubResource("at_184")}, {"duration": 1.0, "texture": SubResource("at_185")}, {"duration": 1.0, "texture": SubResource("at_186")}, {"duration": 1.0, "texture": SubResource("at_187")}, {"duration": 1.0, "texture": SubResource("at_188")}, {"duration": 1.0, "texture": SubResource("at_189")}, {"duration": 1.0, "texture": SubResource("at_190")}], "loop": true, "name": &"idle_baston_cracks", "speed": 6.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_191")}, {"duration": 1.0, "texture": SubResource("at_192")}, {"duration": 1.0, "texture": SubResource("at_193")}, {"duration": 1.0, "texture": SubResource("at_194")}, {"duration": 1.0, "texture": SubResource("at_195")}, {"duration": 1.0, "texture": SubResource("at_196")}, {"duration": 1.0, "texture": SubResource("at_197")}, {"duration": 1.0, "texture": SubResource("at_198")}], "loop": true, "name": &"run_baston_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_199")}, {"duration": 1.0, "texture": SubResource("at_200")}, {"duration": 1.0, "texture": SubResource("at_201")}, {"duration": 1.0, "texture": SubResource("at_202")}, {"duration": 1.0, "texture": SubResource("at_203")}, {"duration": 1.0, "texture": SubResource("at_204")}, {"duration": 1.0, "texture": SubResource("at_205")}, {"duration": 1.0, "texture": SubResource("at_206")}], "loop": true, "name": &"run_baston_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_207")}, {"duration": 1.0, "texture": SubResource("at_208")}, {"duration": 1.0, "texture": SubResource("at_209")}], "loop": false, "name": &"jump_rise_baston_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_210")}, {"duration": 1.0, "texture": SubResource("at_211")}, {"duration": 1.0, "texture": SubResource("at_212")}], "loop": false, "name": &"jump_rise_baston_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_213")}, {"duration": 1.0, "texture": SubResource("at_214")}], "loop": true, "name": &"jump_apex_baston_eyes", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_215")}, {"duration": 1.0, "texture": SubResource("at_216")}], "loop": true, "name": &"jump_apex_baston_cracks", "speed": 8.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_217")}, {"duration": 1.0, "texture": SubResource("at_218")}, {"duration": 1.0, "texture": SubResource("at_219")}], "loop": true, "name": &"fall_baston_eyes", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_220")}, {"duration": 1.0, "texture": SubResource("at_221")}, {"duration": 1.0, "texture": SubResource("at_222")}], "loop": true, "name": &"fall_baston_cracks", "speed": 10.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_223")}, {"duration": 1.0, "texture": SubResource("at_224")}, {"duration": 1.0, "texture": SubResource("at_225")}], "loop": false, "name": &"land_baston_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_226")}, {"duration": 1.0, "texture": SubResource("at_227")}, {"duration": 1.0, "texture": SubResource("at_228")}], "loop": false, "name": &"land_baston_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_229")}, {"duration": 1.0, "texture": SubResource("at_230")}, {"duration": 1.0, "texture": SubResource("at_231")}], "loop": false, "name": &"hit_baston_eyes", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_232")}, {"duration": 1.0, "texture": SubResource("at_233")}, {"duration": 1.0, "texture": SubResource("at_234")}], "loop": false, "name": &"hit_baston_cracks", "speed": 12.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_235")}, {"duration": 1.0, "texture": SubResource("at_236")}, {"duration": 1.0, "texture": SubResource("at_237")}, {"duration": 1.0, "texture": SubResource("at_238")}, {"duration": 1.0, "texture": SubResource("at_239")}], "loop": false, "name": &"dash_frost_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_240")}, {"duration": 1.0, "texture": SubResource("at_241")}, {"duration": 1.0, "texture": SubResource("at_242")}, {"duration": 1.0, "texture": SubResource("at_243")}, {"duration": 1.0, "texture": SubResource("at_244")}], "loop": false, "name": &"dash_frost_cracks", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_245")}, {"duration": 1.0, "texture": SubResource("at_246")}, {"duration": 1.0, "texture": SubResource("at_247")}, {"duration": 1.0, "texture": SubResource("at_248")}, {"duration": 1.0, "texture": SubResource("at_249")}], "loop": false, "name": &"dash_shadow_eyes", "speed": 16.0}, {"frames": [{"duration": 1.0, "texture": SubResource("at_250")}, {"duration": 1.0, "texture": SubResource("at_251")}, {"duration": 1.0, "texture": SubResource("at_252")}, {"duration": 1.0, "texture": SubResource("at_253")}, {"duration": 1.0, "texture": SubResource("at_254")}], "loop": false, "name": &"dash_shadow_cracks", "speed": 16.0}]

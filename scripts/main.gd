@@ -84,6 +84,7 @@ var _dead_t := 0.0
 var cam_override := Vector2.INF   # vista general del nivel (piloto): camara fija en ese punto
 var bolts := {"lanzados": 0, "aciertos": 0}
 var frame := 0
+var _pose_check := false        # --pose-check: siempre en postura de disparo
 var input_locked := false        # sin ataques (decision del jefe)
 var frozen := false              # sin moverse (cierre del nivel, dialogos)
 var dialogue_active := false     # hay un dialogo abierto: los enemigos no atacan
@@ -104,6 +105,7 @@ func _ready() -> void:
 	mana = MAGIC.max_mana
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
+	_pose_check = pose_check
 	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
 			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args() or "--muebles-check" in OS.get_cmdline_user_args() \
 			or "--devium-check" in OS.get_cmdline_user_args()
@@ -710,6 +712,9 @@ func _physics_process(delta: float) -> void:
 	var slot := "" if input_locked or frozen else _wanted_slot()
 	if input_locked or frozen or player_dead:
 		_cancel_charge()
+		_queued_t = 0.0
+	# postura de disparo: con un ataque pulsado, cargando o a punto de salir; si no, el baculo va de baston
+	halbert.attacking = (slot != "" and _slot_attack(slot) != null) or _charging != null or _queued_t > 0.0 or _pose_check
 	if _charging:
 		_update_charge(delta)
 		slot = ""

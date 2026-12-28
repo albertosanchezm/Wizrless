@@ -3,7 +3,7 @@
 Genera animaciones nuevas en pixel art a partir de **un solo sprite de referencia** de un personaje. El estilo, las
 proporciones, la paleta y el contorno se conservan porque cada fotograma se compone con los píxeles de la
 referencia: no se pinta nada nuevo salvo lo que se pide a propósito (botas, brazo que apunta, capas del alma).
-Funciona sin GPU: tarda unos 6 s para las 25 animaciones de Halbert.
+Funciona sin GPU: tarda unos 6 s para las 32 animaciones de Halbert.
 
 ```
 python tools/artgen/pixel/halbert_anims.py                 # Halbert completo
@@ -59,7 +59,8 @@ python tools/artgen/pixel/halbert_anims.py --only run,idle --no-gif
 
 - `cutout.py`: motor (rig, RotSprite, postproceso, métricas, hojas, GIF, `.tres`).
 - `halbert_rig.json`, `halbert_anims.py`: Halbert.
-  - 25 animaciones.
+  - 32 animaciones. Las 7 `*_baston` son las de ir sin atacar, con el báculo apoyado: `_baston` en la pose dice dónde
+    va la punta (`tip`, `lift`) y la mano (`hand`), y la manga la sigue. Al andar, la punta no patina.
   - Brazo con báculo en 13 ángulos (de −90° a +90°).
   - Formas blanca y negra del Paso.
   - Capas del alma: ojos y grietas en hojas aparte; la sombra desfasada la hace Godot.
