@@ -3,7 +3,7 @@ extends CharacterBody2D
 ## Halbert en lateral: camina con el baculo como baston, salto variable con coyote time y buffer, bajar de repisas
 ## atravesables y dos posturas:
 ## - sin atacar, el baculo va apoyado y dibujado en el cuerpo (animaciones "<nombre>_baston");
-## - con un boton de ataque pulsado (attacking), apunta: el brazo con el baculo, una pieza de pixel art aparte, gira
+## - con un boton de ataque pulsado (attacking), apunta y lanza al soltarlo (main._update_attack): el brazo con el baculo, una pieza de pixel art aparte, gira
 ##   hasta el angulo exacto sobre la rejilla de pixeles. En el suelo no avanza (se gira en el sitio); en el aire
 ##   conserva la inercia pero no puede empujar, con una breve suspension al lanzar.
 ## Escena: scenes/characters/halbert.tscn (choque, cuerpo, brazo y capas del alma). La posicion del nodo Brazo es el
@@ -287,7 +287,7 @@ func _animate(delta: float, move: float) -> void:
 	if attacking:
 		_aim_tail = AIM_TAIL
 	else:
-		_aim_tail = maxf(_aim_tail - delta, 0.0) if absf(move) < 0.01 else 0.0   # al andar, baston ya
+		_aim_tail = maxf(_aim_tail - delta, 0.0) if absf(move) < 0.01 else _kick   # al andar, baston tras el retroceso
 	var on_floor := is_on_floor()
 	var an := String(body.animation).trim_suffix(CANE)
 	var want := an

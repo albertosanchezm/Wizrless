@@ -15,7 +15,7 @@ Proyectos anteriores (cada uno se abre aparte; Godot no los importa desde aquí)
   Dos novicios quietos de maniquí (reaparecen a los 2,5 s).
 - Controles: A/D o stick izq. = correr; Espacio / A = saltar (altura variable, coyote time y buffer de 0,1 s);
   S + Espacio = bajar de una repisa; ratón o stick der. = apuntar. Sin atacar, Halbert lleva el
-  báculo de bastón; con un botón de ataque pulsado lo pone en posición de disparo y no avanza (A/D solo le giran; en
+  báculo de bastón; con un botón de ataque pulsado lo pone en posición de disparo y no avanza, y dispara al soltarlo (A/D solo le giran; en
   el aire conserva la inercia del salto).
   Con 1 arma: clic izq. = Lanza de cristal; clic der. = Muro de escarcha (pilar de cristal que brota del suelo
   donde apuntas: para proyectiles, cristaliza y **es plataforma 4 s**). 1/2/3 equipan Sal / Áurum / Azufre (los
