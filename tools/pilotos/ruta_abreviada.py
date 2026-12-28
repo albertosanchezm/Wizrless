@@ -10,6 +10,8 @@ Abreviaturas, separadas por espacios:
   {...}     literal JSON
 
     python tools/pilotos/ruta_abreviada.py ruta.txt [salida.json]
+
+Sale en casillas del mundo; para que siga a las salas al moverlas, pasala luego por ruta_por_salas.py.
 """
 import json
 import re

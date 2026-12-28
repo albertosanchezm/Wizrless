@@ -24,7 +24,29 @@ func _init(m: Node) -> void:
 		return
 	var f := OS.get_environment("RUTA")
 	steps = JSON.parse_string(FileAccess.get_file_as_string(f)) if f != "" else [{"wait": 1.0}]
+	_a_mundo()
 	log_steps = OS.get_environment("LOG_PASOS") != ""
+
+
+func _a_mundo() -> void:
+	## los pasos con "sala" (su id) llevan casillas contadas desde la esquina de esa sala: se pasan a las del mundo
+	## con el sitio que tenga la sala en scenes/nivel_escuela.tscn (tools/pilotos/ruta_por_salas.py)
+	var esquinas := {}
+	for k in main.level.data["salas"]:
+		var r: Array = main.level.data["salas"][k]
+		esquinas[String(k).get_slice(" ", 0)] = Vector2(r[0], r[1])
+	for s in steps:
+		if not s.has("sala"):
+			continue
+		var o: Vector2 = esquinas[s["sala"]]
+		for k in ["go", "jump_at"]:
+			if s.has(k):
+				s[k] = float(s[k]) + o.x
+		if s.has("y"):
+			s["y"] = float(s["y"]) + o.y
+		for k in ["at", "p", "dardo", "foto"]:
+			if s.has(k):
+				s[k] = [float(s[k][0]) + o.x, float(s[k][1]) + o.y]
 
 
 func _traslada() -> void:
