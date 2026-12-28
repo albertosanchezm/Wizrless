@@ -33,8 +33,22 @@ func _init() -> void:
 	quit(0 if avisos.is_empty() else 1)
 
 
+static func _enteros(v: Variant) -> Variant:
+	## las casillas enteras, sin ".0": los generadores (Python) las usan para indexar y cortar
+	if v is float and v == floorf(v):
+		return int(v)
+	if v is Array:
+		return Array(v).map(_enteros)
+	if v is Dictionary:
+		var d := {}
+		for k in v:
+			d[k] = _enteros(v[k])
+		return d
+	return v
+
+
 func _escribe(ruta: String, v: Dictionary) -> void:
-	var txt := JSON.stringify(v, " ", false)
+	var txt := JSON.stringify(_enteros(v), " ", false)
 	if FileAccess.file_exists(ruta) and FileAccess.get_file_as_string(ruta) == txt:
 		return                       # igual que estaba: no parece un cambio (la referencia de las velas mira la fecha)
 	var f := FileAccess.open(ruta, FileAccess.WRITE)
