@@ -815,7 +815,7 @@ func room_limits(r: Rect2) -> Rect2:
 
 func _add_mood() -> void:
 	var cm := CanvasModulate.new()
-	cm.color = Color(0.86, 0.82, 0.78)  # luz algo calida: paleta Castillo
+	cm.color = level.ambiente() if level else Color(0.86, 0.82, 0.78)  # luz algo calida: paleta Castillo
 	world.add_child(cm)
 	var grad := Gradient.new()
 	grad.set_color(0, Color(1, 1, 1, 1))

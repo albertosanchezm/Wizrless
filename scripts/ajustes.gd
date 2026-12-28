@@ -47,6 +47,11 @@ const fondo_frontal := {"K1 Comedor de servicio": "p1", "G3-G4 Gran salón": "p1
 const ornamentos_p1 := true
 ## velas con llama de particulas (scenes/fx/llama.tscn) y solo la parte solida en sprite; false = las de antes
 const velas_particulas := true
+## luz general de los interiores: lo que se ve donde no llega ninguna vela (antes 0.86, 0.82, 0.78). El patio, el
+## huerto y el claustro conservan la suya (Level.ambiente)
+const luz_ambiente := Color(0.36, 0.34, 0.38)
+## fuerza de las velas en los interiores (1 = la de antes)
+const luz_velas := 2.2
 ## luz local muy tenue alrededor de Halbert (nodo LuzLocal de su escena) para separarle del fondo: prueba, apagada
 const luz_halbert := true    # provisional, de prueba
 

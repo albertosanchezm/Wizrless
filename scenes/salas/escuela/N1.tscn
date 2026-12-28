@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://lsxcd43esdli" path="res://scripts/salas/sala.gd" id="1_e4dtt"]
 [ext_resource type="Texture2D" uid="uid://b1k0hovqu8m2q" path="res://assets/environment/escuela_hd/n1_p1.webp" id="2_f1bqs"]
-[ext_resource type="TileSet" path="res://assets/salas/salas_tileset.tres" id="3_aemgq"]
+[ext_resource type="TileSet" uid="uid://dcmtuy4lojo75" path="res://assets/salas/salas_tileset.tres" id="3_aemgq"]
 [ext_resource type="Script" uid="uid://dmpaxgxiroawx" path="res://scripts/salas/mueble_sala.gd" id="4_g6glm"]
 [ext_resource type="PackedScene" path="res://scenes/props/puerta.tscn" id="5_bgqvg"]
 [ext_resource type="Script" uid="uid://dvs012r7oc3om" path="res://scripts/salas/zona_nivel.gd" id="6_0crbq"]
@@ -123,17 +123,12 @@ editor_description = "Las velas de la sala: el juego lee estas (docs/editar_vela
 scale = Vector2(4, 4)
 metadata/_edit_lock_ = true
 
-[node name="Vela 1" parent="Velas" unique_id=1556057114 instance=ExtResource("8_m33rv")]
-z_index = 8
-position = Vector2(304, 138)
-mirando = "izquierda"
-
 [node name="Vela 2" parent="Velas" unique_id=189495580 instance=ExtResource("8_m33rv")]
 z_index = 8
-position = Vector2(94, 162)
+position = Vector2(56, 103)
 mirando = "izquierda"
 
 [node name="Vela 3" parent="Velas" unique_id=380123661 instance=ExtResource("8_m33rv")]
 z_index = 8
-position = Vector2(202, 116)
+position = Vector2(189, 102)
 mirando = "izquierda"

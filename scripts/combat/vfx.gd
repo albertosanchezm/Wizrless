@@ -125,6 +125,12 @@ static func shard_burst(parent: Node, ground_pos: Vector2, h_units: float, tex: 
 	_auto_free(root, 1.0)
 
 
+static func _sin_luz() -> CanvasItemMaterial:
+	var m := CanvasItemMaterial.new()
+	m.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return m
+
+
 static func float_text(parent: Node, pos: Vector2, text: String, color: Color, size := 38) -> void:
 	var l := Label.new()
 	l.text = text
@@ -134,6 +140,7 @@ static func float_text(parent: Node, pos: Vector2, text: String, color: Color, s
 	l.add_theme_constant_override("outline_size", 10)
 	l.position = pos + Vector2(randf_range(-18, 18) - 20, 0)
 	l.z_index = 100
+	l.material = _sin_luz()
 	parent.add_child(l)
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", l.position.y - 70.0, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -349,6 +356,8 @@ static func speech_bubble(parent: Node2D, pos: Vector2, text: String, life := 2.
 	l.add_theme_font_size_override("font_size", Dialogo.FONT_SIZE * 4 * maxi(1, roundi(font / 40.0)))
 	l.add_theme_color_override("font_color", Color("24161a"))
 	pc.add_child(l)
+	pc.material = _sin_luz()          # se lee igual en la penumbra
+	l.use_parent_material = true
 	pc.z_index = 90
 	pc.z_as_relative = false
 	parent.add_child(pc)

@@ -897,7 +897,8 @@ func room_at(p: Vector2) -> String:
 
 ## salas con fondo frontal de prueba (Ajustes.fondo_frontal): sus luces calidas, mas suaves y menos naranjas, para
 ## que el primer plano no tina la pared del fondo ni los muros solidos. [factor de energia, color]
-const LUZ_FRONTAL := [0.55, Color(1.0, 0.8, 0.64)]
+const LUZ_FRONTAL := [Ajustes.luz_velas, Color(1.0, 0.77, 0.57)]
+const LUZ_BRASERO := 0.6      # los braseros y antorchas, ya fuertes, no queman la pared
 var _frontales: Dictionary = {}
 
 
@@ -916,9 +917,45 @@ func luz_frontal(p: Vector2) -> bool:
 	return false
 
 
+const AMBIENTE_FUERA := Color(0.86, 0.82, 0.78)
+
+
+func ambiente() -> Color:
+	## luz general del mundo, fija: la penumbra de los interiores (Ajustes.luz_ambiente). Al aire libre, una luz lisa
+	## repone la diferencia, con el borde difuminado en la ultima casilla
+	if not data.has("fondos"):
+		return AMBIENTE_FUERA
+	var a := Ajustes.luz_ambiente
+	if data.has("cielo_abierto"):
+		var c: Array = data["cielo_abierto"]
+		var r := Rect2i(c[0], c[1], c[2] - c[0], c[3] - c[1]).merge(rooms[data["cielo"]]).grow_individual(1, 20, 20, 3)
+		var img := Image.create_empty(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		for y in r.size.y:
+			img.set_pixel(0, y, Color(1, 1, 1, 0))
+		for x in r.size.x:
+			img.set_pixel(x, r.size.y - 1, Color(1, 1, 1, 0))
+		var l := PointLight2D.new()
+		l.texture = ImageTexture.create_from_image(img)
+		l.texture_scale = T
+		l.color = Color(AMBIENTE_FUERA.r - a.r, AMBIENTE_FUERA.g - a.g, AMBIENTE_FUERA.b - a.b)
+		l.position = (Vector2(r.position) + Vector2(r.size) * 0.5) * T
+		add_child(l)
+	return a
+
+
+func _al_aire(l: PointLight2D) -> bool:
+	if not data.has("cielo_abierto"):
+		return false
+	var c: Array = data["cielo_abierto"]
+	var p := (l.global_position if l.is_inside_tree() else l.position) / T
+	return p.x >= float(c[0]) and p.y < float(rooms[data["cielo"]].end.y)
+
+
 func suaviza_luz(l: PointLight2D) -> void:
-	if luz_frontal(l.position):
-		l.energy *= LUZ_FRONTAL[0]
+	if luz_frontal(l.global_position if l.is_inside_tree() else l.position):   # la de una llama cuelga de ella
+		if not _al_aire(l):
+			l.energy *= LUZ_FRONTAL[0] if l.get_parent() is Llama else LUZ_BRASERO
 		l.color = LUZ_FRONTAL[1]
 
 
