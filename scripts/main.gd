@@ -74,7 +74,8 @@ var _mana_idle := 0.0            # s desde el ultimo lanzamiento
 var exhausted := false           # agotado: no lanza nada hasta recuperar MAGIC.recover_to
 var _queued := ""                # pulsacion en los ultimos MAGIC.input_buffer s del enfriamiento
 var _queued_t := 0.0
-var _slot_prev := ""             # para notar la pulsacion (no el mantener)
+var _held := ""                  # hueco del boton de ataque pulsado; lanza al soltarlo
+var _wait_up := false            # tras un bloqueo, espera a que se suelten los botones
 var _tip_glow: Sprite2D          # luz de la punta del baculo: apagada tras lanzar, encendida al estar listo
 var _tip_ready := true
 var _smoke_t := 0.0
@@ -84,6 +85,7 @@ var _dead_t := 0.0
 var cam_override := Vector2.INF   # vista general del nivel (piloto): camara fija en ese punto
 var bolts := {"lanzados": 0, "aciertos": 0}
 var frame := 0
+var _pose_check := false        # --pose-check: siempre en postura de disparo
 var input_locked := false        # sin ataques (decision del jefe)
 var frozen := false              # sin moverse (cierre del nivel, dialogos)
 var dialogue_active := false     # hay un dialogo abierto: los enemigos no atacan
@@ -96,6 +98,7 @@ var _keys_prev := {}
 var _jump_prev := false
 var _charging: AttackData = null   # ataque con carga (Descarga): sale al acabar
 var _charge_t := 0.0
+var _charge_slot := ""
 var _charge_fx: Node2D
 
 
@@ -104,6 +107,7 @@ func _ready() -> void:
 	mana = MAGIC.max_mana
 	var aura_check := "--aura-check" in OS.get_cmdline_user_args()
 	var pose_check := "--pose-check" in OS.get_cmdline_user_args() or aura_check
+	_pose_check = pose_check
 	var level_demo := "--demo-nivel" in OS.get_cmdline_user_args() or "--nivel-mapa" in OS.get_cmdline_user_args() \
 			or "--novicio-check" in OS.get_cmdline_user_args() or "--guardia-check" in OS.get_cmdline_user_args() or "--muebles-check" in OS.get_cmdline_user_args() \
 			or "--devium-check" in OS.get_cmdline_user_args()
@@ -451,30 +455,17 @@ func read_input() -> Dictionary:
 	return {"move": clampf(move, -1.0, 1.0), "jump_pressed": pressed, "jump_held": jump, "down": down, "aim": aim}
 
 
-func _wanted_slot() -> String:
-	if player_dead:
-		return ""
+func _slots_down() -> Array:
+	## huecos con el boton pulsado, por prioridad
 	if pilot:
-		return pilot.fire_slot()
+		var s: String = pilot.fire_slot() if not (player_dead or input_locked or frozen) else ""
+		return [s] if s != "" else []
 	var lmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 	var rmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT) > 0.5
 	var q := Input.is_physical_key_pressed(KEY_Q) or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
 	var e := Input.is_physical_key_pressed(KEY_E) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
-	if equipped.size() == 1:
-		if lmb:
-			return "b1"
-		if rmb or q:
-			return "p1"
-		return ""
-	if lmb:
-		return "b1"
-	if rmb:
-		return "b2"
-	if q:
-		return "p1"
-	if e:
-		return "p2"
-	return ""
+	var pairs := [["b1", lmb], ["p1", rmb or q]] if equipped.size() == 1 else [["b1", lmb], ["b2", rmb], ["p1", q], ["p2", e]]
+	return pairs.filter(func(p): return p[1]).map(func(p): return p[0])
 
 
 func _pressed(key: Key) -> bool:
@@ -526,9 +517,10 @@ func grant_weapon(b: StringName, title: String) -> void:
 	hud.pulse_slots()
 
 
-func _start_charge(a: AttackData) -> void:
-	## carga (Descarga): gasta al empezar; el orbe crece en la punta del baculo y sale al acabar
+func _start_charge(a: AttackData, slot: String) -> void:
+	## carga (Descarga): gasta al empezar; el orbe crece en la punta del baculo y espera a que se suelte
 	_charging = a
+	_charge_slot = slot
 	_charge_t = a.charge
 	cooldowns[a.id] = a.cooldown
 	_spend(a.mana_cost)
@@ -542,7 +534,9 @@ func _update_charge(delta: float) -> void:
 	var k := 1.0 - clampf(_charge_t / _charging.charge, 0.0, 1.0)
 	_charge_fx.position = halbert.staff_tip()
 	_charge_fx.scale = Vector2.ONE * (0.3 + 1.1 * k) * (1.0 + 0.08 * sin(frame * 0.9))
-	if _charge_t <= 0.0:
+	if _charge_t <= 0.0 and pilot == null and _held == _charge_slot:
+		cooldowns[_charging.id] = _charging.cooldown   # cargado y sin soltar: el enfriamiento cuenta desde que sale
+	elif _charge_t <= 0.0:
 		var a := _charging
 		_cancel_charge()
 		_release_attack(a)
@@ -673,6 +667,7 @@ func _release_attack(a: AttackData) -> bool:
 			return false
 	combat.soul += a.soul_delta
 	halbert.cast_fx()
+	(halbert.get_node("Disparo") as DisparoSonido).lanzar(a)
 	var flash := Vfx.glow_sprite(Color(a.color, 0.9), 90.0)
 	flash.position = halbert.staff_tip()
 	fx.add_child(flash)
@@ -680,6 +675,74 @@ func _release_attack(a: AttackData) -> bool:
 	tw.tween_property(flash, "modulate:a", 0.0, 0.15)
 	tw.tween_callback(flash.queue_free)
 	return true
+
+
+func _update_attack(delta: float) -> void:
+	## pulsar pone a Halbert en postura de disparo y soltar lanza. Los ataques con carga (Descarga) cargan desde que
+	## se pulsa y salen al soltar, o al acabar la carga si se suelta antes. El piloto suelta en cuanto puede lanzar
+	var locked := input_locked or frozen or player_dead
+	var down := _slots_down()
+	if locked:
+		_cancel_charge()
+		_queued_t = 0.0
+		_held = ""
+		_wait_up = pilot == null
+	if _wait_up:   # un boton que venia pulsado de un dialogo o de la muerte no lanza al soltarlo
+		_wait_up = locked or not down.is_empty()
+		down = []
+	var released := ""
+	var pressed := ""
+	if _held != "" and not _held in down:
+		released = _held
+		_held = ""
+	if _held == "" and not down.is_empty():
+		_held = down[0]
+		pressed = _held
+	if _charging:
+		_update_charge(delta)
+		released = ""
+	elif pilot:
+		released = ""   # ya lanzo mientras pulsaba
+	var fresh := released if released != "" and not _charges(released) else pressed
+	var slot := ""
+	if released != "" and not _charges(released):
+		slot = released
+	elif _held != "" and _charging == null and (pilot != null or _charges(_held)):
+		slot = _held
+	var notice := slot != "" and slot == fresh   # avisa una vez por pulsacion, no cada fotograma
+	# soltar justo antes de que acabe el enfriamiento: sale en cuanto este listo
+	_queued_t = maxf(_queued_t - delta, 0.0)
+	if slot == "" and _queued_t > 0.0 and _charging == null:
+		slot = _queued
+	# postura de disparo: con un ataque pulsado, cargando o a punto de salir; si no, el baculo va de baston
+	halbert.attacking = (_held != "" and _slot_attack(_held) != null) or slot != "" or _charging != null or _pose_check
+	var a := _slot_attack(slot) if slot != "" else null
+	if a == null:
+		return
+	var cd: float = cooldowns.get(a.id, 0.0)
+	if cd > 0.0:
+		if notice and cd <= MAGIC.input_buffer:
+			_queued = slot
+			_queued_t = cd + 0.05
+		elif notice:
+			_fizzle(a, false)
+	elif not halbert.aim_in_range():
+		pass   # cursor demasiado atras: no lanza ni gasta (girarse es cosa del jugador)
+	elif exhausted or mana < a.mana_cost:
+		if notice:
+			_fizzle(a, true)   # sin magia: chispazo fallido y la barra se sacude
+	elif a.charge > 0.0:
+		_queued_t = 0.0
+		_start_charge(a, slot)
+	elif _release_attack(a):
+		_queued_t = 0.0
+		cooldowns[a.id] = a.cooldown
+		_spend(a.mana_cost)
+
+
+func _charges(slot: String) -> bool:
+	var a := _slot_attack(slot)
+	return a != null and a.charge > 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -707,40 +770,7 @@ func _physics_process(delta: float) -> void:
 			combat.soul += 10.0
 		if _pressed(KEY_F3):
 			hud.soul_bar.visible = not hud.soul_bar.visible
-	var slot := "" if input_locked or frozen else _wanted_slot()
-	if input_locked or frozen or player_dead:
-		_cancel_charge()
-	if _charging:
-		_update_charge(delta)
-		slot = ""
-	var pressed := slot != "" and slot != _slot_prev
-	_slot_prev = slot
-	# pulsar justo antes de que acabe el enfriamiento: sale en cuanto este listo
-	_queued_t = maxf(_queued_t - delta, 0.0)
-	if slot == "" and _queued_t > 0.0:
-		slot = _queued
-	if slot != "":
-		var a := _slot_attack(slot)
-		var cd: float = cooldowns.get(a.id, 0.0) if a else 0.0
-		if a and cd > 0.0:
-			if pressed and cd <= MAGIC.input_buffer:
-				_queued = slot
-				_queued_t = cd + 0.05
-			elif pressed:
-				_fizzle(a, false)
-		elif a:
-			if not halbert.aim_in_range():
-				pass   # cursor demasiado atras: no lanza ni gasta (girarse es cosa del jugador)
-			elif exhausted or mana < a.mana_cost:
-				if pressed:
-					_fizzle(a, true)   # sin magia: chispazo fallido y la barra se sacude
-			elif a.charge > 0.0:
-				_queued_t = 0.0
-				_start_charge(a)
-			elif _release_attack(a):
-				_queued_t = 0.0
-				cooldowns[a.id] = a.cooldown
-				_spend(a.mana_cost)
+	_update_attack(delta)
 	_update_mana(delta)
 	if _invuln > 0.0:
 		_invuln = maxf(_invuln - delta, 0.0)
@@ -754,6 +784,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not demo:   # sin cursor al jugar (apunta el baculo); en los dialogos vuelve, para elegir respuesta
+		var want := Input.MOUSE_MODE_VISIBLE if dialogue_active else Input.MOUSE_MODE_HIDDEN
+		if Input.mouse_mode != want:
+			Input.mouse_mode = want
 	if camara and cam_override == Vector2.INF:
 		camara.update(delta)   # Phantom Camera (scripts/camara.gd)
 		return

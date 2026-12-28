@@ -219,8 +219,25 @@ def add_outline(a, color):
     return a
 
 
+def _outside(op):
+    """Transparente que llega al borde de la celda sin cruzar nada opaco (4 vecinos): el exterior de la figura."""
+    free = np.pad(~op, 1, constant_values=True)
+    out = np.zeros_like(free)
+    out[0, :] = out[-1, :] = out[:, 0] = out[:, -1] = True
+    while True:
+        grown = out.copy()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            grown |= _shift(out, dx, dy)
+        grown &= free
+        if (grown == out).all():
+            return out[1:-1, 1:-1]
+        out = grown
+
+
 def clean(a, color):
-    """Quita pixeles sueltos (sin vecinos opacos) y contorno que no toca cuerpo."""
+    """Quita pixeles sueltos (sin vecinos opacos) y contorno que no toca cuerpo. El negro encerrado dentro de la
+    figura (la cara bajo la capucha, del mismo color que el contorno) no es contorno huerfano: se conserva."""
+    src = a.copy()
     op = a[..., 3] > 0
     n4 = sum(_shift(op, dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
     a[op & (n4 == 0)] = 0
@@ -229,6 +246,9 @@ def clean(a, color):
     body = op & ~is_ol
     n8 = sum(_shift(body, dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
     a[is_ol & (n8 == 0)] = 0
+    op = a[..., 3] > 0
+    keep = ~op & (src[..., 3] > 0) & ~_outside(op)
+    a[keep] = src[keep]
     return a
 
 

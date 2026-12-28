@@ -35,6 +35,7 @@ var _pulsado := -1.0           # s hasta que la hoja empieza a girar
 @onready var _brillo: Sprite2D = $Boton/Brillo
 @onready var _tecla: Sprite2D = $Tecla
 @onready var _forma: CollisionShape2D = $Cuerpo/Forma
+@onready var _sonido: AudioStreamPlayer = $Sonido
 
 
 func _ready() -> void:
@@ -76,6 +77,7 @@ func abre(animada := true) -> void:
 	if animada:
 		_t = 0.0
 		_pinta(0)
+		_sonido.play()   # al girar la hoja; no al cargar partida
 	else:
 		_pinta(FOTOGRAMAS - 1)
 

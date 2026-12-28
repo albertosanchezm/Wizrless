@@ -1,9 +1,11 @@
 class_name Halbert
 extends CharacterBody2D
-## Halbert en lateral: correr, salto variable con coyote time y buffer, bajar de repisas atravesables, apuntar
-## en cualquier angulo (el cuerpo mira hacia donde apunta y el brazo con el baculo, una pieza de pixel art aparte,
-## gira hasta el angulo exacto; al pintarse en el SubViewport de 640x360 gira sobre la rejilla de pixeles) y lanzar
-## andando o en el aire (breve suspension al lanzar en el aire).
+## Halbert en lateral: camina con el baculo como baston, salto variable con coyote time y buffer, bajar de repisas
+## atravesables y dos posturas:
+## - sin atacar, el baculo va apoyado y dibujado en el cuerpo (animaciones "<nombre>_baston");
+## - con un boton de ataque pulsado (attacking), apunta y lanza al soltarlo (main._update_attack): el brazo con el baculo, una pieza de pixel art aparte, gira
+##   hasta el angulo exacto sobre la rejilla de pixeles. En el suelo no avanza (se gira en el sitio); en el aire
+##   conserva la inercia pero no puede empujar, con una breve suspension al lanzar.
 ## Escena: scenes/characters/halbert.tscn (choque, cuerpo, brazo y capas del alma). La posicion del nodo Brazo es el
 ## hombro. AuraCuerpo y AuraBrazo son las siluetas que solo ve la vista del resplandor (capa de visibilidad 2).
 ## La entrada llega de main.read_input() (teclado/raton/mando o el piloto de la demo).
@@ -21,6 +23,8 @@ const MAX_FALL := 1500.0
 const COYOTE := 0.1
 const BUFFER := 0.1
 const HANG := 0.15                 # suspension al lanzar en el aire
+const AIM_TAIL := 0.2              # quieto, tarda esto en volver a apoyar el baculo tras soltar el ataque
+const CANE := "_baston"            # sufijo de las animaciones con el baculo apoyado
 const DROP_TIME := 0.25            # bajar de una repisa: sin chocar con las atravesables
 ## apuntado: 180 grados hacia donde mira (de recto arriba a recto abajo por delante). Solo se gira con el
 ## movimiento (decision del jugador). Con el cursor detras, el brazo queda en la vertical mas cercana y, si se
@@ -31,6 +35,7 @@ var main: Node
 var gravity := 2.0 * JUMP_H / (T_APEX * T_APEX)
 var jump_v := 2.0 * JUMP_H / T_APEX
 var facing := 1.0
+var attacking := false             # boton de ataque pulsado o hechizo cargando; lo pone main cada fotograma
 var aim := Vector2.RIGHT           # direccion exacta de apuntado
 var aim_angle := 0.0               # grados, -90 abajo .. +90 arriba, respecto a donde mira
 var _meta: Dictionary
@@ -58,6 +63,7 @@ var _drop := 0.0
 var _was_floor := true
 var _landing := 0.0
 var _kick := 0.0
+var _aim_tail := 0.0
 var _jump_held := false
 var _over := 0.0                   # grados que el cursor pasa de la vertical por detras (0 = dentro del rango)
 @onready var body: AnimatedSprite2D = $Cuerpo
@@ -77,7 +83,7 @@ func _ready() -> void:
 	_arm_anims = _meta["arm_layer"]
 	_shoulder = arm.position
 	_eyes_mat = _soul_eyes.material
-	body.play("idle")
+	body.play("idle" + CANE)
 	# luz local tenue que le separa del fondo (Ajustes.luz_halbert o LUZ_HALBERT=1; apagada por defecto)
 	var luz_env := OS.get_environment("LUZ_HALBERT")   # "1" la enciende, "0" la apaga (pruebas)
 	$LuzLocal.enabled = luz_env == "1" or (Ajustes.luz_halbert and luz_env != "0")
@@ -87,7 +93,19 @@ func show_anim(anim: String, secs: float) -> void:
 	## fuerza una animacion durante secs (vitrina de la demo para habilidades sin mecanica)
 	_forced = anim
 	_forced_t = secs
-	body.play(anim)
+	body.play(_pose(anim))
+
+
+func aiming() -> bool:
+	## en postura de disparo (si no, el baculo va apoyado)
+	return attacking or _aim_tail > 0.0
+
+
+func _pose(anim: String) -> String:
+	## la animacion en la postura de ahora; las que no tienen version con baston se quedan igual
+	if not aiming() and body.sprite_frames.has_animation(anim + CANE):
+		return anim + CANE
+	return anim
 
 
 ## Alma -> aura y ojos. Rojo con alma negativa (Legado), azul con positiva (Luz); intensidad y radio crecen con
@@ -160,7 +178,15 @@ func shoulder_global() -> Vector2:
 
 
 func staff_tip() -> Vector2:
-	## punta del baculo segun el angulo dibujado (el disparo sale de donde se ve)
+	## punta del baculo donde se ve: el nudo del baston o, apuntando, segun el angulo dibujado (de ahi sale el disparo)
+	var cane: Dictionary = _meta["staff_tip"]
+	var an := String(body.animation)
+	if cane.has(an) and not aiming():
+		var l: Array = cane[an]
+		var v: Array = l[clampi(body.frame, 0, l.size() - 1)]
+		# al voltear, el dibujo gira sobre el centro de la celda y no sobre los pies: se corre el doble del offset
+		var flip := 2.0 * body.offset.x if facing < 0.0 else 0.0
+		return global_position + Vector2(float(v[0]) * facing + flip, float(v[1]))
 	var a := deg_to_rad(float(_angles[_arm_index()]))
 	return shoulder_global() + Vector2(cos(a) * facing, -sin(a)) * _staff
 
@@ -175,7 +201,7 @@ func _arm_index() -> int:
 
 func _shoulder_shift() -> Vector2:
 	var sh: Dictionary = _meta["arm"]["shoulder_shift"]
-	var an := String(body.animation)
+	var an := String(body.animation).trim_suffix(CANE)
 	if not sh.has(an):
 		return Vector2.ZERO
 	var l: Array = sh[an]
@@ -197,8 +223,11 @@ func _physics_process(delta: float) -> void:
 	var full := rad_to_deg(atan2(-aim.y, aim.x * facing))
 	_over = maxf(absf(full) - 90.0, 0.0)
 	aim_angle = clampf(full, -90.0, 90.0)
-	var target: float = move * RUN * main.speed_multiplier()
-	var acc := (ACCEL if on_floor else AIR_ACCEL) if absf(move) > 0.01 else (FRICTION if on_floor else AIR_ACCEL * 0.5)
+	var walk := 0.0 if attacking else move   # atacando no avanza; move solo le gira
+	var target: float = walk * RUN * main.speed_multiplier()
+	var acc := (ACCEL if on_floor else AIR_ACCEL) if absf(walk) > 0.01 else (FRICTION if on_floor else AIR_ACCEL * 0.5)
+	if attacking and not on_floor:
+		acc = 0.0   # en el aire conserva la inercia: atacar no corta un salto a medias
 	if on_floor:
 		acc *= main.ground_grip(global_position)   # suelo helado: resbala
 	velocity.x = move_toward(velocity.x, target, acc * delta)
@@ -244,6 +273,7 @@ func _on_one_way() -> bool:
 func cast_fx() -> void:
 	## al lanzar: retroceso del brazo, suspension si esta en el aire, pose de lanzar si esta quieto en el suelo
 	_kick = 0.09
+	_aim_tail = AIM_TAIL
 	if not is_on_floor():
 		_hang = HANG
 	elif absf(velocity.x) < 40.0 and _landing <= 0.0 and body.sprite_frames.has_animation("cast"):
@@ -254,8 +284,12 @@ func _animate(delta: float, move: float) -> void:
 	body.flip_h = facing < 0.0
 	arm.flip_h = body.flip_h
 	_landing = maxf(_landing - delta, 0.0)
+	if attacking:
+		_aim_tail = AIM_TAIL
+	else:
+		_aim_tail = maxf(_aim_tail - delta, 0.0) if absf(move) < 0.01 else _kick   # al andar, baston tras el retroceso
 	var on_floor := is_on_floor()
-	var an := String(body.animation)
+	var an := String(body.animation).trim_suffix(CANE)
 	var want := an
 	_forced_t = maxf(_forced_t - delta, 0.0)
 	if _forced_t > 0.0:
@@ -269,12 +303,18 @@ func _animate(delta: float, move: float) -> void:
 		want = "land"
 	elif absf(velocity.x) > 40.0:
 		want = "run"
-	elif an == "cast" and body.is_playing():
+	elif an == "cast" and body.is_playing() and aiming():
 		want = "cast"
 	else:
 		want = "idle"
+	var pose := _pose(want)
 	if want != an:
-		body.play(want)
+		body.play(pose)
+	elif pose != String(body.animation):   # misma animacion en la otra postura: sigue por donde iba
+		var f := body.frame
+		var pr := body.frame_progress
+		body.play(pose)
+		body.set_frame_and_progress(f, pr)
 	if want == "run":
 		# correr hacia atras (apuntando al otro lado): la animacion va al reves
 		var back := signf(velocity.x) != facing

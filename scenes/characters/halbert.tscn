@@ -7,6 +7,14 @@
 [ext_resource type="SpriteFrames" path="res://assets/characters/halbert/halbert_soul.tres" id="5_5g2vm"]
 [ext_resource type="Shader" path="res://shaders/soul_eyes.gdshader" id="6_6urys"]
 [ext_resource type="Texture2D" path="res://assets/characters/halbert/halbert_arm.png" id="7_j4t3m"]
+[ext_resource type="Script" path="res://scripts/pasos.gd" id="8_pasos"]
+[ext_resource type="Script" path="res://scripts/disparo_sonido.gd" id="15_disparo"]
+[ext_resource type="AudioStream" path="res://assets/audio/halbert/bota_1.wav" id="9_bota1"]
+[ext_resource type="AudioStream" path="res://assets/audio/halbert/bota_2.wav" id="10_bota2"]
+[ext_resource type="AudioStream" path="res://assets/audio/halbert/bota_3.wav" id="11_bota3"]
+[ext_resource type="AudioStream" path="res://assets/audio/halbert/bota_4.wav" id="12_bota4"]
+[ext_resource type="AudioStream" path="res://assets/audio/halbert/bota_5.wav" id="13_bota5"]
+[ext_resource type="AudioStream" path="res://assets/audio/halbert/bota_6.wav" id="14_bota6"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_un8xq"]
 shader = ExtResource("2_vjred")
@@ -105,3 +113,14 @@ color = Color(1, 0.9, 0.78, 1)
 energy = 0.4
 texture = SubResource("GradientTexture2D_luzlocal")
 texture_scale = 1.8
+
+[node name="Disparo" type="AudioStreamPlayer" parent="."]
+volume_db = -14.0
+max_polyphony = 3
+script = ExtResource("15_disparo")
+
+[node name="Pasos" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("9_bota1")
+volume_db = -6.0
+script = ExtResource("8_pasos")
+sonidos = Array[AudioStream]([ExtResource("9_bota1"), ExtResource("10_bota2"), ExtResource("11_bota3"), ExtResource("12_bota4"), ExtResource("13_bota5"), ExtResource("14_bota6")])

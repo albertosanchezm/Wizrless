@@ -57,7 +57,7 @@ def run(n=8):
         out.append({
             "_root": {"dy": -round(2 * bob)},
             "torso": {"rot": 9},
-            "hood": {"rot": 3 + 3 * cyc(i, n, 0.1)},
+            "hood": {"rot": -9, "dy": 1 if cyc(i, n, 0.1) > 0.5 else 0},   # deshace el giro del torso: mira al frente
             "cape": {"rot": -24 - 8 * bob, "shear": -4 - 2 * cyc(i, n, 0.3), "z": 0},
             "skirt": {"shear": 3.5 * s, "flare": 1.2 + 1.3 * abs(s)},
             "_feet": [[31 + 7 * s, 62], [27 - 6 * s, 62 + (1 if s > 0 else 0)]] if abs(s) > 0.35 else [[30, 62]],
@@ -290,6 +290,89 @@ def turn(n=2):
     return [{"_root": {"sx": sx}, "cape": {"rot": -10}, "skirt": {"flare": 1}} for sx in (0.7, 0.42)]
 
 
+# ------------------------------------------------------------------------------------------ baston de apoyo
+# Sin atacar, Halbert lleva el baculo como baston: anims "<nombre>_baston". La manga y el baculo son dos piezas
+# (la referencia las trae juntas): se fija donde apoya la punta y donde va la mano, y la manga llega hasta la mano.
+# "_baston" de una pose: tip (px que se adelanta la punta), lift (px que se levanta del suelo), hand (px que se
+# adelanta la mano). Todo por detras del cuerpo, como el brazo que apunta.
+SLEEVE = {"name": "sleeve", "parent": "torso", "pivot": [42, 36], "z": -1,
+          "poly": [[42, 34], [47, 34], [47, 48], [45, 46], [42, 41]]}
+STAFF = {"name": "staff", "parent": None, "pivot": [50.5, 39.5], "z": -2, "rect": [45, 13, 60, 63]}
+STAFF_FOOT = (50.5, 63.5)     # punta que apoya
+STAFF_KNOB = (52.0, 22.0)     # centro del nudo: de ahi salen los brillos
+
+
+class CaneRig(C.Rig):
+    """Rig con el baculo suelto: la matriz de la manga y del baculo sale de _baston, no de la jerarquia."""
+
+    def __init__(self, ref, spec, layers):
+        parts = [SLEEVE, STAFF] + [p for p in spec["parts"] if p["name"] != "staff_arm"]
+        super().__init__(ref, {**spec, "parts": parts}, layers)
+
+    def world(self, name, pose):
+        if name not in ("sleeve", "staff"):
+            return super().world(name, pose)
+        b = pose["_baston"]
+        hx0, hy0 = STAFF["pivot"]
+        length = STAFF_FOOT[1] - hy0
+        foot = (STAFF_FOOT[0] + b.get("tip", 0), STAFF_FOOT[1] - b.get("lift", 0))
+        hand_x = hx0 + b.get("hand", 0)
+        lean = math.asin(max(-0.9, min(0.9, (hand_x - foot[0]) / length)))   # + = nudo hacia delante
+        hand = (hand_x, foot[1] - length * math.cos(lean))
+        off = C.T(*self.off)
+        if name == "staff":
+            return off @ C.local((hx0, hy0), hand[0] - hx0, hand[1] - hy0, math.degrees(lean))
+        px, py = SLEEVE["pivot"]
+        sh = np.linalg.inv(off) @ super().world("torso", pose) @ np.array([px, py, 1.0])
+        a0 = math.degrees(math.atan2(hy0 - py, hx0 - px))
+        a1 = math.degrees(math.atan2(hand[1] - sh[1], hand[0] - sh[0]))
+        k = math.hypot(hand[0] - sh[0], hand[1] - sh[1]) / math.hypot(hx0 - px, hy0 - py)
+        return off @ C.T(sh[0], sh[1]) @ C.R(a1) @ C.S(k, 1) @ C.R(-a0) @ C.T(-px, -py)
+
+
+def _con_baston(poses, keys):
+    return [{**p, "_baston": dict(zip(("tip", "lift", "hand"), k))} for p, k in zip(poses, keys)]
+
+
+def idle_baston(n=8):
+    return _con_baston(idle(n), [(0, 0, 0)] * n)
+
+
+def run_baston(n=8):
+    # la punta apoya 3 fotogramas y retrocede lo que avanza Halbert (470 u/s a 12 fps: 9,8 px por fotograma), asi
+    # que no patina; los otros 5 se levanta y se adelanta. Cuerpo mas erguido que apuntando
+    keys = [(10, 0, 3), (0, 0, 1), (-10, 0, -2), (-9, 3, -1), (-3, 5, 0), (4, 5, 2), (9, 4, 3), (11, 2, 3)]
+    out = []
+    for i, p in enumerate(run(n)):
+        bob = abs(cyc(i, n, 0.25))
+        p["torso"] = {"rot": 5}
+        p["hood"]["rot"] = -5
+        p["_root"] = {"dy": -round(1.4 * bob)}
+        p["cape"] = {"rot": -15 - 6 * bob, "shear": -3 - 2 * cyc(i, n, 0.3), "z": 0}
+        out.append(p)
+    return _con_baston(out, keys)
+
+
+def jump_rise_baston(n=3):
+    return _con_baston(jump_rise(n), [(-3, 2, 0), (-5, 3, 0), (-5, 4, 0)])
+
+
+def jump_apex_baston(n=2):
+    return _con_baston(jump_apex(n), [(-3, 4, 0), (-2, 4, 0)])
+
+
+def fall_baston(n=3):
+    return _con_baston(fall(n), [(2, 5, 1), (3, 6, 1), (2, 6, 1)])
+
+
+def land_baston(n=3):
+    return _con_baston(land(n), [(3, 0, 2), (2, 0, 1), (0, 0, 0)])
+
+
+def hit_baston(n=3):
+    return _con_baston(hit(n), [(1, 3, -3), (1, 2, -2), (0, 0, -1)])
+
+
 # nombre, funcion, fotogramas, bucle, fps, lleva el brazo del baculo en el cuerpo (si no, va la capa que apunta)
 ANIMS = [
     ("idle", idle, 8, True, 6, False),
@@ -314,6 +397,13 @@ ANIMS = [
     ("kneel_out", kneel_out, 3, False, 8, True),
     ("pickup", pickup, 3, False, 10, True),
     ("turn", turn, 2, False, 16, True),
+    ("idle_baston", idle_baston, 8, True, 6, True),
+    ("run_baston", run_baston, 8, True, 12, True),
+    ("jump_rise_baston", jump_rise_baston, 3, False, 12, True),
+    ("jump_apex_baston", jump_apex_baston, 2, True, 8, True),
+    ("fall_baston", fall_baston, 3, True, 10, True),
+    ("land_baston", land_baston, 3, False, 16, True),
+    ("hit_baston", hit_baston, 3, False, 12, True),
 ]
 # formas del Paso: mismo cuerpo, otra paleta
 VARIANTS = [("dash_frost", "dash", "frost"), ("dash_shadow", "dash", "shadow"),
@@ -511,7 +601,9 @@ def main():
     x0, y0, w, h = spec["reference_cell"]
     ref = Image.open(ROOT / spec["reference"]).convert("RGBA").crop((x0, y0, x0 + w, y0 + h))
     eyes_img, cracks_img = soul_layers(np.array(ref))
-    rig = C.Rig(ref, spec, {"eyes": eyes_img, "cracks": cracks_img})
+    aim_rig = C.Rig(ref, spec, {"eyes": eyes_img, "cracks": cracks_img})
+    cane_rig = CaneRig(ref, spec, {"eyes": eyes_img, "cracks": cracks_img})
+    rig = aim_rig
     native = ROOT / "art/pixel/halbert"
     assets = ROOT / "assets/characters/halbert"
     (native / "gif").mkdir(parents=True, exist_ok=True)
@@ -521,10 +613,13 @@ def main():
     results = {}
     metrics = {}
     shifts = {}
+    tips = {}
     for name, fn, n, loop, fps, with_arm in ANIMS:
         if only and name not in only:
             continue
         poses = fn(n)
+        cane = name.endswith("_baston")
+        rig = cane_rig if cane else aim_rig
         hide = () if with_arm else ("staff_arm",)
         frames, eyes, cracks = [], [], []
         for p in poses:
@@ -544,7 +639,14 @@ def main():
             rest = rig.world("staff_arm", {}) @ piv
             shifts[name] = [[round(float(v) * UP, 1) for v in ((rig.world("staff_arm", p) @ piv) - rest)[:2]]
                             for p in poses]
-        metrics[name] = C.metrics(frames, C.post(rig.render({}, hide=hide), rig))
+        else:
+            # nudo del baculo por fotograma, respecto a los pies (unidades de mundo)
+            org = np.array([spec["feet"][0] + rig.off[0], spec["feet"][1] + 1 + rig.off[1]])
+            piece = "staff" if cane else "staff_arm"
+            tips[name] = [[round(float(v) * UP, 1) for v in (rig.world(piece, p) @ np.array([*STAFF_KNOB, 1.0]))[:2] - org]
+                          for p in poses]
+        metrics[name] = C.metrics(frames, C.post(rig.render({"_baston": {}}, hide=hide), rig))
+    rig = aim_rig
     # muerte: la del sprite original (6) + 2 de reposo, en la celda de salida con los pies alineados
     if not only or "death" in only:
         old = Image.open(ROOT / "old/wizrless_2d/assets/sprites/player/death_main.png").convert("RGBA")
@@ -565,6 +667,7 @@ def main():
             continue
         fr, e, c, loop, fps, wa = results[base]
         results[vname] = ([recolor(f, mode) for f in fr], e, c, loop, fps, wa)
+        tips[vname] = tips[base]
     # hojas
     order = [a[0] for a in ANIMS] + ["death", "dash_frost", "dash_shadow"]
     order = [o for o in order if o in results]
@@ -612,6 +715,7 @@ def main():
     meta["arm"] = {"file": "halbert_arm.png", "angles": angles, "cell": [ARM_CELL * UP, ARM_CELL * UP],
                    "shoulder": [(sh[0] + rig.off[0]) * UP - meta["pivot"][0], (sh[1] + rig.off[1]) * UP - meta["pivot"][1]],
                    "length": length * UP, "shoulder_shift": shifts}
+    meta["staff_tip"] = tips   # donde esta el nudo en las anims que llevan el baculo dibujado
     (assets / "halbert_side.json").write_text(json.dumps(meta, indent=1))
     C.write_tres(assets / "halbert.tres", "res://assets/characters/halbert",
                  [(n_, meta["frames"][n_], meta["loop"][n_]) for n_ in order], (W * UP, H * UP), meta["fps"])

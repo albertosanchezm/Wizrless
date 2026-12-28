@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/props/puerta.gd" id="1_puerta"]
 [ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_marco.png" id="2_marco"]
@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_brillo.png" id="4_brillo"]
 [ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_boton.png" id="5_boton"]
 [ext_resource type="Texture2D" path="res://assets/props/escuela/tecla_f.png" id="6_tecla"]
+[ext_resource type="AudioStream" path="res://assets/audio/puertas/puerta_madera.wav" id="7_sonido"]
 
 [sub_resource type="CanvasItemMaterial" id="Mat_suma"]
 blend_mode = 1
@@ -49,6 +50,10 @@ texture = ExtResource("4_brillo")
 z_index = 20
 material = SubResource("Mat_sin_luz")
 texture = ExtResource("6_tecla")
+
+[node name="Sonido" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_sonido")
+volume_db = -10.0
 
 [node name="Cuerpo" type="StaticBody2D" parent="."]
 

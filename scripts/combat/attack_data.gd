@@ -43,6 +43,8 @@ extends Resource
 @export var cast_speed := 1.0
 ## escena del proyectil; vacio = proyectil recto generico (scripts/combat/projectile.gd)
 @export var projectile_scene: PackedScene
+## sonido al lanzarlo (vacio = ninguno)
+@export var sonido: AudioStream
 @export_group("Aspecto")
 @export var projectile_texture: Texture2D
 ## largo visible del proyectil (unidades)

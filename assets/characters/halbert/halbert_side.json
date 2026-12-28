@@ -29,6 +29,13 @@
   "kneel_out": 3,
   "pickup": 3,
   "turn": 2,
+  "idle_baston": 8,
+  "run_baston": 8,
+  "jump_rise_baston": 3,
+  "jump_apex_baston": 2,
+  "fall_baston": 3,
+  "land_baston": 3,
+  "hit_baston": 3,
   "death": 8,
   "dash_frost": 5,
   "dash_shadow": 5
@@ -56,6 +63,13 @@
   "kneel_out": "halbert_kneel_out.png",
   "pickup": "halbert_pickup.png",
   "turn": "halbert_turn.png",
+  "idle_baston": "halbert_idle_baston.png",
+  "run_baston": "halbert_run_baston.png",
+  "jump_rise_baston": "halbert_jump_rise_baston.png",
+  "jump_apex_baston": "halbert_jump_apex_baston.png",
+  "fall_baston": "halbert_fall_baston.png",
+  "land_baston": "halbert_land_baston.png",
+  "hit_baston": "halbert_hit_baston.png",
   "death": "halbert_death.png",
   "dash_frost": "halbert_dash_frost.png",
   "dash_shadow": "halbert_dash_shadow.png"
@@ -83,6 +97,13 @@
   "kneel_out": false,
   "pickup": false,
   "turn": false,
+  "idle_baston": true,
+  "run_baston": true,
+  "jump_rise_baston": false,
+  "jump_apex_baston": true,
+  "fall_baston": true,
+  "land_baston": false,
+  "hit_baston": false,
   "death": false,
   "dash_frost": false,
   "dash_shadow": false
@@ -110,6 +131,13 @@
   "kneel_out": 8,
   "pickup": 10,
   "turn": 16,
+  "idle_baston": 6,
+  "run_baston": 12,
+  "jump_rise_baston": 12,
+  "jump_apex_baston": 8,
+  "fall_baston": 10,
+  "land_baston": 16,
+  "hit_baston": 12,
   "death": 8,
   "dash_frost": 16,
   "dash_shadow": 16
@@ -212,6 +240,34 @@
   "turn": [
    "halbert_turn_eyes.png",
    "halbert_turn_cracks.png"
+  ],
+  "idle_baston": [
+   "halbert_idle_baston_eyes.png",
+   "halbert_idle_baston_cracks.png"
+  ],
+  "run_baston": [
+   "halbert_run_baston_eyes.png",
+   "halbert_run_baston_cracks.png"
+  ],
+  "jump_rise_baston": [
+   "halbert_jump_rise_baston_eyes.png",
+   "halbert_jump_rise_baston_cracks.png"
+  ],
+  "jump_apex_baston": [
+   "halbert_jump_apex_baston_eyes.png",
+   "halbert_jump_apex_baston_cracks.png"
+  ],
+  "fall_baston": [
+   "halbert_fall_baston_eyes.png",
+   "halbert_fall_baston_cracks.png"
+  ],
+  "land_baston": [
+   "halbert_land_baston_eyes.png",
+   "halbert_land_baston_cracks.png"
+  ],
+  "hit_baston": [
+   "halbert_hit_baston_eyes.png",
+   "halbert_hit_baston_cracks.png"
   ],
   "dash_frost": [
    "halbert_dash_frost_eyes.png",
@@ -410,5 +466,425 @@
     ]
    ]
   }
+ },
+ "staff_tip": {
+  "cast_heavy": [
+   [
+    64.2,
+    -185.8
+   ],
+   [
+    23.8,
+    -199.4
+   ],
+   [
+    -10.0,
+    -193.6
+   ],
+   [
+    -15.2,
+    -192.4
+   ],
+   [
+    108.4,
+    -150.2
+   ],
+   [
+    122.0,
+    -72.7
+   ],
+   [
+    122.1,
+    -80.3
+   ],
+   [
+    107.5,
+    -141.5
+   ]
+  ],
+  "dash": [
+   [
+    59.1,
+    -167.3
+   ],
+   [
+    150.5,
+    -105.6
+   ],
+   [
+    162.1,
+    -91.4
+   ],
+   [
+    158.0,
+    -100.6
+   ],
+   [
+    55.7,
+    -172.0
+   ]
+  ],
+  "double_jump": [
+   [
+    104.8,
+    -52.6
+   ],
+   [
+    -47.4,
+    -3.2
+   ],
+   [
+    -96.8,
+    -155.4
+   ],
+   [
+    55.4,
+    -204.8
+   ]
+  ],
+  "glide": [
+   [
+    96.1,
+    -159.0
+   ],
+   [
+    96.1,
+    -159.0
+   ],
+   [
+    96.1,
+    -159.0
+   ]
+  ],
+  "dive": [
+   [
+    115.4,
+    -68.4
+   ],
+   [
+    113.8,
+    -60.6
+   ],
+   [
+    111.6,
+    -53.0
+   ]
+  ],
+  "grapple_throw": [
+   [
+    41.3,
+    -183.4
+   ],
+   [
+    -4.0,
+    -156.4
+   ],
+   [
+    12.7,
+    -169.1
+   ]
+  ],
+  "grapple_hang": [
+   [
+    -6.8,
+    -85.5
+   ],
+   [
+    -18.2,
+    -89.8
+   ],
+   [
+    -6.8,
+    -85.5
+   ],
+   [
+    4.9,
+    -82.7
+   ]
+  ],
+  "swim": [
+   [
+    117.6,
+    -91.0
+   ],
+   [
+    115.2,
+    -45.2
+   ],
+   [
+    115.2,
+    -45.2
+   ],
+   [
+    117.6,
+    -91.0
+   ],
+   [
+    90.7,
+    -128.2
+   ],
+   [
+    90.7,
+    -128.2
+   ]
+  ],
+  "interact": [
+   [
+    75.4,
+    -173.6
+   ],
+   [
+    42.8,
+    -172.7
+   ],
+   [
+    44.3,
+    -175.1
+   ]
+  ],
+  "kneel_in": [
+   [
+    91.9,
+    -155.3
+   ],
+   [
+    99.7,
+    -142.7
+   ],
+   [
+    107.4,
+    -130.4
+   ],
+   [
+    114.9,
+    -118.3
+   ]
+  ],
+  "kneel_loop": [
+   [
+    114.9,
+    -118.3
+   ],
+   [
+    114.9,
+    -118.3
+   ]
+  ],
+  "kneel_out": [
+   [
+    107.4,
+    -130.4
+   ],
+   [
+    99.7,
+    -142.7
+   ],
+   [
+    91.9,
+    -155.3
+   ]
+  ],
+  "pickup": [
+   [
+    100.2,
+    -147.6
+   ],
+   [
+    113.6,
+    -126.0
+   ],
+   [
+    100.2,
+    -147.6
+   ]
+  ],
+  "turn": [
+   [
+    58.8,
+    -168.0
+   ],
+   [
+    35.3,
+    -168.0
+   ]
+  ],
+  "idle_baston": [
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ],
+   [
+    84.0,
+    -168.0
+   ]
+  ],
+  "run_baston": [
+   [
+    75.3,
+    -162.5
+   ],
+   [
+    90.9,
+    -167.6
+   ],
+   [
+    99.0,
+    -156.5
+   ],
+   [
+    103.0,
+    -168.5
+   ],
+   [
+    92.7,
+    -185.9
+   ],
+   [
+    86.1,
+    -187.9
+   ],
+   [
+    78.3,
+    -180.2
+   ],
+   [
+    72.3,
+    -168.5
+   ]
+  ],
+  "jump_rise_baston": [
+   [
+    92.7,
+    -173.9
+   ],
+   [
+    98.5,
+    -175.1
+   ],
+   [
+    98.5,
+    -179.1
+   ]
+  ],
+  "jump_apex_baston": [
+   [
+    92.7,
+    -181.9
+   ],
+   [
+    89.8,
+    -182.9
+   ]
+  ],
+  "fall_baston": [
+   [
+    85.1,
+    -188.1
+   ],
+   [
+    82.1,
+    -191.9
+   ],
+   [
+    85.1,
+    -192.1
+   ]
+  ],
+  "land_baston": [
+   [
+    89.1,
+    -168.1
+   ],
+   [
+    85.1,
+    -168.1
+   ],
+   [
+    84.0,
+    -168.0
+   ]
+  ],
+  "hit_baston": [
+   [
+    60.2,
+    -178.7
+   ],
+   [
+    67.2,
+    -175.4
+   ],
+   [
+    77.1,
+    -168.1
+   ]
+  ],
+  "dash_frost": [
+   [
+    59.1,
+    -167.3
+   ],
+   [
+    150.5,
+    -105.6
+   ],
+   [
+    162.1,
+    -91.4
+   ],
+   [
+    158.0,
+    -100.6
+   ],
+   [
+    55.7,
+    -172.0
+   ]
+  ],
+  "dash_shadow": [
+   [
+    59.1,
+    -167.3
+   ],
+   [
+    150.5,
+    -105.6
+   ],
+   [
+    162.1,
+    -91.4
+   ],
+   [
+    158.0,
+    -100.6
+   ],
+   [
+    55.7,
+    -172.0
+   ]
+  ]
  }
 }
