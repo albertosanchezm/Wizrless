@@ -1,10 +1,10 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cs2hwrvtimt5"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/guardia/guardia_attack.png" id="1_dc1m4"]
-[ext_resource type="Texture2D" path="res://assets/characters/guardia/guardia_death.png" id="2_sec3k"]
-[ext_resource type="Texture2D" path="res://assets/characters/guardia/guardia_hit.png" id="3_sr13b"]
-[ext_resource type="Texture2D" path="res://assets/characters/guardia/guardia_idle.png" id="4_u4lh7"]
-[ext_resource type="Texture2D" path="res://assets/characters/guardia/guardia_run.png" id="5_2ie6p"]
+[ext_resource type="Texture2D" uid="uid://vbsdo7kuyity" path="res://assets/characters/guardia/guardia_attack.png" id="1_dc1m4"]
+[ext_resource type="Texture2D" uid="uid://duembwx7qau0l" path="res://assets/characters/guardia/guardia_death.png" id="2_sec3k"]
+[ext_resource type="Texture2D" uid="uid://dmfn61bxpto7p" path="res://assets/characters/guardia/guardia_hit.png" id="3_sr13b"]
+[ext_resource type="Texture2D" uid="uid://1oc6ulqgq15g" path="res://assets/characters/guardia/guardia_idle.png" id="4_u4lh7"]
+[ext_resource type="Texture2D" uid="uid://cc0jxwpp66b25" path="res://assets/characters/guardia/guardia_run.png" id="5_2ie6p"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_xx0ji"]
 atlas = ExtResource("1_dc1m4")

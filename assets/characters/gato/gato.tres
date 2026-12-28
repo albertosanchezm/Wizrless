@@ -1,13 +1,13 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bhsyo2rmxlf22"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_attack.png" id="1_3p1rf"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_crouch.png" id="2_8mqn7"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_death.png" id="3_24p3u"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_hit.png" id="4_hilav"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_idle.png" id="5_no1ry"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_pounce.png" id="6_jsrdn"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_run.png" id="7_rv44a"]
-[ext_resource type="Texture2D" path="res://assets/characters/gato/gato_walk.png" id="8_sx87s"]
+[ext_resource type="Texture2D" uid="uid://m1ymo1ti8om7" path="res://assets/characters/gato/gato_attack.png" id="1_3p1rf"]
+[ext_resource type="Texture2D" uid="uid://b1f26bxi4ljo8" path="res://assets/characters/gato/gato_crouch.png" id="2_8mqn7"]
+[ext_resource type="Texture2D" uid="uid://b5r8fcs1h7ntf" path="res://assets/characters/gato/gato_death.png" id="3_24p3u"]
+[ext_resource type="Texture2D" uid="uid://beh81n6mgtxnq" path="res://assets/characters/gato/gato_hit.png" id="4_hilav"]
+[ext_resource type="Texture2D" uid="uid://ckreuo3frofei" path="res://assets/characters/gato/gato_idle.png" id="5_no1ry"]
+[ext_resource type="Texture2D" uid="uid://d2qatbcgmgny0" path="res://assets/characters/gato/gato_pounce.png" id="6_jsrdn"]
+[ext_resource type="Texture2D" uid="uid://buqnxge8a0atg" path="res://assets/characters/gato/gato_run.png" id="7_rv44a"]
+[ext_resource type="Texture2D" uid="uid://p84h78dteo7b" path="res://assets/characters/gato/gato_walk.png" id="8_sx87s"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gbsq7"]
 atlas = ExtResource("1_3p1rf")

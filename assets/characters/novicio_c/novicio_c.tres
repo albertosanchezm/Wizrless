@@ -1,10 +1,10 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://dvcvkgufkgq1c"]
 
-[ext_resource type="Texture2D" path="res://assets/characters/novicio_c/novicio_c_attack.png" id="1_edf7b"]
-[ext_resource type="Texture2D" path="res://assets/characters/novicio_c/novicio_c_death.png" id="2_ai4s8"]
-[ext_resource type="Texture2D" path="res://assets/characters/novicio_c/novicio_c_hit.png" id="3_kxty6"]
-[ext_resource type="Texture2D" path="res://assets/characters/novicio_c/novicio_c_idle.png" id="4_w075i"]
-[ext_resource type="Texture2D" path="res://assets/characters/novicio_c/novicio_c_run.png" id="5_ydlrd"]
+[ext_resource type="Texture2D" uid="uid://c21jvc2qygasr" path="res://assets/characters/novicio_c/novicio_c_attack.png" id="1_edf7b"]
+[ext_resource type="Texture2D" uid="uid://cagt3uft7nnj2" path="res://assets/characters/novicio_c/novicio_c_death.png" id="2_ai4s8"]
+[ext_resource type="Texture2D" uid="uid://bologaerklhoj" path="res://assets/characters/novicio_c/novicio_c_hit.png" id="3_kxty6"]
+[ext_resource type="Texture2D" uid="uid://brfrx5ujbjm2s" path="res://assets/characters/novicio_c/novicio_c_idle.png" id="4_w075i"]
+[ext_resource type="Texture2D" uid="uid://dvkbqp3xhuaoh" path="res://assets/characters/novicio_c/novicio_c_run.png" id="5_ydlrd"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gamfi"]
 atlas = ExtResource("1_edf7b")

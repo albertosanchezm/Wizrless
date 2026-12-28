@@ -1,4 +1,4 @@
-[gd_resource type="ParticleProcessMaterial" load_steps=5 format=3]
+[gd_resource type="ParticleProcessMaterial" format=3 uid="uid://dko2boxvybr6u"]
 
 [sub_resource type="Gradient" id="g"]
 offsets = PackedFloat32Array(0, 0.15, 1)
@@ -16,13 +16,11 @@ curve = SubResource("c")
 
 [resource]
 particle_flag_disable_z = true
-emission_shape = 0
 direction = Vector3(0, -1, 0)
 spread = 5.0
 initial_velocity_min = 22.0
 initial_velocity_max = 28.0
 gravity = Vector3(3, -2, 0)
 scale_min = 0.8
-scale_max = 1.0
 scale_curve = SubResource("ct")
 color_ramp = SubResource("gt")
