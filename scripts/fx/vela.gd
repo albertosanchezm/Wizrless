@@ -50,6 +50,8 @@ const TIPOS := {
 			"alcance": 160.0, "intensidad": 0.7, "z": -9},
 }
 
+const Asa := preload("res://scripts/salas/asa.gd")
+
 var _solido: Sprite2D
 
 
@@ -101,6 +103,8 @@ func _refresca() -> void:
 	_solido.texture = tex
 	_solido.flip_h = d["flip"]
 	_solido.position = Vector2(-tex.get_width() * 0.125, -tex.get_height() * 0.25)
+	# el editor solo coge con el raton lo que tiene rectangulo: el dibujo y, encima, la llama
+	Asa.pon(self, Rect2(_solido.position - Vector2(3, 8), tex.get_size() * 0.25 + Vector2(6, 9)))
 	z_index = int(d["z"]) + 20               # por encima de la referencia de la escena
 	queue_redraw()
 
