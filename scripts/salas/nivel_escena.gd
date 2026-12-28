@@ -1,7 +1,7 @@
 @tool
 class_name NivelEscena
 extends Node2D
-## Escena del nivel (scenes/nivel_escuela.tscn): instancia las salas (scenes/salas/<id>.tscn) en su sitio y guarda,
+## Escena del nivel (scenes/nivel_escuela.tscn): instancia las salas (scenes/salas/escuela/<id>.tscn) en su sitio y guarda,
 ## como nodos a la vista, lo que es de todo el nivel (pasos entre salas, huecos cerrados, puertas de combate,
 ## emboscada, cielo abierto, inicio, Devium, disparos de la arena...). Guia: docs/editar_salas.md.
 ## Es la unica fuente del nivel: el juego monta sus datos con datos() (el mismo diccionario que daba el json, ya

@@ -1,7 +1,7 @@
 @tool
 class_name Sala
 extends Node2D
-## Una sala del nivel como escena (scenes/salas/<id>.tscn), editable a mano: docs/editar_salas.md.
+## Una sala del nivel como escena (scenes/salas/escuela/<id>.tscn), editable a mano: docs/editar_salas.md.
 ## La raiz es la esquina de arriba a la izquierda de la sala y va SIEMPRE en (0, 0) en su escena; su sitio en el mundo
 ## (1 casilla = 64) es la posicion de su copia en la escena del nivel (scenes/nivel_escuela.tscn). Sus hijos:
 ## - Fondo: el dibujo de la sala, solo de guia en el editor (el juego pinta el suyo).

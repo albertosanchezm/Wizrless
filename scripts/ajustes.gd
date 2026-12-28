@@ -17,7 +17,7 @@ const inicio_en_arena := false
 ## guardada; N / B sala siguiente / anterior, J quita y pone a los enemigos (empiezan quitados), K captura en
 ## docs/captures/repaso/; nombre de la sala en una esquina; Halbert no muere. false = el juego normal
 const repaso := true
-## el nivel sale de las escenas (scenes/nivel_escuela.tscn y scenes/salas/): las salas que esten alli mandan sobre
+## el nivel sale de las escenas (scenes/nivel_escuela.tscn y scenes/salas/escuela/): las salas que esten alli mandan sobre
 ## el json en lo suyo. false = solo data/levels/escuela_fase1.json, como antes (tambien con NIVEL=json)
 const nivel_escenas := true
 

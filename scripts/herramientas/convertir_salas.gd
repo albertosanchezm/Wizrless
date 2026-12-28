@@ -1,14 +1,14 @@
 extends SceneTree
 ## Conversion de una vez del nivel de la escuela: del json archivado (data/archivo/escuela_fase1.json) a escenas.
 ##   Godot --headless --path . --script res://scripts/herramientas/convertir_salas.gd [-- N1 N2 ...]
-## - Una escena por sala (scenes/salas/<id>.tscn) con su interior y una casilla de borde pintados en Muros y
+## - Una escena por sala (scenes/salas/escuela/<id>.tscn) con su interior y una casilla de borde pintados en Muros y
 ##   Plataformas (con el material de la sala), sus muebles, piezas, puertas, enemigos (y oleadas), altares,
 ##   curaciones, pistas, decorado, dialogos, secretos, salidas y una copia oculta de sus velas.
 ## - scenes/nivel_escuela.tscn: las salas en su sitio y lo que es de todo el nivel como nodos.
 ## No sobrescribe una sala que ya tenga escena, ni la escena del nivel si ya existe (son de Alberto): solo crea lo que
 ## falta. Cada sitio va a la sala que lo contiene (o a la mas cercana). Guarda el orden del json (meta "orden").
 
-const SALAS := "res://scenes/salas/"
+const SALAS := "res://scenes/salas/escuela/"
 const TILESET := "res://assets/salas/salas_tileset.tres"
 const T := 64.0
 const PANO := 8

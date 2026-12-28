@@ -1,7 +1,7 @@
 # Editar las salas en Godot
 
-Cada sala es una escena: `scenes/salas/<id>.tscn` (N1, K2, S1...). `scenes/nivel_escuela.tscn` las coloca en su
-sitio. **Lo que guardas ahí es lo que sale en el juego.** Las escenas son tuyas: ningún generador las escribe.
+Cada sala es una escena: `scenes/salas/escuela/<id>.tscn` (N1, K2, S1...). `scenes/nivel_escuela.tscn` las coloca en su sitio.
+Hay una carpeta por nivel dentro de `scenes/salas/`; la de este es `escuela/`. **Lo que guardas ahí es lo que sale en el juego.** Las escenas son tuyas: ningún generador las escribe.
 
 Godot 4.8 tiene parte de los menús sin traducir; aquí van con el nombre que salen.
 
@@ -15,7 +15,7 @@ Godot 4.8 tiene parte de los menús sin traducir; aquí van con el nombre que sa
 
 ## Abrir una sala
 
-En **FileSystem**, doble clic en `scenes/salas/K2.tscn`. La sala empieza en la esquina de arriba a la izquierda de la
+En **FileSystem**, doble clic en `scenes/salas/escuela/K2.tscn`. La sala empieza en la esquina de arriba a la izquierda de la
 vista; aleja con la **rueda del ratón** para verla entera y muévete con el **botón central**.
 
 ## Mover, borrar, añadir

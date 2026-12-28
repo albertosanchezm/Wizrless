@@ -1,7 +1,7 @@
 @tool
 class_name Vela
 extends Node2D
-## Una vela, para colocarla a mano en el grupo Velas de su sala, scenes/salas/<id>.tscn (guia: docs/editar_velas.md).
+## Una vela, para colocarla a mano en el grupo Velas de su sala, scenes/salas/escuela/<id>.tscn (guia: docs/editar_velas.md).
 ## La posicion es el PIE de la pieza (abajo, en el centro), en pixeles de juego; se ajusta sola al pixel entero.
 ## En el editor se ve lo solido y una llama de muestra (con su alcance al seleccionarla); en el juego Room lee estos
 ## datos (datos()) y pone el sprite y la llama de particulas con su luz: lo que ves aqui cae en el mismo pixel.

@@ -1,11 +1,11 @@
 # Editar las velas de la escuela
 
-Las velas se mueven **en cada sala**, igual que los muebles: `scenes/salas/<id>.tscn` (N1, K2, S1...). Lo que guardas
+Las velas se mueven **en cada sala**, igual que los muebles: `scenes/salas/escuela/<id>.tscn` (N1, K2, S1...). Lo que guardas
 ahí es lo que sale en el juego. `scenes/velas_escuela.tscn`, donde estaban antes, ya no cuenta.
 
 ## Mover una vela
 
-1. En **FileSystem**, doble clic en la sala, por ejemplo `scenes/salas/N1.tscn`.
+1. En **FileSystem**, doble clic en la sala, por ejemplo `scenes/salas/escuela/N1.tscn`.
 2. Clic en la vela y arrástrala. Si cuesta cogerla, elígela en **Scene**, dentro de **Velas**.
 3. **Ctrl+S** y **F5** para verla en el juego.
 

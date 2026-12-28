@@ -1,6 +1,6 @@
 """COMPROBADOR de las velas de la escuela: avisa de las que no tienen apoyo; nunca mueve ni escribe ninguna.
 
-Las velas las coloca Alberto a mano en cada sala, scenes/salas/<id>.tscn (docs/editar_velas.md); esa escena es suya, como sus
+Las velas las coloca Alberto a mano en cada sala, scenes/salas/escuela/<id>.tscn (docs/editar_velas.md); esa escena es suya, como sus
 dibujos: ningun script la sobrescribe. El reparto de partida salio de tools/artgen/velas_escena.py. Lo de abajo es
 la historia de velas.json, que queda solo como punto de partida.
 
@@ -226,9 +226,9 @@ def lee_escena(p):
 
 
 def lee_salas():
-    """las velas del juego: el grupo Velas de cada sala (scenes/salas), con su sitio en scenes/nivel_escuela.tscn"""
+    """las velas del juego: el grupo Velas de cada sala (scenes/salas/escuela), con su sitio en scenes/nivel_escuela.tscn"""
     nivel = (ROOT / "scenes" / "nivel_escuela.tscn").read_text(encoding="utf-8")
-    ruta = {i: p for p, i in re.findall(r'path="res://(scenes/salas/[^"]+)" id="([^"]+)"', nivel)}
+    ruta = {i: p for p, i in re.findall(r'path="res://(scenes/salas/escuela/[^"]+)" id="([^"]+)"', nivel)}
     out = []
     for i, cuerpo in re.findall(r'\[node name="[^"]*" parent="\."[^\]]*instance=ExtResource\("([^"]+)"\)\]\n([^\[]*)', nivel):
         if i not in ruta:
@@ -302,9 +302,9 @@ def tapadas(velas):
 
 
 def main():
-    """COMPROBADOR: lee las velas de scenes/salas (las que edita Alberto) y avisa de las velas sin apoyo. Nunca mueve,
+    """COMPROBADOR: lee las velas de scenes/salas/escuela (las que edita Alberto) y avisa de las velas sin apoyo. Nunca mueve,
     quita ni escribe velas: solo art/velas/informe.txt"""
-    escena = ROOT / "scenes" / "salas"
+    escena = ROOT / "scenes" / "salas" / "escuela"
     mapa, _ = lee_volcado(INFORME.parent / "volcado.txt")
     d = json.loads(NIVEL.read_text(encoding="utf-8"))
     esc = Escuela(mapa, d)
