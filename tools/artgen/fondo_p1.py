@@ -1081,30 +1081,10 @@ def a5():
     return s, acabado(s, img)
 
 
-ROPAS = [(52, 44, 82), (78, 36, 36), (40, 60, 50), (70, 58, 40), (50, 50, 56)]
-
-
-def retrato(d, cx, top, w, h, k):
-    """retrato de un maestro antiguo: marco dorado apagado, fondo oscuro, busto con capucha o barba y su placa"""
-    x0, x1 = cx - w // 2, cx + w // 2
-    ocupa(x0 - 3, top - 3, x1 + 3, top + h + 12, "retrato")
-    d.rectangle((x0 - 3, top - 3, x1 + 3, top + h + 3), fill=(98, 78, 44), outline=CONTORNO)
-    d.rectangle((x0, top, x1, top + h), fill=(30, 26, 28), outline=(70, 54, 32))
-    ropa = ROPAS[k % len(ROPAS)]
-    d.polygon([(cx - 16, top + h), (cx + 16, top + h), (cx + 10, top + h * 0.5), (cx - 10, top + h * 0.5)],
-              fill=ropa, outline=CONTORNO)
-    d.ellipse((cx - 7, top + h * 0.26, cx + 7, top + h * 0.5), fill=(120, 96, 78), outline=CONTORNO)
-    if k % 2:
-        d.polygon([(cx - 10, top + h * 0.44), (cx, top + h * 0.18), (cx + 10, top + h * 0.44)], outline=ropa,
-                  fill=None)                                                    # capucha
-        d.pieslice((cx - 11, top + h * 0.2, cx + 11, top + h * 0.56), 180, 360, fill=ropa)
-    else:
-        d.polygon([(cx - 5, top + h * 0.42), (cx + 5, top + h * 0.42), (cx, top + h * 0.62)], fill=(150, 146, 136))
-    d.rectangle((cx - 10, top + h + 5, cx + 10, top + h + 10), fill=(98, 78, 44), outline=CONTORNO)
-
-
 def a6():
-    """galeria de maestros: retratos de los maestros antiguos en fila sobre un friso de madera; sillar; pocas cosas"""
+    """galeria de maestros: cinco hechiceros de la escuela al oleo en marcos dorados (tools/artgen/retratos_a6.py),
+    el fundador mayor y en el centro, sobre un friso de madera; sillar"""
+    import retratos_a6
     ff = _ff()
     s = Sala("A6")
     img = piedra(s, 0.62)
@@ -1112,11 +1092,11 @@ def a6():
     zocalo(s, img)
     ocupa(16, s.h - 76, s.w - 16, s.h, "friso")
     ff.friso_madera(img, 16, s.w - 16, s.h)
-    d = ImageDraw.Draw(img)
-    for k, cx in enumerate(range(72, s.w - 40, 108)):
-        retrato(d, cx, 44, 44, 64, k)
     medios_pilares(s, img, izq=(0, s.v(65)), der=(0, None))
-    return s, acabado(s, img)
+    img = acabado(s, img)
+    for caja_cuadro in retratos_a6.cuelga(img):      # despues del acabado: conservan color y detalle propios
+        ocupa(*caja_cuadro, "retrato")
+    return s, img
 
 
 # ------------------------------------------------------------------------------------------------ tanda 4
