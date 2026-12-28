@@ -57,7 +57,7 @@ def run(n=8):
         out.append({
             "_root": {"dy": -round(2 * bob)},
             "torso": {"rot": 9},
-            "hood": {"rot": 3 + 3 * cyc(i, n, 0.1)},
+            "hood": {"rot": -9, "dy": 1 if cyc(i, n, 0.1) > 0.5 else 0},   # deshace el giro del torso: mira al frente
             "cape": {"rot": -24 - 8 * bob, "shear": -4 - 2 * cyc(i, n, 0.3), "z": 0},
             "skirt": {"shear": 3.5 * s, "flare": 1.2 + 1.3 * abs(s)},
             "_feet": [[31 + 7 * s, 62], [27 - 6 * s, 62 + (1 if s > 0 else 0)]] if abs(s) > 0.35 else [[30, 62]],
@@ -346,6 +346,7 @@ def run_baston(n=8):
     for i, p in enumerate(run(n)):
         bob = abs(cyc(i, n, 0.25))
         p["torso"] = {"rot": 5}
+        p["hood"]["rot"] = -5
         p["_root"] = {"dy": -round(1.4 * bob)}
         p["cape"] = {"rot": -15 - 6 * bob, "shear": -3 - 2 * cyc(i, n, 0.3), "z": 0}
         out.append(p)
