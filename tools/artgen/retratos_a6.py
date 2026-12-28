@@ -117,8 +117,81 @@ def _alambique(im):
     d.line((40, 53, 48, 53), fill=luz)
 
 
+
+def _brightum(im):
+    """lo que tiene el dibujo de Alberto y el oleo perdio: joya azul engastada en plata en la capucha, ojos sesgados
+    y la sonrisa de dientes"""
+    d = ImageDraw.Draw(im)
+    plata, plata_osc = (142, 142, 140), (78, 80, 82)
+    d.polygon([(28, 12), (31, 16), (31, 20), (28, 24), (25, 20), (25, 16)], fill=plata_osc, outline=(14, 12, 16))
+    d.line((26, 16, 26, 20), fill=plata)
+    d.line((27, 14, 28, 13), fill=plata)
+    d.rectangle((27, 15, 29, 21), fill=(34, 92, 146))
+    d.line((29, 16, 29, 21), fill=(20, 50, 92))
+    d.line((27, 16, 27, 18), fill=(96, 164, 200))
+    d.point((28, 22), fill=(20, 50, 92))
+    ojo, ojo_osc = (118, 176, 166), (62, 112, 106)
+    d.rectangle((23, 27, 34, 29), fill=(8, 6, 10))
+    d.line((23, 27, 24, 27), fill=ojo_osc)
+    d.line((24, 28, 26, 28), fill=ojo)
+    d.line((25, 29, 26, 29), fill=ojo_osc)
+    d.line((33, 27, 34, 27), fill=ojo_osc)
+    d.line((31, 28, 33, 28), fill=ojo)
+    d.line((31, 29, 32, 29), fill=ojo_osc)
+    hueso, medio, encia = (156, 146, 142), (108, 98, 98), (54, 46, 50)
+    for x, y in ((22, 32), (23, 33), (35, 32), (34, 33)):          # comisuras
+        d.point((x, y), fill=medio)
+    for x, y, n in ((24, 34, 2), (26, 35, 3), (28, 35, 4), (30, 35, 4), (32, 35, 2), (33, 34, 2)):
+        d.line((x, y, x, y + n - 1), fill=hueso)
+        d.point((x, y + n - 1), fill=medio)
+    for x, y in ((25, 35), (27, 36), (29, 36), (31, 36)):
+        d.line((x, y, x, y + 1), fill=encia)
+
+
+def _fundador(im):
+    """capucha granate de la Orden con ribete dorado y diadema, en lugar del tocado alto (parecia una mitra)"""
+    a = np.asarray(im).copy()
+    lum = a.astype(np.float32).mean(axis=2)
+    H, W = lum.shape
+    yy, xx = np.mgrid[0:H, 0:W]
+    pelo = np.zeros((H, W), bool)                                  # pelo y cara: dentro del arco de la frente
+    pelo[25:, :] = lum[25:, :] > 62
+    pelo &= ~((yy < 35) & (np.hypot((xx - 35.5) / 11.5, (yy - 36) / 11.0) > 1.0))
+    fuera = (yy < 35) & (xx > 19) & (xx < 52) & ~pelo & (np.hypot((xx - 35.5) / 10.5, (yy - 36) / 10.0) > 1.0)
+    k = np.clip((xx - 18) / 36.0, 0, 1)[..., None]                 # el fondo del cuadro, de un lado al otro
+    a[fuera] = (a[:, 18:19] * (1 - k) + a[:, 54:55] * k).astype(np.uint8)[fuera]
+    m = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(m).polygon([(34, 10), (40, 11), (47, 17), (52, 27), (55, 40), (58, 52), (63, 63), (50, 66), (22, 66),
+                               (7, 63), (12, 52), (16, 40), (19, 27), (25, 16)], fill=255)
+    m = np.asarray(m) > 0
+    cara = np.hypot((xx - 35.5) / 10.5, (yy - 43) / 17.0) <= 1
+    cap = m & ~pelo & ~cara & ((lum < 52) | (yy < 35)) & (yy < 64)
+    cap &= ~((xx >= 51) & (xx <= 58) & (yy >= 55))                 # el cristal de sal queda delante
+    tonos = np.array([(26, 9, 16), (44, 12, 20), (68, 18, 26), (92, 28, 32), (116, 44, 42)])
+    v = 2.6 - (xx - 24) / 13.0 - np.clip(yy - 30, 0, 40) / 34.0
+    v += 0.8 * np.sin((np.hypot(xx - 36, (yy - 40) * 0.8)) * 0.9 + xx * 0.12)          # pliegues
+    a[cap] = tonos[np.clip(np.round(v), 0, 4).astype(int)][cap]
+    v = np.pad(m, 1)
+    canto = cap & ~(v[:-2, 1:-1] & v[1:-1, :-2] & v[1:-1, 2:])
+    a[canto] = (24, 10, 16)
+    r = np.hypot((xx - 35.5) / 12.5, (yy - 36) / 13.0)            # ribete de la abertura
+    rib = cap & (yy < 37) & (r > 0.93) & (r < 1.07)
+    a[rib] = np.where((xx < 38)[rib][:, None], (146, 108, 40), (96, 64, 28))
+    im.paste(Image.fromarray(a))
+    d = ImageDraw.Draw(im)
+    for x in range(26, 46):                                        # diadema sobre la frente
+        y = 31 - round(2.4 * math.sqrt(max(0, 1 - ((x - 35.5) / 10.5) ** 2)))
+        claro = x < 39
+        d.point((x, y), fill=(170, 130, 58) if claro else (112, 78, 34))
+        d.point((x, y + 1), fill=(122, 86, 36) if claro else (78, 50, 26))
+        d.point((x, y + 2), fill=(86, 52, 32) if claro else (44, 24, 20))
+    d.rectangle((33, 26, 37, 31), fill=(156, 118, 52), outline=(84, 54, 28))
+    d.rectangle((34, 27, 36, 30), fill=(112, 26, 36))
+    d.line((34, 27, 34, 28), fill=(178, 84, 80))
+
+
 # retoques a mano sobre el lienzo ya reducido
-RETOQUES = {"alambique": _alambique}
+RETOQUES = {"alambique": _alambique, "brightum": _brightum, "fundador": _fundador}
 
 
 def lienzo(quien):
