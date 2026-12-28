@@ -45,8 +45,8 @@ var _halo: GradientTexture2D
 ## Las llamas van en su propia capa, sin oscurecer
 const MUEBLES_TONO := Color(0.7, 0.66, 0.7)
 ## halo y luz por tipo de llama: [escala del halo, opacidad, radio de la luz, energia]. Las velas, suaves
-const FLAME_LIGHT := {"vela": [1.6, 0.45, 150.0, 0.25], "cirio": [2.4, 0.6, 200.0, 0.2],
-		"brasero": [6.0, 1.0, 380.0, 0.6]}
+const FLAME_LIGHT := {"vela": [1.6, 0.45, 440.0, 0.3], "cirio": [2.4, 0.6, 440.0, 0.4],
+		"brasero": [6.0, 1.0, 380.0, 0.4]}
 var _t := 0.0
 var _room_name := ""
 

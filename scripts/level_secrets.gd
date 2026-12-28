@@ -5,7 +5,8 @@ extends Node2D
 ##                      Lo rompe un golpe potente (la Descarga); el Dardo solo levanta polvo, como pista.
 ##   "zonas_secretas":  [{id, sala, paso, barrera, repisas, objeto, poder, premio}]  a la vista. Una "barrera" con
 ##                      poder "Paso" se deshace al tocarla con el Paso ya conseguido; con poder "Apertura" la zona
-##                      sigue maciza y solo se ve el sello.
+##                      sigue maciza y solo se ve el sello. Con "oculta": true la sala no se ve hasta entrar: es
+##                      piedra, y su paso, una boca a oscuras; se descubre cuando Halbert pone los pies dentro.
 ##   "cierres":         [[pieza, x, y0, y1]]  reja, puerta, barrera (fijas) y atajo (puerta que se abre desde su
 ##                      derecha y queda abierta)
 ## Coordenadas en tiles, como el resto del json.
@@ -24,6 +25,7 @@ var found: Array = []              # ids recogidos, en orden
 var walls := {}                    # id -> FalseWall en pie
 var _items := {}                   # id -> Node2D
 var _hidden := {}                  # id -> nodos (muebles) que aparecen al abrir la sala
+var _ocultas := {}                 # id -> [ficha, sombra] de las zonas "oculta" sin descubrir
 var _barriers: Array = []          # barreras de luz que se abren con el Paso
 var _shortcuts: Array = []
 var _t := 0.0
@@ -57,11 +59,15 @@ func setup(l: Level) -> void:
 
 
 func hidden_id(foot: Vector2) -> String:
-	## muro falso cuya sala tapada contiene ese punto ("" si ninguno): sus muebles no se ven hasta abrirla
-	for s in level.data.get("muros_falsos", []):
+	## muro falso o zona oculta cuya sala tapada contiene ese punto ("" si ninguno): sus muebles no se ven hasta abrirla
+	for s in level.data.get("muros_falsos", []) + level.data.get("zonas_secretas", []).filter(_es_oculta):
 		if _px(s["sala"]).grow(1.0).has_point(foot):
 			return s["id"]
 	return ""
+
+
+static func _es_oculta(z: Dictionary) -> bool:
+	return bool(z.get("oculta", false)) and z.has("sala") and z.has("paso")
 
 
 func hide_until_open(id: String, n: CanvasItem) -> void:
@@ -87,7 +93,9 @@ func _ready() -> void:
 			add_child(b)
 			if z["poder"] == "Paso":
 				_barriers.append(b)
-		_item(z, true)
+		_item(z, not _es_oculta(z))
+		if _es_oculta(z):
+			_tapa(z)
 	for c in level.data.get("cierres", []):
 		var r := Rect2(float(c[1]) * T, float(c[2]) * T, T, float(c[3] - c[2]) * T)
 		match String(c[0]):
@@ -101,6 +109,47 @@ func _ready() -> void:
 				var n := _bars(r, load(PIEZAS + "puerta.png"))
 				if c[0] == "atajo":
 					_shortcuts.append([n, r])
+
+
+func _tapa(z: Dictionary) -> void:
+	## zona oculta: piedra a los lados del paso y, sobre el, una boca que se pierde en lo oscuro (por delante de
+	## Halbert: si salta y asoma la cabeza, tampoco se ve nada)
+	var s: Array = z["sala"]
+	var p: Array = z["paso"]
+	for lado in [[s[0], p[0]], [p[2], s[2]]]:
+		if lado[1] > lado[0]:
+			main.room.muro(Rect2i(int(lado[0]), int(s[1]), int(lado[1] - lado[0]), int(s[3] - s[1])))
+	var r := _px(p)
+	var techo := float(s[1]) * T
+	var sombra := Node2D.new()
+	sombra.z_index = 40
+	for tramo in [[r.end.y, r.position.y + 0.4 * T, 0.0, 1.0], [r.position.y + 0.4 * T, techo, 1.0, 1.0]]:
+		var q := Polygon2D.new()
+		q.polygon = PackedVector2Array([Vector2(r.position.x, tramo[1]), Vector2(r.end.x, tramo[1]),
+				Vector2(r.end.x, tramo[0]), Vector2(r.position.x, tramo[0])])
+		var a := Color(0.03, 0.02, 0.03, tramo[2])
+		var b := Color(a, tramo[3])
+		q.vertex_colors = PackedColorArray([b, b, a, a])
+		sombra.add_child(q)
+	add_child(sombra)
+	_ocultas[z["id"]] = [z, sombra]
+
+
+func _descubre(id: String, quiet := false) -> void:
+	var z: Dictionary = _ocultas[id][0]
+	var sombra: Node2D = _ocultas[id][1]
+	_ocultas.erase(id)
+	main.room.carve([z["sala"]], [])
+	for n in _hidden.get(id, []):
+		n.visible = true
+	if _items.has(id):
+		_items[id].visible = true
+	if quiet:
+		sombra.queue_free()
+		return
+	var tw := sombra.create_tween()
+	tw.tween_property(sombra, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(sombra.queue_free)
 
 
 func _px(r: Array) -> Rect2:
@@ -203,13 +252,16 @@ func _take(id: String) -> void:
 
 # ---------------------------------------------------------------- partida
 func save_state() -> Dictionary:
-	return {"objetos": found, "muros": walls.keys(), "atajos": _shortcuts.map(func(s): return s[1].position.x)}
+	return {"objetos": found, "muros": walls.keys(), "ocultas": _ocultas.keys(), "atajos": _shortcuts.map(func(s): return s[1].position.x)}
 
 
 func load_state(d: Dictionary) -> void:
 	for id in walls.keys():
 		if not id in d["muros"]:
 			open_wall(walls[id], true)
+	for id in _ocultas.keys():         # las partidas de antes no lo guardan: solo se da por vista la del premio cogido
+		if not id in d.get("ocultas", _ocultas.keys()) or id in d["objetos"]:
+			_descubre(id, true)
 	for id in d["objetos"]:            # ya recogidos: su mejora va en la vida y la magia guardadas
 		if _items.has(id):
 			_items[id].queue_free()
@@ -266,6 +318,9 @@ func _process(delta: float) -> void:
 	if main.player_dead:
 		return
 	var h: Vector2 = main.halbert.position
+	for id in _ocultas.keys():
+		if _px(_ocultas[id][0]["paso"]).has_point(h):
+			_descubre(id)
 	for id in _items.keys():
 		if _items[id].visible and h.distance_to(_items[id].position + Vector2(0, 40)) < 80.0:
 			_take(id)

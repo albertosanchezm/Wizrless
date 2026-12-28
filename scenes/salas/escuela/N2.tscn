@@ -38,7 +38,7 @@ metadata/_edit_lock_ = true
 metadata/_edit_lock_ = true
 
 [node name="3A" type="Node2D" parent="Muebles" unique_id=1540240790]
-position = Vector2(608, 832)
+position = Vector2(1168, 832)
 script = ExtResource("4_4jj7b")
 pieza = "3A"
 metadata/_edit_group_ = true
@@ -113,6 +113,7 @@ datos = {
 "id": "Z1",
 "nombre": "Desván",
 "objeto": [4.0, 9.0],
+"oculta": true,
 "paso": [14.0, 9.0, 22.0, 11.0],
 "poder": "Hielo o Ascenso",
 "premio": "Carta: Escarcha en los talones",
