@@ -11,12 +11,18 @@ extends Node2D
 ## Con `nombre`, la clave es un diccionario nombre -> valor (cerrados). Con `unico`, un solo valor (cielo_abierto).
 
 const T := 64.0
+const Asa := preload("res://scripts/salas/asa.gd")
 
 @export var clave := "pasos":
 	set(v):
 		clave = v
+		_asa()
 		queue_redraw()
-@export var nombre := ""
+@export var nombre := "":
+	set(v):
+		nombre = v
+		_asa()
+		queue_redraw()
 @export var tamano := Vector2i(1, 1):
 	set(v):
 		tamano = v
@@ -27,6 +33,19 @@ const T := 64.0
 @export var sufijo: Array = []
 @export var campos: Dictionary = {}
 @export var campo := "zona"
+
+
+func _ready() -> void:
+	_asa()
+
+
+func _texto() -> String:
+	return clave + (" " + nombre if nombre != "" else "") + (" " + str(prefijo[0]) if not prefijo.is_empty() else "")
+
+
+func _asa() -> void:
+	## se coge por la etiqueta, para que el rectangulo no tape lo que hay dentro
+	Asa.pon(self, Asa.mide(_texto(), Vector2.ZERO, 24))
 
 
 func origen() -> Vector2:
@@ -73,5 +92,4 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, Vector2(tamano) * T)
 	draw_rect(r, Color(col, 0.12))
 	draw_rect(r, col, false, 4.0)
-	var txt := clave + (" " + nombre if nombre != "" else "") + (" " + str(prefijo[0]) if not prefijo.is_empty() else "")
-	draw_string(ThemeDB.fallback_font, Vector2(6, 26), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
+	Asa.etiqueta(self, _texto(), Vector2.ZERO, 24, col)

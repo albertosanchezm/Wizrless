@@ -11,7 +11,6 @@
 [ext_resource type="PackedScene" path="res://scenes/fx/vela.tscn" id="9_3xn64"]
 
 [node name="N5" type="Node2D" unique_id=1461851069]
-position = Vector2(11840, 2176)
 script = ExtResource("1_uk3au")
 id = "N5"
 nombre = "Lavatorio"
@@ -24,80 +23,100 @@ z_index = -30
 scale = Vector2(4, 4)
 texture = ExtResource("2_s1b1x")
 centered = false
+metadata/_edit_lock_ = true
 
 [node name="Muros" type="TileMapLayer" parent="." unique_id=2042042707]
 tile_map_data = PackedByteArray("AAD/////AAAAAAEAAAAAAP//AAABAAEAAAABAP//AAACAAEAAAACAP//AAADAAEAAAADAP//AAAEAAEAAAAEAP//AAAFAAEAAAAFAP//AAAGAAEAAAAGAP//AAAHAAEAAAAHAP//AAAAAAEAAAAIAP//AAABAAEAAAAJAP//AAACAAEAAAAKAP//AAADAAEAAAALAP//AAAEAAEAAAAMAP//AAAFAAEAAAANAP//AAAGAAEAAAAOAP//AAAHAAEAAAAPAP//AAAAAAEAAAAQAP//AAABAAEAAAARAP//AAACAAEAAAASAP//AAADAAEAAAATAP//AAAEAAEAAAAUAP//AAAFAAEAAAAVAP//AAAGAAEAAAAWAP//AAAHAAEAAAAXAP//AAAAAAEAAAAYAP//AAABAAEAAAAZAP//AAACAAEAAAAaAP//AAADAAEAAAAnAP//AAAAAAEAAAD//wAAAAAAAAIAAAAnAAAAAAAAAAIAAAD//wEAAAAAAAMAAAAnAAEAAAAAAAMAAAD//wIAAAAAAAQAAAAnAAIAAAAAAAQAAAD//wMAAAAAAAUAAAAnAAMAAAAAAAUAAAD//wQAAAAAAAYAAAAnAAQAAAAAAAYAAAD//wUAAAAAAAcAAAAnAAUAAAAAAAcAAAD//wYAAAAAAAAAAAAnAAYAAAAAAAAAAAD//wcAAAAAAAEAAAAnAAcAAAAAAAEAAAD//wgAAAAAAAIAAAAnAAgAAAAAAAIAAAD//wkAAAAAAAMAAAAnAAkAAAAAAAMAAAAnAAoAAAAAAAQAAAAnAAsAAAAAAAUAAAAnAAwAAAAAAAYAAAAnAA0AAAAAAAcAAAAnAA4AAAAAAAAAAAD//w8AAAAAAAEAAAAAAA8AAAABAAEAAAABAA8AAAACAAEAAAACAA8AAAADAAEAAAADAA8AAAAEAAEAAAAEAA8AAAAFAAEAAAAFAA8AAAAGAAEAAAAGAA8AAAAHAAEAAAAHAA8AAAAAAAEAAAAIAA8AAAABAAEAAAAJAA8AAAACAAEAAAAKAA8AAAADAAEAAAALAA8AAAAEAAEAAAAMAA8AAAAFAAEAAAANAA8AAAAGAAEAAAAOAA8AAAAHAAEAAAAPAA8AAAAAAAEAAAAQAA8AAAABAAEAAAARAA8AAAACAAEAAAASAA8AAAADAAEAAAATAA8AAAAEAAEAAAAUAA8AAAAFAAEAAAAVAA8AAAAGAAEAAAAWAA8AAAAHAAEAAAAXAA8AAAAAAAEAAAAYAA8AAAABAAEAAAAZAA8AAAACAAEAAAAaAA8AAAADAAEAAAAbAA8AAAAEAAEAAAAcAA8AAAAFAAEAAAAdAA8AAAAGAAEAAAAeAA8AAAAHAAEAAAAfAA8AAAAAAAEAAAAgAA8AAAABAAEAAAAhAA8AAAACAAEAAAAiAA8AAAADAAEAAAAjAA8AAAAEAAEAAAAkAA8AAAAFAAEAAAAlAA8AAAAGAAEAAAAmAA8AAAAHAAEAAAAnAA8AAAAAAAEAAAA=")
 tile_set = ExtResource("3_l178q")
+metadata/_edit_lock_ = true
 
 [node name="Plataformas" type="TileMapLayer" parent="." unique_id=1619021290]
 tile_map_data = PackedByteArray("AAAhAAAAAQAAAAAAAAAiAAAAAQABAAAAAAAjAAAAAQABAAAAAAAkAAAAAQABAAAAAAAlAAAAAQACAAAAAAAmAAAAAQADAAAAAAAbAAMAAQAAAAAAAAAcAAMAAQABAAAAAAAdAAMAAQACAAAAAAAeAAMAAQABAAAAAAAfAAMAAQABAAAAAAAgAAMAAQADAAAAAAAhAAYAAQAAAAAAAAAiAAYAAQABAAAAAAAjAAYAAQABAAAAAAAkAAYAAQABAAAAAAAlAAYAAQACAAAAAAAmAAYAAQADAAAAAAARAAkAAQAAAAAAAAASAAkAAQABAAAAAAATAAkAAQABAAAAAAAUAAkAAQABAAAAAAAVAAkAAQACAAAAAAAWAAkAAQABAAAAAAAXAAkAAQADAAAAAAAbAAkAAQAAAAAAAAAcAAkAAQABAAAAAAAdAAkAAQACAAAAAAAeAAkAAQABAAAAAAAfAAkAAQABAAAAAAAgAAkAAQADAAAAAAAHAAwAAQAAAAAAAAAIAAwAAQABAAAAAAAJAAwAAQACAAAAAAAKAAwAAQABAAAAAAALAAwAAQABAAAAAAAMAAwAAQABAAAAAAANAAwAAQACAAAAAAAOAAwAAQADAAAAAAAhAAwAAQAAAAAAAAAiAAwAAQABAAAAAAAjAAwAAQABAAAAAAAkAAwAAQABAAAAAAAlAAwAAQACAAAAAAAmAAwAAQADAAAAAAA=")
 tile_set = ExtResource("3_l178q")
+metadata/_edit_lock_ = true
 
 [node name="Muebles" type="Node2D" parent="." unique_id=1519277332]
+metadata/_edit_lock_ = true
 
 [node name="5B" type="Node2D" parent="Muebles" unique_id=765789997]
 position = Vector2(160, 960)
 script = ExtResource("4_3jq4o")
 pieza = "5B"
+metadata/_edit_group_ = true
 metadata/orden = 13
 
 [node name="4A" type="Node2D" parent="Muebles" unique_id=1207954956]
 position = Vector2(736, 960)
 script = ExtResource("4_3jq4o")
 pieza = "4A"
+metadata/_edit_group_ = true
 metadata/orden = 14
 
 [node name="4A 2" type="Node2D" parent="Muebles" unique_id=687506953]
 position = Vector2(1248, 960)
 script = ExtResource("4_3jq4o")
 pieza = "4A"
+metadata/_edit_group_ = true
 metadata/orden = 15
 
 [node name="Piezas" type="Node2D" parent="." unique_id=903023010]
+metadata/_edit_lock_ = true
 
 [node name="pila" type="Node2D" parent="Piezas" unique_id=281676915]
 position = Vector2(416, 960)
 script = ExtResource("5_8ftfp")
 pieza = "pila"
+metadata/_edit_group_ = true
 metadata/orden = 91
 
 [node name="pila 2" type="Node2D" parent="Piezas" unique_id=1978499462]
 position = Vector2(992, 960)
 script = ExtResource("5_8ftfp")
 pieza = "pila"
+metadata/_edit_group_ = true
 metadata/orden = 92
 
 [node name="Puertas" type="Node2D" parent="." unique_id=563884808]
+metadata/_edit_lock_ = true
 
 [node name="Enemigos" type="Node2D" parent="." unique_id=1840982944]
+metadata/_edit_lock_ = true
 
 [node name="gato" type="Node2D" parent="Enemigos" unique_id=1122647420]
 position = Vector2(1376, 960)
 script = ExtResource("6_jqcmu")
 tipo = "gato"
+metadata/_edit_group_ = true
 metadata/orden = 133
 
 [node name="gato 2" type="Node2D" parent="Enemigos" unique_id=613960742]
 position = Vector2(288, 960)
 script = ExtResource("6_jqcmu")
 tipo = "gato"
+metadata/_edit_group_ = true
 metadata/orden = 134
 
 [node name="Altares" type="Node2D" parent="." unique_id=509476274]
+metadata/_edit_lock_ = true
 
 [node name="Secretos" type="Node2D" parent="." unique_id=35478454]
+metadata/_edit_lock_ = true
 
 [node name="Dialogos" type="Node2D" parent="." unique_id=81474374]
+metadata/_edit_lock_ = true
 
 [node name="Decorado" type="Node2D" parent="." unique_id=500697863]
+metadata/_edit_lock_ = true
 
 [node name="curacione" type="Node2D" parent="Decorado" unique_id=830889248]
 position = Vector2(1312, 576)
 script = ExtResource("7_dt606")
 clave = "curaciones"
+metadata/_edit_group_ = true
 metadata/orden = 170
 
 [node name="Salidas" type="Node2D" parent="." unique_id=1007633145]
+metadata/_edit_lock_ = true
 
 [node name="Salida arriba 1" type="Node2D" parent="Salidas" unique_id=1795871882]
 position = Vector2(1728, -384)
@@ -105,6 +124,7 @@ script = ExtResource("8_bgwsk")
 tamano = Vector2i(12, 6)
 lado = "arriba"
 destino = "N4 Dormitorio común"
+metadata/_edit_group_ = true
 
 [node name="Salida izquierda 2" type="Node2D" parent="Salidas" unique_id=691743948]
 position = Vector2(-192, 640)
@@ -112,32 +132,33 @@ script = ExtResource("8_bgwsk")
 tamano = Vector2i(3, 5)
 lado = "izquierda"
 destino = "N6 Sala de estudio"
+metadata/_edit_group_ = true
 
 [node name="Emboscada" type="Node2D" parent="." unique_id=1850073700]
+metadata/_edit_lock_ = true
 
 [node name="Velas" type="Node2D" parent="." unique_id=1007118485]
 editor_description = "Copia. Las velas se editan aun en scenes/velas_escuela.tscn."
 visible = false
-position = Vector2(-11840, -2176)
 scale = Vector2(4, 4)
 metadata/_edit_lock_ = true
 
 [node name="Vela 1" parent="Velas" unique_id=2026489389 instance=ExtResource("9_3xn64")]
-position = Vector2(2984, 784)
+position = Vector2(24, 240)
 tipo = "pie"
 metadata/_edit_lock_ = true
 
 [node name="Vela 2" parent="Velas" unique_id=778931234 instance=ExtResource("9_3xn64")]
-position = Vector2(3577, 594)
+position = Vector2(617, 50)
 mirando = "izquierda"
 metadata/_edit_lock_ = true
 
 [node name="Vela 3" parent="Velas" unique_id=638443008 instance=ExtResource("9_3xn64")]
-position = Vector2(3577, 642)
+position = Vector2(617, 98)
 mirando = "izquierda"
 metadata/_edit_lock_ = true
 
 [node name="Vela 4" parent="Velas" unique_id=197864162 instance=ExtResource("9_3xn64")]
-position = Vector2(3577, 706)
+position = Vector2(617, 162)
 mirando = "izquierda"
 metadata/_edit_lock_ = true

@@ -9,18 +9,33 @@ extends Node2D
 ## Con `unico`, la clave es ese valor y no una lista (inicio, devium).
 
 const T := 64.0
+const Asa := preload("res://scripts/salas/asa.gd")
 const COLORES := {"altares": Color(0.5, 0.8, 1.0), "altares_padre": Color(0.7, 0.5, 1.0), "curaciones": Color(1.0, 0.4, 0.45),
 		"inicio": Color(0.4, 1.0, 0.4), "inicio_en_arena": Color(0.4, 0.8, 0.4), "devium": Color(1.0, 0.3, 0.9)}
 
 @export var clave := "altares":
 	set(v):
 		clave = v
+		_asa()
 		queue_redraw()
 @export_enum("punto", "x", "dict") var forma := "punto"
 @export var unico := false
 @export var prefijo: Array = []
 @export var sufijo: Array = []
 @export var campos: Dictionary = {}
+
+
+func _ready() -> void:
+	_asa()
+
+
+func _alto() -> float:
+	## el decorado (altar, fuente...) se marca mas arriba: suele compartir sitio con el altar que funciona
+	return 72.0 if clave == "decorado" else 0.0
+
+
+func _asa() -> void:
+	Asa.pon(self, Rect2(-26, -46 - _alto(), 52, 52))
 
 
 func casilla() -> Vector2:
@@ -56,6 +71,9 @@ func _draw() -> void:
 	var col: Color = COLORES.get(clave, Color(1.0, 0.85, 0.4))
 	if forma == "x":
 		draw_line(Vector2(0, -6 * T), Vector2(0, T), col, 4.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(0, -40), Vector2(20, -20), Vector2(0, 0), Vector2(-20, -20)]), col)
+	var h := Vector2(0, -_alto())
+	if h.y < 0.0:
+		draw_line(Vector2.ZERO, h, col, 3.0)
+	draw_colored_polygon(PackedVector2Array([h + Vector2(0, -40), h + Vector2(20, -20), h, h + Vector2(-20, -20)]), col)
 	var txt := clave if prefijo.is_empty() else "%s %s" % [clave, prefijo[0]]
-	draw_string(ThemeDB.fallback_font, Vector2(-40, -52), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)
+	draw_string(ThemeDB.fallback_font, h + Vector2(-40, -52), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, col)

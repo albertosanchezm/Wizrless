@@ -1,50 +1,67 @@
-# Editar las salas en el editor
+# Editar las salas en Godot
 
-El nivel de la escuela está pasando de un archivo de datos (`data/levels/escuela_fase1.json`) a escenas de Godot:
-una por sala en `scenes/salas/<id>.tscn` y la del nivel, `scenes/nivel_escuela.tscn`, que las coloca en su sitio.
-**Por ahora solo N1 (el dormitorio) está convertida**: lo que guardes en su escena es lo que sale en el juego; el
-resto del nivel sigue saliendo del json hasta convertirlo.
+Cada sala es una escena: `scenes/salas/<id>.tscn` (N1, K2, S1...). `scenes/nivel_escuela.tscn` las coloca en su
+sitio. **Lo que guardas ahí es lo que sale en el juego.** Las escenas son tuyas: ningún generador las escribe.
 
-Las escenas son tuyas: ningún generador las escribe. El conversor (`scripts/herramientas/convertir_salas.gd`) solo
-crea las salas que aún no tienen escena, y nunca toca una que ya exista.
+Godot 4.8 tiene parte de los menús sin traducir; aquí van con el nombre que salen.
+
+## Una sola vez: la rejilla
+
+1. Con una sala abierta en **2D**, pulsa los tres puntos junto a los imanes (**Snapping Options**) →
+   **Configure Snap...**
+2. En **Grid Step** pon **32** y **64**, y acepta. Se queda guardado para el proyecto.
+3. **Mayús+G** enciende o apaga la rejilla. Con ella, los muebles caen a media casilla en horizontal y siempre a
+   ras de casilla en vertical (una casilla = 64 = 16 px del juego).
 
 ## Abrir una sala
 
-En el panel **Sistema de archivos**, doble clic en `scenes/salas/N1.tscn` (o en `scenes/nivel_escuela.tscn` para
-verlas todas en su sitio). El recuadro amarillo es el interior de la sala, con su nombre.
+En **FileSystem**, doble clic en `scenes/salas/K2.tscn`. Si no la ves entera, elige el primer nodo en **Scene**, pon
+el ratón sobre el dibujo y pulsa **F**.
 
-## Qué hay dentro
+## Mover, borrar, añadir
 
-| Nodo | Qué es | Cómo se edita |
-|---|---|---|
-| **N1** (raíz) | id, nombre, planta, tipo (interior/exterior/paso), secreta, tamaño en casillas, parallax, visible en el mapa | Inspector |
-| **Fondo** | el dibujo de la sala, solo de guía | no se usa al jugar |
-| **Muros** | casillas de piedra del interior | selecciona el nodo y pinta con la pestaña **TileMap** de abajo (tile de piedra); borra con clic derecho |
-| **Plataformas** | repisas que se atraviesan desde abajo | igual, con el tile de repisa |
-| **Muebles** | cada mueble del kit; su posición es el pie | arrástralo; en el inspector, `pieza` (1D cama, 2C escritorio, 4A baúl...), `volteado`, `repisa` |
-| **Puertas** | puertas que abre Halbert (`docs/editar_puertas.md`) | arrastra; `id`, `abierta` |
-| **Velas** | copia de las velas de la sala | ver «Velas» abajo |
-| **Salidas** | huecos del borde y la sala a la que llevan (para el mapa) | `tamano`, `lado`, `destino`, `clase` |
-| Piezas, Enemigos, Altares, Secretos, Emboscada | vacíos en N1 | se llenarán al convertir las demás salas |
+- **Mover:** clic en el mueble, enemigo o pieza y arrastra. El punto que cuenta es el pie.
+- **Dos cosas en el mismo sitio:** **Alt + clic derecho** da la lista de lo que hay debajo; o elígelo en **Scene**.
+- **Borrar:** clic y **Supr**. **Deshacer:** Ctrl+Z.
+- **Añadir:** clic en uno parecido, **Ctrl+D**, arrástralo y cambia `Pieza` (o `Tipo`, en los enemigos) en
+  **Inspector**.
+- **Zonas, salidas y secretos** (los rectángulos de color) se cogen por su **etiqueta**.
+- **Guardar:** Ctrl+S. El juego lee las escenas al empezar la partida.
 
-Para que los muebles caigan en casilla exacta, activa **Ajuste a la cuadrícula** (icono del imán, paso 64).
-Guarda con **Ctrl+S**; el juego lee la escena al empezar la partida.
+## Pintar muros y plataformas
 
-## Velas
+1. En **Scene**, clic en **Muros** o en **Plataformas**. Tienen candado para que no se arrastren sin querer; se
+   pintan igual.
+2. Abajo, pestaña **TileMap**. A la izquierda elige `muros.png` para Muros o `plataformas.png` para Plataformas.
+3. Clic en una piedra de la lámina y pinta con el **botón izquierdo**. Con el **derecho** borras.
 
-Mientras no digas otra cosa, el juego sigue leyendo las velas de `scenes/velas_escuela.tscn` (tu escena de velas;
-guía `docs/editar_velas.md`). Las de la sala son una copia exacta para cuando se pase a leerlas de aquí.
+Vale cualquier piedra: el juego pone la que toca a cada sala. Cuenta el nodo: lo pintado en Muros es macizo y lo
+pintado en Plataformas se atraviesa desde abajo.
 
-## Volver al nivel de antes
+## Qué hay en cada sala
 
-En `scripts/ajustes.gd`, `nivel_escenas = false` vuelve a montar todo desde el json. Para una prueba sin tocar
-nada, la variable de entorno `NIVEL=json`.
+| Nodo | Qué es |
+|---|---|
+| **Fondo** | el dibujo de la sala, solo de guía; con candado |
+| **Muros**, **Plataformas** | las casillas |
+| **Muebles**, **Piezas** | `Pieza` dice cuál es (1D cama, 2C escritorio, tonel, horno...) |
+| **Enemigos** | `Tipo`; `Oleada` -1 = desde el principio, 0 a 3 = oleada de la emboscada |
+| **Puertas** | las que abre Halbert (`docs/editar_puertas.md`) |
+| **Altares**, **Decorado**, **Dialogos**, **Secretos** | altares, curaciones, adornos, notas, muros falsos |
+| **Salidas** | a qué sala lleva cada hueco (para el mapa) |
+| **Velas** | copia oculta; las que manda el juego siguen en `scenes/velas_escuela.tscn` (`docs/editar_velas.md`) |
 
-## Comprobar que todo cuadra
+## Mover una sala entera
+
+El primer nodo de la sala (la raíz) va siempre en (0, 0): si lo mueves, sale el aviso amarillo y no cambia nada en
+el juego. El sitio de la sala se cambia en `scenes/nivel_escuela.tscn`: elige la sala en **Scene**, quítale el
+candado y cambia su posición de 64 en 64. Los pasos entre salas son nodos aparte de esa escena (grupo **Pasos**).
+
+## Comprobar o volver atrás
 
 ```
 Godot --headless --path . --script res://scripts/herramientas/comparar_nivel.gd
 ```
 
-Compara casilla a casilla y mueble a mueble el nivel del json y el de las escenas. Dice «EQUIVALENTE» si no has
-cambiado nada; si has editado, lista lo que difiere (eso es lo esperado).
+Dice «EQUIVALENTE» si las salas están como en el json de partida; si has editado, lista lo que has cambiado, que es
+lo normal. Para jugar con el nivel de antes: `nivel_escenas = false` en `scripts/ajustes.gd`.

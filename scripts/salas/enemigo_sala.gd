@@ -22,7 +22,9 @@ const LISTAS := {"novicio": ["novicios", "oleadas"], "gato": ["gatos", "oleadas_
 		patrulla = v
 		queue_redraw()
 
-var _dibujo: Node
+const Asa := preload("res://scripts/salas/asa.gd")
+
+static var _dibujos := {}        # tipo -> {tex, rect (donde se pinta), caja (lo que ocupa el dibujo)}
 
 
 func _ready() -> void:
@@ -32,15 +34,33 @@ func _ready() -> void:
 func _vista() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
-	if _dibujo:
-		_dibujo.queue_free()
+	Asa.pon(self, _dibujo()["caja"])
+	queue_redraw()
+
+
+func _dibujo() -> Dictionary:
+	## el primer fotograma de su Sprite, leido de la escena del personaje (una vez por tipo)
+	if _dibujos.has(tipo):
+		return _dibujos[tipo]
+	var d := {"tex": null, "rect": Rect2(), "caja": Rect2(-40, -160, 80, 160)}
 	var ruta := "res://scenes/characters/%s.tscn" % tipo
 	if ResourceLoader.exists(ruta):
-		_dibujo = load(ruta).instantiate()
-		_dibujo.set_process(false)
-		_dibujo.set_physics_process(false)
-		add_child(_dibujo, false, Node.INTERNAL_MODE_FRONT)    # solo para ver: no se guarda en la escena
-	queue_redraw()
+		var e: Node = load(ruta).instantiate()
+		var s := e.get_node_or_null("Sprite") as AnimatedSprite2D
+		if s and s.sprite_frames and s.sprite_frames.has_animation(s.animation):
+			var tex := s.sprite_frames.get_frame_texture(s.animation, 0)
+			var o := s.position + s.offset * s.scale - (tex.get_size() * s.scale * 0.5 if s.centered else Vector2.ZERO)
+			d["tex"] = tex
+			d["rect"] = Rect2(o, tex.get_size() * s.scale)
+			var im := tex.get_image()
+			if im:
+				if im.is_compressed():
+					im.decompress()
+				var u := Rect2(im.get_used_rect())
+				d["caja"] = Rect2(o + u.position * s.scale, u.size * s.scale)
+		e.free()
+	_dibujos[tipo] = d
+	return d
 
 
 func lista() -> String:
@@ -60,6 +80,9 @@ func valor() -> Array:
 func _draw() -> void:
 	if not Engine.is_editor_hint():
 		return
+	var d := _dibujo()
+	if d["tex"]:
+		draw_texture_rect(d["tex"], d["rect"], false)
 	if patrulla > 0:
 		draw_line(Vector2(-patrulla * T, -8), Vector2(patrulla * T, -8), Color(1, 0.4, 0.3, 0.8), 4.0)
 	if oleada >= 0:

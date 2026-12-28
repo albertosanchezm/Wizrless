@@ -6,13 +6,27 @@ extends Node2D
 ## barrera; punto [x, y]: objeto; repisas [[x0, y, x1], ...]. La posicion del nodo es una casilla exacta.
 
 const T := 64.0
+const Asa := preload("res://scripts/salas/asa.gd")
 const RECTS := ["muro", "sala", "paso", "barrera"]
 
 @export_enum("muros_falsos", "zonas_secretas") var clave := "muros_falsos"
 @export var datos: Dictionary = {}:
 	set(v):
 		datos = v
+		_asa()
 		queue_redraw()
+
+
+func _ready() -> void:
+	_asa()
+
+
+func _texto() -> String:
+	return "%s %s" % [datos.get("id", ""), datos.get("nombre", "")]
+
+
+func _asa() -> void:
+	Asa.pon(self, Asa.mide(_texto(), Vector2(0, -42), 28))
 
 
 func origen() -> Vector2:
@@ -58,5 +72,4 @@ func _draw() -> void:
 	if datos.has("objeto"):
 		var o := Vector2(datos["objeto"][0] + 0.5, datos["objeto"][1]) * T
 		draw_circle(o + Vector2(0, -24), 18, col)
-	draw_string(ThemeDB.fallback_font, Vector2(6, -10), "%s %s" % [datos.get("id", ""), datos.get("nombre", "")],
-			HORIZONTAL_ALIGNMENT_LEFT, -1, 28, col)
+	Asa.etiqueta(self, _texto(), Vector2(0, -42), 28, col)

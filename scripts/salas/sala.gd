@@ -2,12 +2,13 @@
 class_name Sala
 extends Node2D
 ## Una sala del nivel como escena (scenes/salas/<id>.tscn), editable a mano: docs/editar_salas.md.
-## La raiz va en la esquina de arriba a la izquierda de la sala, en unidades de mundo (1 casilla = 64), y la escena
-## del nivel (scenes/nivel_escuela.tscn) la coloca en su sitio. Sus hijos:
+## La raiz es la esquina de arriba a la izquierda de la sala y va SIEMPRE en (0, 0) en su escena; su sitio en el mundo
+## (1 casilla = 64) es la posicion de su copia en la escena del nivel (scenes/nivel_escuela.tscn). Sus hijos:
 ## - Fondo: el dibujo de la sala, solo de guia en el editor (el juego pinta el suyo).
 ## - Muros y Plataformas: TileMapLayer de casillas de 64; una casilla de Muros es piedra, una de Plataformas es una
 ##   repisa que se atraviesa desde abajo; vacia, aire. Cubren el interior de la sala (su tamano en casillas).
-## - Muebles, Piezas, Puertas, Enemigos, Velas, Altares, Secretos, Salidas, Emboscada: nodos que se arrastran.
+## - Muebles, Piezas, Puertas, Enemigos, Velas, Altares, Secretos, Salidas, Emboscada: grupos (bloqueados) con
+##   los nodos que se arrastran.
 ## Las escenas son de Alberto: ningun generador las escribe (los generadores leen su volcado).
 
 const T := 64.0
@@ -39,7 +40,7 @@ func clave() -> String:
 	return ("%s %s" % [id, nombre]).strip_edges()
 
 
-## casilla de arriba a la izquierda, en el mundo
+## casilla de arriba a la izquierda, en el mundo (con la sala dentro de la escena del nivel)
 func origen() -> Vector2i:
 	return Vector2i((position / T).round())
 

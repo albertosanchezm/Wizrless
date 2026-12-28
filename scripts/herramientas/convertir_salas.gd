@@ -69,6 +69,8 @@ func _init() -> void:
 			if ResourceLoader.exists(SALAS + id + ".tscn"):
 				var inst: Node = load(SALAS + id + ".tscn").instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 				inst.name = id
+				inst.position = Vector2(rects[k].position) * T      # la raiz de la sala va en (0, 0): su sitio, aqui
+				inst.set_meta("_edit_lock_", true)
 				nivel.add_child(inst)
 				nivel.move_child(inst, salas.keys().find(k))
 				inst.owner = nivel
@@ -125,7 +127,6 @@ func _sala(clave: String, map: Array, ts: TileSet, velas: Node) -> Sala:
 	s.name = s.id
 	s.nombre = clave.substr(s.id.length() + 1)
 	s.tamano = r.size
-	s.position = Vector2(r.position) * T
 	s.tipo = "exterior" if clave == d.get("cielo", "") else "interior"
 	s.planta = int(round((28 - r.end.y) / 14.0))
 	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/environment/escuela_hd/fondos.json"))
@@ -141,6 +142,7 @@ func _sala(clave: String, map: Array, ts: TileSet, velas: Node) -> Sala:
 				fondo.scale = Vector2(4, 4)
 				fondo.position = (Vector2(r.size) * T - Vector2(fondo.texture.get_size()) * 4.0) * 0.5
 				fondo.z_index = -30
+				fondo.set_meta("_edit_lock_", true)
 				fondo.editor_description = "Guia: el dibujo de la sala. El juego pinta el suyo; esto no se usa al jugar."
 				_pon(s, fondo, s)
 				break
@@ -150,6 +152,9 @@ func _sala(clave: String, map: Array, ts: TileSet, velas: Node) -> Sala:
 	var plat := TileMapLayer.new()
 	plat.name = "Plataformas"
 	plat.tile_set = ts
+	# bloqueados: no se arrastran ni se llevan los clics, y se pintan igual al elegirlos en el arbol
+	muros.set_meta("_edit_lock_", true)
+	plat.set_meta("_edit_lock_", true)
 	_pon(s, muros, s)
 	_pon(s, plat, s)
 	for y in range(r.position.y - 1, r.end.y + 1):
@@ -170,9 +175,7 @@ func _sala(clave: String, map: Array, ts: TileSet, velas: Node) -> Sala:
 	# velas: copia de las de scenes/velas_escuela.tscn, oculta y bloqueada mientras el juego lea esa escena
 	var g_velas := _grupo("Velas")
 	g_velas.scale = Vector2(4, 4)
-	g_velas.position = -s.position
 	g_velas.visible = false
-	g_velas.set_meta("_edit_lock_", true)
 	g_velas.editor_description = "Copia. Las velas se editan aun en scenes/velas_escuela.tscn."
 	_pon(s, g_velas, s)
 	var vs := velas.get_node_or_null(clave)
@@ -181,7 +184,7 @@ func _sala(clave: String, map: Array, ts: TileSet, velas: Node) -> Sala:
 			if v is Vela:
 				var n: Node2D = load("res://scenes/fx/vela.tscn").instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 				n.name = v.name
-				n.position = vs.position + v.position
+				n.position = vs.position + v.position - Vector2(r.position) * T / 4.0
 				for prop in ["tipo", "mirando", "tamano", "luz", "alcance", "intensidad"]:
 					n.set(prop, v.get(prop))
 				n.set_meta("_edit_lock_", true)
@@ -224,6 +227,7 @@ func _salidas(s: Sala, clave: String) -> void:
 		for k in rects:
 			if k != clave and (rects[k] as Rect2i).intersects(otra):
 				n.destino = k
+		n.set_meta("_edit_group_", true)
 		_pon(s.get_node("Salidas"), n, s)
 
 
@@ -366,6 +370,7 @@ func _en(k: String, grupo: String, n: Node2D, global: Vector2, nombre: String) -
 	orden += 1
 	n.set_meta("orden", orden)
 	n.position = _local(k, global)
+	n.set_meta("_edit_group_", true)
 	var g: Node = salas[k].get_node(grupo)
 	n.name = _libre(g, nombre)
 	_pon(g, n, salas[k])
@@ -466,6 +471,7 @@ func _pon_n(g: Node, n: Node2D, pos: Vector2, nombre: String) -> void:
 	orden += 1
 	n.set_meta("orden", orden)
 	n.position = pos
+	n.set_meta("_edit_group_", true)
 	n.name = _libre(g, nombre)
 	_pon(g, n, g.owner if g.owner else g)
 
@@ -473,6 +479,7 @@ func _pon_n(g: Node, n: Node2D, pos: Vector2, nombre: String) -> void:
 func _grupo(nombre: String) -> Node2D:
 	var g := Node2D.new()
 	g.name = nombre
+	g.set_meta("_edit_lock_", true)
 	return g
 
 
