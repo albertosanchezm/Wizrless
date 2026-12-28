@@ -1,11 +1,14 @@
 # Puertas que abre Halbert
 
 La puerta es la escena reutilizable `scenes/props/puerta.tscn` (script `scripts/props/puerta.gd`, dibujo
-`tools/artgen/pixel/puerta.py`). Marco de piedra con arco rebajado y hoja de madera con herrajes; ocupa 3 casillas
-de ancho y 5 de alto (la de arriba es el tímpano, macizo siempre; la hoja tapa las 4 de abajo).
+`tools/artgen/pixel/puerta.py`). Va en el grueso del muro y se ve de canto; al abrirse gira y la hoja queda pegada a la
+pared del fondo del paso. Ocupa 3 casillas de ancho y 5 de alto: la de arriba pasa a ser muro (el dintel) y la hoja
+tapa las 4 de abajo.
 
-- **Abrir**: la misma acción que los altares: **W** o **F** (o el botón **Y** del mando), de pie y al lado. Cuando
-  se puede, el tirador brilla un poco (sin textos). Se abre en 0,4 s y se queda abierta.
+- **Abrir**: con el botón de la pared. Halbert lo pulsa con la misma acción que los altares: **W** o **F** (o el botón
+  **Y** del mando), de pie junto al botón o a la hoja. Cuando se puede, el botón brilla y sale la tecla sobre su
+  cabeza. La puerta se queda abierta.
+- **Mover el botón**: en la sala, clic derecho en la puerta, **Editable Children**, y se arrastra el nodo `Boton`.
 - **Cerrada** bloquea a Halbert, a los enemigos y a los proyectiles; **abierta**, nada. Nunca se cierra sola.
 - **Partida**: se guarda en el altar con las demás cosas del nivel (`"puertas"`: ids abiertas). Al reaparecer tras
   morir sigue como estaba.

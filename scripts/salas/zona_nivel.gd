@@ -29,6 +29,12 @@ const Asa := preload("res://scripts/salas/asa.gd")
 		queue_redraw()
 @export_enum("rect", "repisa", "columna", "dict_rect", "dict_xywh") var forma := "rect"
 @export var unico := false
+## no esta en el juego: el hueco sigue siendo muro y no se ve (biblioteca, hasta que se monte)
+@export var oculto := false:
+	set(v):
+		oculto = v
+		_asa()
+		queue_redraw()
 @export var prefijo: Array = []
 @export var sufijo: Array = []
 @export var campos: Dictionary = {}
@@ -40,7 +46,7 @@ func _ready() -> void:
 
 
 func _texto() -> String:
-	return clave + (" " + nombre if nombre != "" else "") + (" " + str(prefijo[0]) if not prefijo.is_empty() else "")
+	return clave + (" " + nombre if nombre != "" else "") + (" " + str(prefijo[0]) if not prefijo.is_empty() else "") + (" (oculto)" if oculto else "")
 
 
 func _asa() -> void:

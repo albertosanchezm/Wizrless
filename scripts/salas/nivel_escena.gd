@@ -73,6 +73,8 @@ static func datos(raiz: Node) -> Dictionary:
 		elif n is Puerta:
 			var p: Vector2 = _global(n) / T
 			_mete(listas, "puertas", orden, {"id": n.id, "pos": [num(p.x), num(p.y)], "abierta": n.abierta})
+		elif n is ZonaNivel and n.oculto:
+			continue
 		elif n is PuntoNivel or n is ZonaNivel:
 			var v: Variant = n.valor()
 			if n is ZonaNivel and n.nombre != "":

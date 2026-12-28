@@ -637,6 +637,20 @@ func set_block(x: int, y: int, solid: bool) -> void:
 	map[y] = r.substr(0, x) + ("#" if solid else ".") + r.substr(x + 1)
 
 
+func muro(area: Rect2i) -> void:
+	## cierra con muro del nivel, dibujado y con sus cantos, un trozo de hueco (el dintel de las puertas); la
+	## colision la ponen los propios tiles
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			set_block(x, y, true)
+	var a := area.grow(5).intersection(Rect2i(0, 0, cols, rows))
+	for y in range(a.position.y, a.end.y):
+		for x in range(a.position.x, a.end.x):
+			tiles.erase_cell(Vector2i(x, y))
+			cantos.erase_cell(Vector2i(x, y))
+	_paint(a)
+
+
 func torch_positions() -> Array:
 	if velas_nuevas:
 		return _velas_pos

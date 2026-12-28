@@ -302,6 +302,7 @@ script = ExtResource("26_6etri")
 clave = "cerrados"
 nombre = "Biblioteca (barrera de luz)"
 tamano = Vector2i(6, 5)
+oculto = true
 metadata/_edit_group_ = true
 metadata/orden = 223
 
@@ -368,6 +369,7 @@ script = ExtResource("26_6etri")
 clave = "cierres"
 tamano = Vector2i(1, 5)
 forma = "columna"
+oculto = true
 prefijo = ["barrera"]
 metadata/_edit_group_ = true
 metadata/orden = 230

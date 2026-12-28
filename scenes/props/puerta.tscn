@@ -1,53 +1,57 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/props/puerta.gd" id="1_puerta"]
 [ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_marco.png" id="2_marco"]
 [ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_madera.png" id="3_hoja"]
 [ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_brillo.png" id="4_brillo"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/puerta_boton.png" id="5_boton"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/tecla_f.png" id="6_tecla"]
 
 [sub_resource type="CanvasItemMaterial" id="Mat_suma"]
 blend_mode = 1
 
+[sub_resource type="CanvasItemMaterial" id="Mat_sin_luz"]
+light_mode = 1
+
 [sub_resource type="RectangleShape2D" id="Forma_hoja"]
 size = Vector2(64, 256)
-
-[sub_resource type="RectangleShape2D" id="Forma_timpano"]
-size = Vector2(192, 64)
 
 [node name="Puerta" type="Node2D"]
 script = ExtResource("1_puerta")
 
-[node name="Hueco" type="Sprite2D" parent="."]
-z_index = -16
-centered = false
-position = Vector2(0, -320)
-
 [node name="Marco" type="Sprite2D" parent="."]
-z_index = -9
+modulate = Color(0.8, 0.78, 0.8, 1)
+z_index = -11
 texture = ExtResource("2_marco")
 centered = false
-position = Vector2(0, -320)
+position = Vector2(0, -256)
 
 [node name="Hoja" type="Sprite2D" parent="."]
-modulate = Color(0.86, 0.82, 0.8, 1)
+modulate = Color(0.8, 0.78, 0.8, 1)
 z_index = -10
 texture = ExtResource("3_hoja")
 centered = false
 hframes = 6
-position = Vector2(0, -320)
+position = Vector2(0, -256)
 
-[node name="Brillo" type="Sprite2D" parent="."]
-z_index = -8
+[node name="Boton" type="Sprite2D" parent="."]
+z_index = -9
+position = Vector2(-36, -176)
+texture = ExtResource("5_boton")
+hframes = 2
+
+[node name="Brillo" type="Sprite2D" parent="Boton"]
 material = SubResource("Mat_suma")
+position = Vector2(0, -4)
 texture = ExtResource("4_brillo")
-position = Vector2(140, -144)
+
+[node name="Tecla" type="Sprite2D" parent="."]
+z_index = 20
+material = SubResource("Mat_sin_luz")
+texture = ExtResource("6_tecla")
 
 [node name="Cuerpo" type="StaticBody2D" parent="."]
 
 [node name="Forma" type="CollisionShape2D" parent="Cuerpo"]
 position = Vector2(96, -128)
 shape = SubResource("Forma_hoja")
-
-[node name="Timpano" type="CollisionShape2D" parent="Cuerpo"]
-position = Vector2(96, -288)
-shape = SubResource("Forma_timpano")

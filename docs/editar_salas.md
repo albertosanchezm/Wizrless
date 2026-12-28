@@ -57,6 +57,10 @@ El primer nodo de la sala (la raíz) va siempre en (0, 0): si lo mueves, sale el
 el juego. El sitio de la sala se cambia en `scenes/nivel_escuela.tscn`: elige la sala en **Scene**, quítale el
 candado y cambia su posición de 64 en 64. Los pasos entre salas son nodos aparte de esa escena (grupo **Pasos**).
 
+Un hueco cerrado con **Oculto** marcado en el inspector no existe en el juego: ahí sigue habiendo muro. Así está el
+de la biblioteca, a la izquierda de N1 (grupos **Cerrados** y **Cierres**). Para abrirlo, quita **Oculto** en los dos nodos
+y borra en N1 las cinco piedras de **Muros** que lo tapan.
+
 ## Comprobar o volver atrás
 
 Guarda antes las escenas. Son dos archivos de la carpeta del proyecto, con doble clic; ninguno cambia tus escenas.
