@@ -105,6 +105,17 @@ func _walk(v: float, delta: float) -> bool:
 	return moved
 
 
+func _ronda(v: float, delta: float) -> bool:
+	## como _walk, pero patrullando: no se aleja de su sitio mas casillas de las de su campo `patrulla` (0 = toda la
+	## plataforma). Si persiguiendo a Halbert acabo mas lejos, vuelve andando
+	var n := int(e.get_meta("patrulla", 0))
+	if n > 0:
+		var d: float = e.position.x - (e.get_meta("spawn") as Vector2).x
+		if d * signf(v) >= n * Room.TILE:
+			return false
+	return _walk(v, delta)
+
+
 func _process(delta: float) -> void:
 	if e.dead:
 		_clear_tele()
@@ -141,7 +152,7 @@ func _process(delta: float) -> void:
 				_play("idle")
 				return
 			_face(dir)
-			if not _walk(dir * spd * 0.45, delta):
+			if not _ronda(dir * spd * 0.45, delta):
 				dir = -dir
 				_pause = randf_range(0.6, 1.4)
 			_play("run")

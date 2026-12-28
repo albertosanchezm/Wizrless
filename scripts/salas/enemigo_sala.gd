@@ -16,7 +16,7 @@ const LISTAS := {"novicio": ["novicios", "oleadas"], "gato": ["gatos", "oleadas_
 	set(v):
 		oleada = v
 		queue_redraw()
-## casillas que recorre a cada lado de su sitio (0 = las del propio enemigo; el juego aun no la lee)
+## casillas que recorre a cada lado de su sitio al patrullar (0 = toda su plataforma)
 @export_range(0, 40) var patrulla := 0:
 	set(v):
 		patrulla = v
@@ -74,7 +74,10 @@ func valor() -> Array:
 		if n is Node2D:
 			p = (n as Node2D).transform * p
 		n = n.get_parent()
-	return [NivelEscena.num((p.x - T * 0.5) / T), NivelEscena.num(p.y / T)]
+	var v: Array = [NivelEscena.num((p.x - T * 0.5) / T), NivelEscena.num(p.y / T)]
+	if patrulla > 0:
+		v.append(float(patrulla))
+	return v
 
 
 func _draw() -> void:

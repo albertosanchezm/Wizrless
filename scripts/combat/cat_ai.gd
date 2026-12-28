@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 				_play("idle")
 				return
 			_face(dir)
-			if not _walk(dir * spd * 0.3, delta):
+			if not _ronda(dir * spd * 0.3, delta):
 				dir = -dir
 				_pause = randf_range(0.8, 1.6)
 			_play("walk")

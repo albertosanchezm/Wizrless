@@ -57,8 +57,7 @@ static func load_data(path: String) -> Dictionary:
 	if path == NivelEscena.JSON_ANTIGUO or path == NivelEscena.JSON_ARCHIVADO:
 		if NivelEscena.activo():
 			return NivelEscena.cargar()
-		if not FileAccess.file_exists(path):
-			path = NivelEscena.JSON_ARCHIVADO
+		path = NivelEscena.JSON_ARCHIVADO     # el de data/levels/ es el volcado de las escenas para los generadores
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
@@ -208,13 +207,13 @@ func _ready() -> void:
 	fight.setup(self)
 	add_child(fight)
 	for p in data["novicios"]:
-		main.spawn_enemy(feet(p), true)
+		_enemigo(p, &"novice")
 	for p in data.get("guardias", []):
-		main.spawn_enemy(feet(p), true, &"guard")
+		_enemigo(p, &"guard")
 	for p in data.get("gatos", []):
-		main.spawn_enemy(feet(p), true, &"cat")
+		_enemigo(p, &"cat")
 	for p in data.get("acolitos", []):
-		main.spawn_enemy(feet(p), true, &"acolyte")
+		_enemigo(p, &"acolyte")
 	add_child(altar_set)
 
 
@@ -1030,18 +1029,26 @@ func _check_dialogos(hp: Vector2) -> void:
 		return
 
 
+func _enemigo(p: Array, tipo: StringName) -> Enemy:
+	## p = [x, y] o [x, y, patrulla]: casillas que recorre a cada lado de su sitio (campo `patrulla` de EnemigoSala)
+	var e: Enemy = main.spawn_enemy(feet(p), true, tipo)
+	if p.size() > 2:
+		e.set_meta("patrulla", int(p[2]))
+	return e
+
+
 func _spawn_wave(i: int) -> void:
 	for p in data["oleadas"][i]:
-		var e: Enemy = main.spawn_enemy(feet(p), true)
+		var e := _enemigo(p, &"novice")
 		wave_enemies.append(e)
 	var guards: Array = data.get("oleadas_guardias", [])
 	for p in (guards[i] if i < guards.size() else []):
-		var e: Enemy = main.spawn_enemy(feet(p), true, &"guard")
+		var e := _enemigo(p, &"guard")
 		wave_enemies.append(e)
 	for pair in [["oleadas_gatos", &"cat"], ["oleadas_acolitos", &"acolyte"]]:
 		var l: Array = data.get(pair[0], [])
 		for p in (l[i] if i < l.size() else []):
-			var e: Enemy = main.spawn_enemy(feet(p), true, pair[1])
+			var e := _enemigo(p, pair[1])
 			wave_enemies.append(e)
 
 
