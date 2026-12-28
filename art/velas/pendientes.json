@@ -1,0 +1,712 @@
+{
+ "A2-A3 Aula magna": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     1634,
+     736
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1419,
+     736
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1461,
+     736
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     891,
+     736
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     949,
+     736
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1105,
+     736
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1502,
+     688
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1342,
+     640
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1022,
+     640
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     862,
+     688
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     984.0,
+     784.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pared",
+    "pos": [
+     1641.0,
+     706.0
+    ]
+   }
+  ]
+ },
+ "A4 Aula de runas": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     423,
+     946
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1001,
+     994
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     423,
+     1042
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     423,
+     1106
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pared",
+    "pos": [
+     423.0,
+     946.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pared",
+    "pos": [
+     1001.0,
+     994.0
+    ]
+   },
+   {
+    "nodo": "Vela 3",
+    "tipo": "pared",
+    "pos": [
+     423.0,
+     1042.0
+    ]
+   },
+   {
+    "nodo": "Vela 4",
+    "tipo": "pared",
+    "pos": [
+     423.0,
+     1106.0
+    ]
+   }
+  ]
+ },
+ "A5 Sala de prácticas": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     1078,
+     1072
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1626,
+     1072
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1521,
+     1072
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1438,
+     976
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     1144.0,
+     1120.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pie",
+    "pos": [
+     1384.0,
+     1120.0
+    ]
+   }
+  ]
+ },
+ "A6 Galería de maestros": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     1702,
+     1072
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pie",
+    "pos": [
+     1832,
+     1120
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     1720.0,
+     1120.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pie",
+    "pos": [
+     1832.0,
+     1120.0
+    ]
+   }
+  ]
+ },
+ "N2 Corredor de celdas": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     1462,
+     400
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2250,
+     400
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     1950,
+     256
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     1480.0,
+     448.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pie",
+    "pos": [
+     2248.0,
+     448.0
+    ]
+   }
+  ]
+ },
+ "N3 Galería de los ventanales": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     2334,
+     400
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2898,
+     400
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2482,
+     400
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2669,
+     400
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2862,
+     256
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pared",
+    "pos": [
+     2905.0,
+     274.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pared",
+    "pos": [
+     2327.0,
+     370.0
+    ]
+   }
+  ]
+ },
+ "N4 Dormitorio común": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     2982,
+     400
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     2984.0,
+     448.0
+    ]
+   }
+  ]
+ },
+ "N5 Lavatorio": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     2974,
+     736
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     3126,
+     736
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     3409,
+     736
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     3134,
+     688
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     2984.0,
+     784.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pared",
+    "pos": [
+     3577.0,
+     594.0
+    ]
+   },
+   {
+    "nodo": "Vela 3",
+    "tipo": "pared",
+    "pos": [
+     3577.0,
+     642.0
+    ]
+   },
+   {
+    "nodo": "Vela 4",
+    "tipo": "pared",
+    "pos": [
+     3577.0,
+     706.0
+    ]
+   }
+  ]
+ },
+ "G1 Galería alta": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     1890,
+     1408
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2086,
+     1408
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pared",
+    "pos": [
+     2265.0,
+     1282.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pared",
+    "pos": [
+     2265.0,
+     1378.0
+    ]
+   }
+  ]
+ },
+ "G2 Antesala": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     1718,
+     1648
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2250,
+     1648
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2019,
+     1648
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     2157,
+     1648
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     1720.0,
+     1696.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pared",
+    "pos": [
+     2265.0,
+     1648.0
+    ]
+   },
+   {
+    "nodo": "Vela 3",
+    "tipo": "pared",
+    "pos": [
+     1703.0,
+     1538.0
+    ]
+   },
+   {
+    "nodo": "Vela 4",
+    "tipo": "pie",
+    "pos": [
+     1784.0,
+     1696.0
+    ]
+   }
+  ]
+ },
+ "K3 Hornos": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     3654,
+     1648
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     4202,
+     1648
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     3755,
+     1648
+    ],
+    "mirando": "izquierda"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     3861,
+     1648
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     4059,
+     1648
+    ],
+    "mirando": "izquierda"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     3750.0,
+     1696.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pie",
+    "pos": [
+     3882.0,
+     1696.0
+    ]
+   }
+  ]
+ },
+ "K4 Despensa": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     4286,
+     1648
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     4702,
+     1600
+    ],
+    "mirando": "derecha"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     4296.0,
+     1696.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pie",
+    "pos": [
+     4360.0,
+     1696.0
+    ]
+   }
+  ]
+ },
+ "S2 Túnel de carros": {
+  "propuesta": [
+   {
+    "tipo": "pared",
+    "pos": [
+     4966,
+     1984
+    ],
+    "mirando": "derecha"
+   },
+   {
+    "tipo": "pared",
+    "pos": [
+     5482,
+     1792
+    ],
+    "mirando": "izquierda"
+   }
+  ],
+  "en_la_escena": [
+   {
+    "nodo": "Vela 1",
+    "tipo": "pie",
+    "pos": [
+     4968.0,
+     2032.0
+    ]
+   },
+   {
+    "nodo": "Vela 2",
+    "tipo": "pie",
+    "pos": [
+     5480.0,
+     1840.0
+    ]
+   }
+  ]
+ }
+}

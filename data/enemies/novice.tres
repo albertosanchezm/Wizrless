@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemy_attacks/spark.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"novice"
+display_name = "Novicio"
+label_color = Color(0.95, 0.85, 0.7, 1)
+sprite_id = "novice"
+sprite_scale = 1.0
+max_hp = 20.0
+speed = 1.15
+stride = 3.16
+aggro = 9.0
+keep_min = 2.6
+keep_max = 3.6
+attack = ExtResource("2")
+flee_below = 0.4
+flee_chance = 0.3
+flee_time = 3.0
+barks_see = PackedStringArray("¿Halbert? ¿De verdad eres tú?", "No quiero hacer esto…", "¡El Prior dice que estás perdido!", "Perdóname, hermano.")
+barks_flee = PackedStringArray("¡Lo siento!", "No… no puedo.", "¡Basta, por favor!")
+barks_hurt = PackedStringArray("¡Ah!", "¿Por qué…?")

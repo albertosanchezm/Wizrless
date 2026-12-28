@@ -1,0 +1,65 @@
+{
+ "pixel": 4,
+ "piezas": {
+  "pared": {
+   "file": "pared.png",
+   "size": [
+    56,
+    72
+   ],
+   "mechas": [
+    [
+     6,
+     -66
+    ]
+   ]
+  },
+  "mesa": {
+   "file": "mesa.png",
+   "size": [
+    48,
+    48
+   ],
+   "mechas": [
+    [
+     -6,
+     -42
+    ]
+   ]
+  },
+  "pie": {
+   "file": "pie.png",
+   "size": [
+    56,
+    176
+   ],
+   "mechas": [
+    [
+     -2,
+     -170
+    ]
+   ]
+  },
+  "altar": {
+   "file": "altar.png",
+   "size": [
+    64,
+    64
+   ],
+   "mechas": [
+    [
+     -22,
+     -42
+    ],
+    [
+     -2,
+     -58
+    ],
+    [
+     22,
+     -34
+    ]
+   ]
+  }
+ }
+}

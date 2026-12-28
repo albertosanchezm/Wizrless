@@ -1,0 +1,8 @@
+[{"wait": 0.5}, {"sin_enemigos": 1},
+ {"cruce": [84, 28, 95, 28], "zona": [92, 22, 2, 1], "seg": 4, "nombre": "N1-N2 interior", "volcar": 1},
+ {"cruce": [178, 106, 189, 106], "zona": [186, 100, 2, 1], "seg": 4, "nombre": "K1-K2 interior", "volcar": 1},
+ {"cruce": [59, 70, 70, 70], "zona": [67, 64, 2, 1], "seg": 4, "nombre": "A4-A5 interior", "volcar": 1},
+ {"cruce": [113, 87, 113, 105], "zona": [123, 87, 2, 1], "seg": 4, "nombre": "G1-G2 hueco vertical", "volcar": 1},
+ {"cruce": [350, 114, 350, 105], "zona": [347, 100, 2, 1], "seg": 4, "nombre": "S2b-T1 interior a exterior", "volcar": 1},
+ {"cruce": [400, 106, 411, 106], "zona": [410, 106, 2, 1], "seg": 4, "nombre": "T2-patio exterior", "volcar": 1},
+ {"fin": 1}]

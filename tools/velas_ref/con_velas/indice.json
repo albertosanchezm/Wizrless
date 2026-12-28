@@ -1,0 +1,307 @@
+{
+ "firma": 1798397276,
+ "horneado": 1798397329,
+ "nivel_px": [
+  7456,
+  2336
+ ],
+ "salas": {
+  "A1 Primeras letras": {
+   "archivo": "A1.png",
+   "rect_px": [
+    1696,
+    544,
+    576,
+    240
+   ]
+  },
+  "A2-A3 Aula magna": {
+   "archivo": "A2-A3.png",
+   "rect_px": [
+    416,
+    512,
+    1232,
+    272
+   ]
+  },
+  "A4 Aula de runas": {
+   "archivo": "A4.png",
+   "rect_px": [
+    416,
+    880,
+    592,
+    240
+   ]
+  },
+  "A5 Sala de prácticas": {
+   "archivo": "A5.png",
+   "rect_px": [
+    1056,
+    880,
+    592,
+    240
+   ]
+  },
+  "A6 Galería de maestros": {
+   "archivo": "A6.png",
+   "rect_px": [
+    1696,
+    880,
+    576,
+    240
+   ]
+  },
+  "F1 Celda tapiada": {
+   "archivo": "F1.png",
+   "rect_px": [
+    2960,
+    144,
+    272,
+    112
+   ]
+  },
+  "F2 Archivo tapiado": {
+   "archivo": "F2.png",
+   "rect_px": [
+    128,
+    960,
+    240,
+    160
+   ]
+  },
+  "F3 Cámara del tapiz": {
+   "archivo": "F3.png",
+   "rect_px": [
+    2320,
+    1248,
+    272,
+    160
+   ]
+  },
+  "F4 Cenicero del horno": {
+   "archivo": "F4.png",
+   "rect_px": [
+    3632,
+    1760,
+    304,
+    128
+   ]
+  },
+  "F5 Nicho del bodeguero": {
+   "archivo": "F5.png",
+   "rect_px": [
+    4000,
+    1728,
+    224,
+    112
+   ]
+  },
+  "G1 Galería alta": {
+   "archivo": "G1.png",
+   "rect_px": [
+    1696,
+    1216,
+    576,
+    192
+   ]
+  },
+  "G2 Antesala": {
+   "archivo": "G2.png",
+   "rect_px": [
+    1696,
+    1504,
+    576,
+    192
+   ]
+  },
+  "G3-G4 Gran salón": {
+   "archivo": "G3-G4.png",
+   "rect_px": [
+    416,
+    1216,
+    1232,
+    480
+   ]
+  },
+  "K1 Comedor de servicio": {
+   "archivo": "K1.png",
+   "rect_px": [
+    2320,
+    1472,
+    592,
+    224
+   ]
+  },
+  "K2 Cocina grande": {
+   "archivo": "K2.png",
+   "rect_px": [
+    2960,
+    1280,
+    624,
+    416
+   ]
+  },
+  "K3 Hornos": {
+   "archivo": "K3.png",
+   "rect_px": [
+    3632,
+    1504,
+    592,
+    192
+   ]
+  },
+  "K4 Despensa": {
+   "archivo": "K4.png",
+   "rect_px": [
+    4272,
+    1472,
+    592,
+    224
+   ]
+  },
+  "N1 Celda": {
+   "archivo": "N1.png",
+   "rect_px": [
+    1088,
+    256,
+    320,
+    192
+   ]
+  },
+  "N2 Corredor de celdas": {
+   "archivo": "N2.png",
+   "rect_px": [
+    1456,
+    240,
+    816,
+    208
+   ]
+  },
+  "N3 Galería de los ventanales": {
+   "archivo": "N3.png",
+   "rect_px": [
+    2320,
+    192,
+    592,
+    256
+   ]
+  },
+  "N4 Dormitorio común": {
+   "archivo": "N4.png",
+   "rect_px": [
+    2960,
+    304,
+    624,
+    144
+   ]
+  },
+  "N5 Lavatorio": {
+   "archivo": "N5.png",
+   "rect_px": [
+    2960,
+    544,
+    624,
+    240
+   ]
+  },
+  "N6 Sala de estudio": {
+   "archivo": "N6.png",
+   "rect_px": [
+    2320,
+    544,
+    592,
+    240
+   ]
+  },
+  "S1 Bodega": {
+   "archivo": "S1.png",
+   "rect_px": [
+    4272,
+    1760,
+    624,
+    272
+   ]
+  },
+  "S2 Túnel de carros": {
+   "archivo": "S2.png",
+   "rect_px": [
+    4944,
+    1760,
+    560,
+    272
+   ]
+  },
+  "S2b Boca del túnel": {
+   "archivo": "S2b.png",
+   "rect_px": [
+    5504,
+    1696,
+    192,
+    144
+   ]
+  },
+  "T1 Huerto": {
+   "archivo": "T1.png",
+   "rect_px": [
+    4928,
+    1312,
+    768,
+    384
+   ]
+  },
+  "T2 Claustro": {
+   "archivo": "T2.png",
+   "rect_px": [
+    5696,
+    1312,
+    768,
+    384
+   ]
+  },
+  "T3-T4 Patio de la fuente": {
+   "archivo": "T3-T4.png",
+   "rect_px": [
+    6512,
+    1312,
+    816,
+    384
+   ]
+  },
+  "Z1 Desván": {
+   "archivo": "Z1.png",
+   "rect_px": [
+    1728,
+    64,
+    480,
+    144
+   ]
+  },
+  "Z2 Gabinete del maestro": {
+   "archivo": "Z2.png",
+   "rect_px": [
+    2368,
+    896,
+    448,
+    224
+   ]
+  },
+  "Z4 Cuarto del cocinero": {
+   "archivo": "Z4.png",
+   "rect_px": [
+    3584,
+    1328,
+    320,
+    128
+   ]
+  },
+  "Z5 Cripta de los Fundadores": {
+   "archivo": "Z5.png",
+   "rect_px": [
+    4944,
+    2096,
+    464,
+    176
+   ]
+  }
+ }
+}

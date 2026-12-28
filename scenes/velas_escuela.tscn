@@ -1,0 +1,373 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/velas_escuela.gd" id="1_raiz"]
+[ext_resource type="Script" path="res://scripts/velas_sala.gd" id="2_sala"]
+[ext_resource type="PackedScene" path="res://scenes/fx/vela.tscn" id="3_vela"]
+
+[node name="VelasEscuela" type="Node2D"]
+scale = Vector2(4, 4)
+script = ExtResource("1_raiz")
+metadata/_edit_lock_ = true
+
+[node name="N1 Celda" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="N1 Celda" instance=ExtResource("3_vela")]
+position = Vector2(1392, 394)
+mirando = "izquierda"
+
+[node name="Vela 2" parent="N1 Celda" instance=ExtResource("3_vela")]
+position = Vector2(1182, 418)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="N1 Celda" instance=ExtResource("3_vela")]
+position = Vector2(1290, 372)
+mirando = "izquierda"
+
+[node name="N2 Corredor de celdas" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="N2 Corredor de celdas" instance=ExtResource("3_vela")]
+position = Vector2(1480, 448)
+tipo = "pie"
+
+[node name="Vela 2" parent="N2 Corredor de celdas" instance=ExtResource("3_vela")]
+position = Vector2(2248, 448)
+tipo = "pie"
+
+[node name="N3 Galería de los ventanales" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="N3 Galería de los ventanales" instance=ExtResource("3_vela")]
+position = Vector2(2905, 274)
+mirando = "izquierda"
+
+[node name="Vela 2" parent="N3 Galería de los ventanales" instance=ExtResource("3_vela")]
+position = Vector2(2327, 370)
+
+[node name="N4 Dormitorio común" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="N4 Dormitorio común" instance=ExtResource("3_vela")]
+position = Vector2(2984, 448)
+tipo = "pie"
+
+[node name="N5 Lavatorio" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="N5 Lavatorio" instance=ExtResource("3_vela")]
+position = Vector2(2984, 784)
+tipo = "pie"
+
+[node name="Vela 2" parent="N5 Lavatorio" instance=ExtResource("3_vela")]
+position = Vector2(3577, 594)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="N5 Lavatorio" instance=ExtResource("3_vela")]
+position = Vector2(3577, 642)
+mirando = "izquierda"
+
+[node name="Vela 4" parent="N5 Lavatorio" instance=ExtResource("3_vela")]
+position = Vector2(3577, 706)
+mirando = "izquierda"
+
+[node name="N6 Sala de estudio" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="N6 Sala de estudio" instance=ExtResource("3_vela")]
+position = Vector2(2890, 736)
+mirando = "izquierda"
+
+[node name="Vela 2" parent="N6 Sala de estudio" instance=ExtResource("3_vela")]
+position = Vector2(2326, 736)
+
+[node name="Vela 3" parent="N6 Sala de estudio" instance=ExtResource("3_vela")]
+position = Vector2(2430, 736)
+
+[node name="Vela 4" parent="N6 Sala de estudio" instance=ExtResource("3_vela")]
+position = Vector2(2641, 736)
+mirando = "izquierda"
+
+[node name="Vela 5" parent="N6 Sala de estudio" instance=ExtResource("3_vela")]
+position = Vector2(2825, 736)
+mirando = "izquierda"
+
+[node name="A1 Primeras letras" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 2" parent="A1 Primeras letras" instance=ExtResource("3_vela")]
+position = Vector2(1867, 704)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="A1 Primeras letras" instance=ExtResource("3_vela")]
+position = Vector2(1957, 704)
+
+[node name="Vela 4" parent="A1 Primeras letras" instance=ExtResource("3_vela")]
+position = Vector2(1781, 736)
+
+[node name="Vela 5" parent="A1 Primeras letras" instance=ExtResource("3_vela")]
+position = Vector2(2017, 704)
+mirando = "izquierda"
+
+[node name="A2-A3 Aula magna" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="A2-A3 Aula magna" instance=ExtResource("3_vela")]
+position = Vector2(984, 784)
+tipo = "pie"
+
+[node name="Vela 2" parent="A2-A3 Aula magna" instance=ExtResource("3_vela")]
+position = Vector2(1641, 706)
+mirando = "izquierda"
+
+[node name="A4 Aula de runas" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="A4 Aula de runas" instance=ExtResource("3_vela")]
+position = Vector2(423, 946)
+
+[node name="Vela 2" parent="A4 Aula de runas" instance=ExtResource("3_vela")]
+position = Vector2(1001, 994)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="A4 Aula de runas" instance=ExtResource("3_vela")]
+position = Vector2(423, 1042)
+
+[node name="Vela 4" parent="A4 Aula de runas" instance=ExtResource("3_vela")]
+position = Vector2(423, 1106)
+
+[node name="A5 Sala de prácticas" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="A5 Sala de prácticas" instance=ExtResource("3_vela")]
+position = Vector2(1144, 1120)
+tipo = "pie"
+
+[node name="Vela 2" parent="A5 Sala de prácticas" instance=ExtResource("3_vela")]
+position = Vector2(1384, 1120)
+tipo = "pie"
+
+[node name="A6 Galería de maestros" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="A6 Galería de maestros" instance=ExtResource("3_vela")]
+position = Vector2(1720, 1120)
+tipo = "pie"
+
+[node name="Vela 2" parent="A6 Galería de maestros" instance=ExtResource("3_vela")]
+position = Vector2(1832, 1120)
+tipo = "pie"
+
+[node name="G1 Galería alta" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="G1 Galería alta" instance=ExtResource("3_vela")]
+position = Vector2(2265, 1282)
+mirando = "izquierda"
+
+[node name="Vela 2" parent="G1 Galería alta" instance=ExtResource("3_vela")]
+position = Vector2(2265, 1378)
+mirando = "izquierda"
+
+[node name="G2 Antesala" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="G2 Antesala" instance=ExtResource("3_vela")]
+position = Vector2(1720, 1696)
+tipo = "pie"
+
+[node name="Vela 2" parent="G2 Antesala" instance=ExtResource("3_vela")]
+position = Vector2(2265, 1648)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="G2 Antesala" instance=ExtResource("3_vela")]
+position = Vector2(1703, 1538)
+
+[node name="Vela 4" parent="G2 Antesala" instance=ExtResource("3_vela")]
+position = Vector2(1784, 1696)
+tipo = "pie"
+
+[node name="G3-G4 Gran salón" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(642, 1666)
+mirando = "izquierda"
+
+[node name="Vela 2" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(642, 1554)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(1406, 1666)
+
+[node name="Vela 4" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(1406, 1554)
+
+[node name="Vela 5" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(898, 1666)
+mirando = "izquierda"
+
+[node name="Vela 6" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(1150, 1666)
+
+[node name="Vela 7" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(922, 1650)
+mirando = "izquierda"
+
+[node name="Vela 8" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(1126, 1650)
+
+[node name="Vela 9" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(922, 1522)
+mirando = "izquierda"
+
+[node name="Vela 10" parent="G3-G4 Gran salón" instance=ExtResource("3_vela")]
+position = Vector2(1126, 1522)
+
+[node name="K1 Comedor de servicio" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="K1 Comedor de servicio" instance=ExtResource("3_vela")]
+position = Vector2(2342, 1648)
+
+[node name="Vela 2" parent="K1 Comedor de servicio" instance=ExtResource("3_vela")]
+position = Vector2(2890, 1648)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="K1 Comedor de servicio" instance=ExtResource("3_vela")]
+position = Vector2(2590, 1648)
+
+[node name="Vela 4" parent="K1 Comedor de servicio" instance=ExtResource("3_vela")]
+position = Vector2(2809, 1648)
+mirando = "izquierda"
+
+[node name="Vela 5" parent="K1 Comedor de servicio" instance=ExtResource("3_vela")]
+position = Vector2(2702, 1552)
+
+[node name="K2 Cocina grande" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="K2 Cocina grande" instance=ExtResource("3_vela")]
+position = Vector2(2982, 1648)
+
+[node name="Vela 2" parent="K2 Cocina grande" instance=ExtResource("3_vela")]
+position = Vector2(3570, 1648)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="K2 Cocina grande" instance=ExtResource("3_vela")]
+position = Vector2(3140, 1696)
+tipo = "pie"
+
+[node name="Vela 4" parent="K2 Cocina grande" instance=ExtResource("3_vela")]
+position = Vector2(3261, 1648)
+
+[node name="Vela 5" parent="K2 Cocina grande" instance=ExtResource("3_vela")]
+position = Vector2(3014, 1426)
+
+[node name="Vela 6" parent="K2 Cocina grande" instance=ExtResource("3_vela")]
+position = Vector2(3302, 1426)
+
+[node name="K3 Hornos" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="K3 Hornos" instance=ExtResource("3_vela")]
+position = Vector2(3750, 1696)
+tipo = "pie"
+
+[node name="Vela 2" parent="K3 Hornos" instance=ExtResource("3_vela")]
+position = Vector2(3882, 1696)
+tipo = "pie"
+
+[node name="K4 Despensa" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="K4 Despensa" instance=ExtResource("3_vela")]
+position = Vector2(4296, 1696)
+tipo = "pie"
+
+[node name="Vela 2" parent="K4 Despensa" instance=ExtResource("3_vela")]
+position = Vector2(4360, 1696)
+tipo = "pie"
+
+[node name="S1 Bodega" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="S1 Bodega" instance=ExtResource("3_vela")]
+position = Vector2(4890, 1984)
+mirando = "izquierda"
+
+[node name="Vela 2" parent="S1 Bodega" instance=ExtResource("3_vela")]
+position = Vector2(4579, 1984)
+mirando = "izquierda"
+
+[node name="Vela 3" parent="S1 Bodega" instance=ExtResource("3_vela")]
+position = Vector2(4374, 1792)
+
+[node name="Vela 4" parent="S1 Bodega" instance=ExtResource("3_vela")]
+position = Vector2(4390, 1906)
+
+[node name="Vela 5" parent="S1 Bodega" instance=ExtResource("3_vela")]
+position = Vector2(4486, 1954)
+
+[node name="Vela 6" parent="S1 Bodega" instance=ExtResource("3_vela")]
+position = Vector2(4694, 1970)
+
+[node name="S2 Túnel de carros" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="S2 Túnel de carros" instance=ExtResource("3_vela")]
+position = Vector2(4968, 2032)
+tipo = "pie"
+
+[node name="Vela 2" parent="S2 Túnel de carros" instance=ExtResource("3_vela")]
+position = Vector2(5480, 1840)
+tipo = "pie"
+
+[node name="T1 Huerto" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="T2 Claustro" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="Vela 1" parent="T2 Claustro" instance=ExtResource("3_vela")]
+position = Vector2(6440, 1696)
+tipo = "pie"
+
+[node name="Vela 2" parent="T2 Claustro" instance=ExtResource("3_vela")]
+position = Vector2(6136, 1696)
+tipo = "pie"
+
+[node name="Vela 3" parent="T2 Claustro" instance=ExtResource("3_vela")]
+position = Vector2(6232, 1696)
+tipo = "pie"
+
+[node name="T3-T4 Patio de la fuente" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true
+
+[node name="S2b Boca del túnel" type="Node2D" parent="."]
+script = ExtResource("2_sala")
+metadata/_edit_lock_ = true

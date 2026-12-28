@@ -1,0 +1,22 @@
+{
+ "name": "novicio_hoja",
+ "source": "novice_sprites.png",
+ "faces": "right",
+ "cell": [
+  64,
+  64
+ ],
+ "feet_y": 63,
+ "frames": {
+  "walk": 7,
+  "idle": 5,
+  "cast": 5,
+  "death": 12
+ },
+ "fps": {
+  "walk": 10,
+  "idle": 6,
+  "cast": 10,
+  "death": 10
+ }
+}

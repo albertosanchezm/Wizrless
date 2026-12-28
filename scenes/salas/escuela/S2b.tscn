@@ -1,0 +1,64 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/salas/sala.gd" id="1_hqihm"]
+[ext_resource type="TileSet" path="res://assets/salas/salas_tileset.tres" id="2_v6ndj"]
+[ext_resource type="Script" path="res://scripts/salas/pieza_sala.gd" id="3_r0ohj"]
+
+[node name="S2b" type="Node2D" unique_id=732499002]
+script = ExtResource("1_hqihm")
+id = "S2b"
+nombre = "Boca del túnel"
+planta = -6
+tamano = Vector2i(12, 9)
+
+[node name="Muros" type="TileMapLayer" parent="." unique_id=1976916279]
+tile_map_data = PackedByteArray("AAD//wAAAAAHAAIAAAAMAAAAAAAEAAIAAAD//wEAAAAHAAMAAAAMAAEAAAAEAAMAAAD//wIAAAAHAAQAAAAMAAIAAAAEAAQAAAD//wMAAAAPAAUAAAAMAAMAAAAEAAUAAAAMAAQAAAAEAAYAAAAMAAUAAAAEAAcAAAAMAAYAAAAEAAAAAAAMAAcAAAAEAAEAAAAMAAgAAAAEAAIAAAD//wkAAAAPAAMAAAAAAAkAAAAIAAMAAAABAAkAAAAJAAMAAAACAAkAAAAKAAMAAAADAAkAAAADAAMAAAAEAAkAAAAEAAMAAAAFAAkAAAAFAAMAAAAGAAkAAAAGAAMAAAAHAAkAAAAHAAMAAAAIAAkAAAAAAAMAAAAJAAkAAAABAAMAAAAKAAkAAAACAAMAAAALAAkAAAADAAMAAAAMAAkAAAAEAAMAAAA=")
+tile_set = ExtResource("2_v6ndj")
+metadata/_edit_lock_ = true
+
+[node name="Plataformas" type="TileMapLayer" parent="." unique_id=637413381]
+tile_map_data = PackedByteArray("AAACAAMAAQAAAAAAAAADAAMAAQABAAAAAAAEAAMAAQABAAAAAAAFAAMAAQABAAAAAAAGAAMAAQACAAAAAAAHAAMAAQABAAAAAAAIAAMAAQABAAAAAAAJAAMAAQABAAAAAAAKAAMAAQACAAAAAAALAAMAAQADAAAAAAAAAAYAAQAAAAAAAAABAAYAAQABAAAAAAACAAYAAQACAAAAAAADAAYAAQABAAAAAAAEAAYAAQADAAAAAAA=")
+tile_set = ExtResource("2_v6ndj")
+metadata/_edit_lock_ = true
+
+[node name="Muebles" type="Node2D" parent="." unique_id=1692991957]
+metadata/_edit_lock_ = true
+
+[node name="Piezas" type="Node2D" parent="." unique_id=668212114]
+metadata/_edit_lock_ = true
+
+[node name="boca_tunel" type="Node2D" parent="Piezas" unique_id=2074870749]
+position = Vector2(352, 576)
+script = ExtResource("3_r0ohj")
+pieza = "boca_tunel"
+metadata/_edit_group_ = true
+metadata/orden = 85
+
+[node name="Puertas" type="Node2D" parent="." unique_id=69250290]
+metadata/_edit_lock_ = true
+
+[node name="Enemigos" type="Node2D" parent="." unique_id=968612556]
+metadata/_edit_lock_ = true
+
+[node name="Altares" type="Node2D" parent="." unique_id=486939719]
+metadata/_edit_lock_ = true
+
+[node name="Secretos" type="Node2D" parent="." unique_id=199910149]
+metadata/_edit_lock_ = true
+
+[node name="Dialogos" type="Node2D" parent="." unique_id=1063457455]
+metadata/_edit_lock_ = true
+
+[node name="Decorado" type="Node2D" parent="." unique_id=560700200]
+metadata/_edit_lock_ = true
+
+[node name="Salidas" type="Node2D" parent="." unique_id=584094813]
+metadata/_edit_lock_ = true
+
+[node name="Emboscada" type="Node2D" parent="." unique_id=814576687]
+metadata/_edit_lock_ = true
+
+[node name="Velas" type="Node2D" parent="." unique_id=1522863319]
+editor_description = "Las velas de la sala: el juego lee estas (docs/editar_velas.md). La posicion es el pie, en pixeles de juego."
+scale = Vector2(4, 4)
+metadata/_edit_lock_ = true

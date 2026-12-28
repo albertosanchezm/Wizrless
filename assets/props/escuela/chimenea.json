@@ -1,0 +1,47 @@
+{
+ "C1": {
+  "tam": [
+   82,
+   134
+  ],
+  "fuego": [
+   26,
+   98,
+   30,
+   29
+  ],
+  "fotogramas": 8,
+  "tiro_x": 21,
+  "tiro_ancho": 40
+ },
+ "C2": {
+  "tam": [
+   94,
+   142
+  ],
+  "fuego": [
+   28,
+   93,
+   38,
+   41
+  ],
+  "fotogramas": 8,
+  "tiro_x": 23,
+  "tiro_ancho": 48
+ },
+ "C3": {
+  "tam": [
+   96,
+   106
+  ],
+  "fuego": [
+   31,
+   79,
+   34,
+   20
+  ],
+  "fotogramas": 8,
+  "tiro_x": 27,
+  "tiro_ancho": 42
+ }
+}

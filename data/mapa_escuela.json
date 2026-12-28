@@ -1,0 +1,1213 @@
+{
+ "nivel": "La escuela de la orden, fase 1",
+ "tamano": [
+  466,
+  146
+ ],
+ "salas": [
+  {
+   "id": "N1",
+   "nombre": "Celda",
+   "planta": 0,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    68,
+    16,
+    88,
+    28
+   ],
+   "salidas": [
+    {
+     "lado": "derecha",
+     "destino": "N2 Corredor de celdas",
+     "clase": "puerta",
+     "rect": [
+      88,
+      23,
+      91,
+      28
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "",
+     "clase": "cerrado",
+     "rect": [
+      62,
+      23,
+      68,
+      28
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "N2",
+   "nombre": "Corredor de celdas",
+   "planta": 0,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    91,
+    15,
+    142,
+    28
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "N1 Celda",
+     "clase": "puerta",
+     "rect": [
+      88,
+      23,
+      91,
+      28
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "N3 Galería de los ventanales",
+     "clase": "paso",
+     "rect": [
+      142,
+      23,
+      145,
+      28
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "N3",
+   "nombre": "Galería de los ventanales",
+   "planta": 0,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    145,
+    12,
+    182,
+    28
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "N2 Corredor de celdas",
+     "clase": "paso",
+     "rect": [
+      142,
+      23,
+      145,
+      28
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "N4 Dormitorio común",
+     "clase": "paso",
+     "rect": [
+      182,
+      23,
+      185,
+      28
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "N4",
+   "nombre": "Dormitorio común",
+   "planta": 0,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    185,
+    19,
+    224,
+    28
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "N3 Galería de los ventanales",
+     "clase": "paso",
+     "rect": [
+      182,
+      23,
+      185,
+      28
+     ]
+    },
+    {
+     "lado": "abajo",
+     "destino": "N5 Lavatorio",
+     "clase": "paso",
+     "rect": [
+      212,
+      28,
+      224,
+      34
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "N5",
+   "nombre": "Lavatorio",
+   "planta": -2,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    185,
+    34,
+    224,
+    49
+   ],
+   "salidas": [
+    {
+     "lado": "arriba",
+     "destino": "N4 Dormitorio común",
+     "clase": "paso",
+     "rect": [
+      212,
+      28,
+      224,
+      34
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "N6 Sala de estudio",
+     "clase": "paso",
+     "rect": [
+      182,
+      44,
+      185,
+      49
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "N6",
+   "nombre": "Sala de estudio",
+   "planta": -2,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    145,
+    34,
+    182,
+    49
+   ],
+   "salidas": [
+    {
+     "lado": "derecha",
+     "destino": "N5 Lavatorio",
+     "clase": "paso",
+     "rect": [
+      182,
+      44,
+      185,
+      49
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "A1 Primeras letras",
+     "clase": "paso",
+     "rect": [
+      142,
+      44,
+      145,
+      49
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "A1",
+   "nombre": "Primeras letras",
+   "planta": -2,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    106,
+    34,
+    142,
+    49
+   ],
+   "salidas": [
+    {
+     "lado": "derecha",
+     "destino": "N6 Sala de estudio",
+     "clase": "paso",
+     "rect": [
+      142,
+      44,
+      145,
+      49
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "A2-A3 Aula magna",
+     "clase": "paso",
+     "rect": [
+      103,
+      44,
+      106,
+      49
+     ]
+    }
+   ],
+   "altares": [
+    [
+     108,
+     49
+    ]
+   ]
+  },
+  {
+   "id": "A2-A3",
+   "nombre": "Aula magna",
+   "planta": -2,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    26,
+    32,
+    103,
+    49
+   ],
+   "salidas": [
+    {
+     "lado": "derecha",
+     "destino": "A1 Primeras letras",
+     "clase": "paso",
+     "rect": [
+      103,
+      44,
+      106,
+      49
+     ]
+    },
+    {
+     "lado": "abajo",
+     "destino": "A4 Aula de runas",
+     "clase": "paso",
+     "rect": [
+      28,
+      49,
+      40,
+      55
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "",
+     "clase": "cerrado",
+     "rect": [
+      20,
+      44,
+      26,
+      49
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "A4",
+   "nombre": "Aula de runas",
+   "planta": -3,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    26,
+    55,
+    63,
+    70
+   ],
+   "salidas": [
+    {
+     "lado": "arriba",
+     "destino": "A2-A3 Aula magna",
+     "clase": "paso",
+     "rect": [
+      28,
+      49,
+      40,
+      55
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "A5 Sala de prácticas",
+     "clase": "paso",
+     "rect": [
+      63,
+      65,
+      66,
+      70
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "A5",
+   "nombre": "Sala de prácticas",
+   "planta": -3,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    66,
+    55,
+    103,
+    70
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "A4 Aula de runas",
+     "clase": "paso",
+     "rect": [
+      63,
+      65,
+      66,
+      70
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "A6 Galería de maestros",
+     "clase": "paso",
+     "rect": [
+      103,
+      65,
+      106,
+      70
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "A6",
+   "nombre": "Galería de maestros",
+   "planta": -3,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    106,
+    55,
+    142,
+    70
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "A5 Sala de prácticas",
+     "clase": "paso",
+     "rect": [
+      103,
+      65,
+      106,
+      70
+     ]
+    },
+    {
+     "lado": "abajo",
+     "destino": "G1 Galería alta",
+     "clase": "paso",
+     "rect": [
+      130,
+      70,
+      142,
+      76
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "G1",
+   "nombre": "Galería alta",
+   "planta": -4,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    106,
+    76,
+    142,
+    88
+   ],
+   "salidas": [
+    {
+     "lado": "arriba",
+     "destino": "A6 Galería de maestros",
+     "clase": "paso",
+     "rect": [
+      130,
+      70,
+      142,
+      76
+     ]
+    },
+    {
+     "lado": "abajo",
+     "destino": "G2 Antesala",
+     "clase": "paso",
+     "rect": [
+      108,
+      88,
+      120,
+      94
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "G3-G4 Gran salón",
+     "clase": "cerrado",
+     "rect": [
+      103,
+      83,
+      106,
+      88
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "G2",
+   "nombre": "Antesala",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    106,
+    94,
+    142,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "arriba",
+     "destino": "G1 Galería alta",
+     "clase": "paso",
+     "rect": [
+      108,
+      88,
+      120,
+      94
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "G3-G4 Gran salón",
+     "clase": "paso",
+     "rect": [
+      103,
+      101,
+      106,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "K1 Comedor de servicio",
+     "clase": "paso",
+     "rect": [
+      142,
+      101,
+      145,
+      106
+     ]
+    }
+   ],
+   "altares": [
+    [
+     130,
+     106
+    ]
+   ]
+  },
+  {
+   "id": "G3-G4",
+   "nombre": "Gran salón",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    26,
+    76,
+    103,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "derecha",
+     "destino": "G2 Antesala",
+     "clase": "paso",
+     "rect": [
+      103,
+      101,
+      106,
+      106
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "",
+     "clase": "cerrado",
+     "rect": [
+      20,
+      80,
+      26,
+      85
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "",
+     "clase": "cerrado",
+     "rect": [
+      20,
+      101,
+      26,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "G1 Galería alta",
+     "clase": "cerrado",
+     "rect": [
+      103,
+      83,
+      106,
+      88
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "K1",
+   "nombre": "Comedor de servicio",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    145,
+    92,
+    182,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "G2 Antesala",
+     "clase": "paso",
+     "rect": [
+      142,
+      101,
+      145,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "K2 Cocina grande",
+     "clase": "paso",
+     "rect": [
+      182,
+      101,
+      185,
+      106
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "K2",
+   "nombre": "Cocina grande",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    185,
+    80,
+    224,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "K1 Comedor de servicio",
+     "clase": "paso",
+     "rect": [
+      182,
+      101,
+      185,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "K3 Hornos",
+     "clase": "paso",
+     "rect": [
+      224,
+      101,
+      227,
+      106
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "K3",
+   "nombre": "Hornos",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    227,
+    94,
+    264,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "K2 Cocina grande",
+     "clase": "paso",
+     "rect": [
+      224,
+      101,
+      227,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "K4 Despensa",
+     "clase": "paso",
+     "rect": [
+      264,
+      101,
+      267,
+      106
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "K4",
+   "nombre": "Despensa",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    267,
+    92,
+    304,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "K3 Hornos",
+     "clase": "paso",
+     "rect": [
+      264,
+      101,
+      267,
+      106
+     ]
+    },
+    {
+     "lado": "abajo",
+     "destino": "S1 Bodega",
+     "clase": "paso",
+     "rect": [
+      276,
+      106,
+      280,
+      110
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "T1 Huerto",
+     "clase": "cerrado",
+     "rect": [
+      304,
+      101,
+      308,
+      106
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "S1",
+   "nombre": "Bodega",
+   "planta": -7,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    267,
+    110,
+    306,
+    127
+   ],
+   "salidas": [
+    {
+     "lado": "arriba",
+     "destino": "K4 Despensa",
+     "clase": "paso",
+     "rect": [
+      276,
+      106,
+      280,
+      110
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "S2 Túnel de carros",
+     "clase": "paso",
+     "rect": [
+      306,
+      122,
+      309,
+      127
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "",
+     "clase": "cerrado",
+     "rect": [
+      263,
+      122,
+      267,
+      127
+     ]
+    }
+   ],
+   "altares": [
+    [
+     290,
+     127
+    ]
+   ]
+  },
+  {
+   "id": "S2",
+   "nombre": "Túnel de carros",
+   "planta": -7,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    309,
+    110,
+    344,
+    127
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "S1 Bodega",
+     "clase": "paso",
+     "rect": [
+      306,
+      122,
+      309,
+      127
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "S2b Boca del túnel",
+     "clase": "paso",
+     "rect": [
+      344,
+      106,
+      356,
+      115
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "T1",
+   "nombre": "Huerto",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    308,
+    82,
+    356,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "abajo",
+     "destino": "S2b Boca del túnel",
+     "clase": "paso",
+     "rect": [
+      344,
+      106,
+      356,
+      115
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "K4 Despensa",
+     "clase": "cerrado",
+     "rect": [
+      304,
+      101,
+      308,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "T2 Claustro",
+     "clase": "paso",
+     "rect": [
+      355,
+      82,
+      357,
+      106
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "T2",
+   "nombre": "Claustro",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    356,
+    82,
+    404,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "derecha",
+     "destino": "T3-T4 Patio de la fuente",
+     "clase": "paso",
+     "rect": [
+      404,
+      101,
+      407,
+      106
+     ]
+    },
+    {
+     "lado": "derecha",
+     "destino": "T3-T4 Patio de la fuente",
+     "clase": "paso",
+     "rect": [
+      404,
+      82,
+      407,
+      91
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "T1 Huerto",
+     "clase": "paso",
+     "rect": [
+      355,
+      82,
+      357,
+      106
+     ]
+    }
+   ],
+   "altares": [
+    [
+     386,
+     106
+    ]
+   ]
+  },
+  {
+   "id": "T3-T4",
+   "nombre": "Patio de la fuente",
+   "planta": -6,
+   "tipo": "exterior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    407,
+    82,
+    458,
+    106
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "T2 Claustro",
+     "clase": "paso",
+     "rect": [
+      404,
+      101,
+      407,
+      106
+     ]
+    },
+    {
+     "lado": "izquierda",
+     "destino": "T2 Claustro",
+     "clase": "paso",
+     "rect": [
+      404,
+      82,
+      407,
+      91
+     ]
+    }
+   ],
+   "altares": [
+    [
+     437,
+     106
+    ]
+   ]
+  },
+  {
+   "id": "S2b",
+   "nombre": "Boca del túnel",
+   "planta": -6,
+   "tipo": "interior",
+   "secreta": false,
+   "visible": true,
+   "rect": [
+    344,
+    106,
+    356,
+    115
+   ],
+   "salidas": [
+    {
+     "lado": "izquierda",
+     "destino": "S2 Túnel de carros",
+     "clase": "paso",
+     "rect": [
+      344,
+      106,
+      356,
+      115
+     ]
+    },
+    {
+     "lado": "arriba",
+     "destino": "T1 Huerto",
+     "clase": "paso",
+     "rect": [
+      344,
+      106,
+      356,
+      115
+     ]
+    }
+   ],
+   "altares": []
+  },
+  {
+   "id": "F1",
+   "nombre": "Celda tapiada",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    185,
+    9,
+    202,
+    16
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "F2",
+   "nombre": "Archivo tapiado",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    8,
+    60,
+    23,
+    70
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "F3",
+   "nombre": "Cámara del tapiz",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    145,
+    78,
+    162,
+    88
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "F4",
+   "nombre": "Cenicero del horno",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    227,
+    110,
+    246,
+    118
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "F5",
+   "nombre": "Nicho del bodeguero",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    250,
+    108,
+    264,
+    115
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "Z1",
+   "nombre": "Desván",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    108,
+    4,
+    138,
+    13
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "Z2",
+   "nombre": "Gabinete del maestro",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    148,
+    56,
+    176,
+    70
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "Z4",
+   "nombre": "Cuarto del cocinero",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    224,
+    83,
+    244,
+    91
+   ],
+   "salidas": [],
+   "altares": []
+  },
+  {
+   "id": "Z5",
+   "nombre": "Cripta de los Fundadores",
+   "planta": null,
+   "tipo": "interior",
+   "secreta": true,
+   "visible": false,
+   "rect": [
+    309,
+    131,
+    338,
+    142
+   ],
+   "salidas": [],
+   "altares": []
+  }
+ ]
+}

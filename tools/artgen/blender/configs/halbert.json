@@ -1,0 +1,27 @@
+{
+  "_doc": "Halbert (art/source/phase0/halbert_v3_pixal3d.glb). Coordenadas tras normalizar: 2 u de alto, pies en z=0, mirando a -Y; .R = -X. El modelo trae el baculo en la izquierda: mirror_x lo pasa a la derecha.",
+  "mirror_x": true,
+  "faces": 36000,
+  "joints": {
+    "arm.R": [-0.19, 0.0, 1.55],
+    "elbow.R": [-0.24, -0.06, 1.30],
+    "wrist.R": [-0.24, -0.24, 1.12],
+    "hand_tip.R": [-0.255, -0.35, 1.08],
+    "arm.L": [0.19, 0.0, 1.55],
+    "elbow.L": [0.24, 0.02, 1.22],
+    "wrist.L": [0.25, -0.02, 0.98],
+    "hand_tip.L": [0.26, -0.04, 0.88]
+  },
+  "skirt": {"enabled": true, "leg_share": 0.5},
+  "held": {
+    "parent": "hand.R",
+    "prop_bone": "prop.R",
+    "start": [-0.201, -0.473, 0.0],
+    "end": [-0.296, -0.212, 2.0],
+    "search_radius": 0.08,
+    "radius": 0.05,
+    "tip_from_z": 1.80,
+    "tip_radius": 0.14,
+    "body_ratio": 0.7
+  }
+}

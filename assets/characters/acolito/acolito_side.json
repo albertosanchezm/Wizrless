@@ -1,0 +1,37 @@
+{
+ "name": "acolito",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  256,
+  256
+ ],
+ "source": "novicio_hoja",
+ "frames": {
+  "idle": 5,
+  "run": 7,
+  "attack": 5,
+  "hit": 2,
+  "death": 12
+ },
+ "anims": {
+  "idle": "acolito_idle.png",
+  "run": "acolito_run.png",
+  "attack": "acolito_attack.png",
+  "hit": "acolito_hit.png",
+  "death": "acolito_death.png"
+ },
+ "pivot": [
+  128,
+  256
+ ],
+ "godot_offset": [
+  0,
+  -128
+ ],
+ "height": 208,
+ "cast_tip": [
+  80,
+  -168
+ ]
+}

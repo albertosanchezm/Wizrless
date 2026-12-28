@@ -1,0 +1,37 @@
+{
+ "descripcion": "Patron del novicio encapuchado (desde el 23-12-2026, regla de Alberto): la cabeza/capucha es la de Halbert sin excepcion (16 px de alto, 22 de ancho). Alto total 51 px, pixel 1:1 y contorno de 1 px (22,3,19), como Halbert. Hombros, pecho, cintura y bajo de Halbert a +-1 px; los pies no cuentan porque Halbert los ensancha con la capa rota.",
+ "objetivos": {
+  "alto": [
+   51,
+   0
+  ],
+  "cabeza_alto": [
+   16,
+   1
+  ],
+  "capucha": [
+   22,
+   1
+  ],
+  "cuello_hombros": [
+   24,
+   1
+  ],
+  "pecho": [
+   22,
+   1
+  ],
+  "cintura": [
+   24.5,
+   1
+  ],
+  "bajo": [
+   31,
+   1
+  ]
+ },
+ "notas": {
+  "historial": "la version del 23-12 por la manana tenia capucha chibi de 25 px (49 %) tomada de las referencias; Alberto la vio demasiado grande junto a Halbert",
+  "pies": "sin objetivo: Halbert 34 px por la capa; el novicio C apoya el habito y las botas (20 px)"
+ }
+}

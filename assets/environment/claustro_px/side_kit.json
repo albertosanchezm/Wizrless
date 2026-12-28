@@ -1,0 +1,199 @@
+{
+ "pixel": 4,
+ "tile": 64,
+ "tiles": {
+  "file": "tiles.png",
+  "fill": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "top": [
+   4,
+   5
+  ],
+  "ledge": [
+   6,
+   7
+  ],
+  "moss": [
+   8,
+   9
+  ]
+ },
+ "far": {
+  "file": "bg_far.png",
+  "size": [
+   4964,
+   2240
+  ]
+ },
+ "mid": {
+  "file": "bg_mid.png",
+  "size": [
+   3400,
+   1320
+  ],
+  "columns": [
+   [
+    92,
+    160
+   ],
+   [
+    468,
+    540
+   ],
+   [
+    848,
+    916
+   ],
+   [
+    1224,
+    1296
+   ],
+   [
+    1604,
+    1672
+   ],
+   [
+    1980,
+    2052
+   ],
+   [
+    2360,
+    2428
+   ],
+   [
+    2736,
+    2808
+   ],
+   [
+    3116,
+    3184
+   ]
+  ],
+  "lintel": 764
+ },
+ "pillar": {
+  "file": "crystal_pillar.png",
+  "size": [
+   88,
+   192
+  ],
+  "pivot": [
+   44.0,
+   188
+  ],
+  "top": 8
+ },
+ "torch": {
+  "file": "torch.png",
+  "frames": 3,
+  "size": [
+   108,
+   72
+  ]
+ },
+ "banner": {
+  "file": "banner.png",
+  "size": [
+   56,
+   120
+  ]
+ },
+ "level": {
+  "cot": {
+   "file": "cot.png",
+   "size": [
+    136,
+    52
+   ]
+  },
+  "table": {
+   "file": "table.png",
+   "size": [
+    96,
+    76
+   ]
+  },
+  "cell_door": {
+   "file": "cell_door.png",
+   "size": [
+    88,
+    132
+   ]
+  },
+  "broken_stair": {
+   "file": "broken_stair.png",
+   "size": [
+    256,
+    288
+   ]
+  },
+  "table_legs": {
+   "file": "table_legs.png",
+   "size": [
+    96,
+    192
+   ]
+  },
+  "bench": {
+   "file": "bench.png",
+   "size": [
+    168,
+    44
+   ]
+  },
+  "altar": {
+   "file": "altar.png",
+   "size": [
+    200,
+    116
+   ]
+  },
+  "sealed_door": {
+   "file": "sealed_door.png",
+   "size": [
+    152,
+    212
+   ]
+  },
+  "fountain": {
+   "file": "fountain.png",
+   "size": [
+    512,
+    288
+   ]
+  },
+  "night_sky": {
+   "file": "night_sky.png",
+   "size": [
+    4000,
+    2720
+   ]
+  },
+  "vial": {
+   "file": "vial.png",
+   "size": [
+    36,
+    48
+   ]
+  },
+  "portcullis": {
+   "file": "portcullis.png",
+   "size": [
+    64,
+    320
+   ]
+  },
+  "candles": {
+   "file": "candles.png",
+   "size": [
+    48,
+    56
+   ],
+   "frames": 3
+  }
+ }
+}

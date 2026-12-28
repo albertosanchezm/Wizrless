@@ -1,0 +1,19 @@
+{
+ "reference": "old/wizrless_2d/assets/sprites/player/player_idle_run_attack.png",
+ "reference_cell": [0, 128, 64, 64],
+ "cell": [64, 64],
+ "out_cell": [80, 72],
+ "feet": [31, 63],
+ "outline": [22, 3, 19],
+ "parts": [
+  {"name": "staff_arm", "parent": "torso", "pivot": [42, 36], "z": 6,
+   "poly": [[40, 34], [45, 34], [45, 13], [60, 13], [60, 64], [45, 64], [45, 48], [40, 48]]},
+  {"name": "hood", "parent": "mantle", "pivot": [32, 31], "z": 5, "rect": [17, 8, 45, 31]},
+  {"name": "mantle", "parent": "torso", "pivot": [31, 38], "z": 4, "rect": [15, 32, 45, 41]},
+  {"name": "cape", "parent": "torso", "pivot": [20, 41], "z": 0, "rect": [6, 40, 20, 63],
+   "warp": {"y0": 41, "cx": 19, "hw": 6, "len": 22}},
+  {"name": "torso", "parent": null, "pivot": [32, 52], "z": 3, "rect": [21, 42, 45, 52]},
+  {"name": "skirt", "parent": null, "pivot": [32, 53], "z": 2, "rect": [14, 53, 46, 63],
+   "warp": {"y0": 53, "cx": 31, "hw": 12, "len": 11}}
+ ]
+}

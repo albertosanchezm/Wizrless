@@ -1,0 +1,36 @@
+Velas de scenes\velas_escuela.tscn: 73
+
+SIN APOYO (solo aviso, no se toca nada):
+  total 0 de 73
+
+TAPADAS O MOVIDAS DESDE EL HORNEADO CON VELAS (se ve menos del 90 %):
+  N6 Sala de estudio           Vela 2     59 % visible
+  G2 Antesala                  Vela 2     64 % visible
+  K2 Cocina grande             Vela 4     86 % visible
+  S1 Bodega                    Vela 1     59 % visible
+
+POR SALA:
+  N1 Celda                      3
+  N2 Corredor de celdas         2
+  N3 Galería de los ventanales  2
+  N4 Dormitorio común           1
+  N5 Lavatorio                  4
+  N6 Sala de estudio            5
+  A1 Primeras letras            4
+  A2-A3 Aula magna              2
+  A4 Aula de runas              4
+  A5 Sala de prácticas          2
+  A6 Galería de maestros        2
+  G1 Galería alta               2
+  G2 Antesala                   4
+  G3-G4 Gran salón             10
+  K1 Comedor de servicio        5
+  K2 Cocina grande              6
+  K3 Hornos                     2
+  K4 Despensa                   2
+  S1 Bodega                     6
+  S2 Túnel de carros            2
+  T1 Huerto                     0
+  T2 Claustro                   3
+  T3-T4 Patio de la fuente      0
+  S2b Boca del túnel            0

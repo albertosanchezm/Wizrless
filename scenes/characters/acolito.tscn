@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/enemigo.tscn" id="base"]
+[ext_resource type="Resource" path="res://data/enemies/acolito.tres" id="2_xr6of"]
+[ext_resource type="Script" path="res://scripts/combat/novice_ai.gd" id="3_c5wge"]
+[ext_resource type="SpriteFrames" path="res://assets/characters/acolito/acolito.tres" id="5_5j8h5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_1iohd"]
+size = Vector2(64.8, 208)
+
+[node name="Acolito" instance=ExtResource("base")]
+data = ExtResource("2_xr6of")
+
+[node name="IA" type="Node" parent="." index="0"]
+script = ExtResource("3_c5wge")
+
+[node name="Sprite" parent="." index="1"]
+sprite_frames = ExtResource("5_5j8h5")
+animation = &"idle"
+offset = Vector2(0, -128)
+
+[node name="Barra" parent="." index="5"]
+position = Vector2(0, -239.5)
+
+[node name="Caja" parent="Cuerpo" index="0"]
+position = Vector2(0, -104)
+shape = SubResource("RectangleShape2D_1iohd")
+
+[node name="PuntaVarita" type="Marker2D" parent="." index="7"]
+position = Vector2(80, -168)

@@ -1,0 +1,48 @@
+{
+ "name": "devium_hielo2",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  320,
+  256
+ ],
+ "frames": {
+  "idle": 4,
+  "sit": 4,
+  "sit_talk": 4,
+  "float": 4,
+  "cast": 7,
+  "summon": 4,
+  "rise": 4,
+  "charge": 4,
+  "stunned": 4,
+  "kneel": 4,
+  "hit": 2
+ },
+ "anims": {
+  "idle": "devium_hielo2_idle.png",
+  "sit": "devium_hielo2_sit.png",
+  "sit_talk": "devium_hielo2_sit_talk.png",
+  "float": "devium_hielo2_float.png",
+  "cast": "devium_hielo2_cast.png",
+  "summon": "devium_hielo2_summon.png",
+  "rise": "devium_hielo2_rise.png",
+  "charge": "devium_hielo2_charge.png",
+  "stunned": "devium_hielo2_stunned.png",
+  "kneel": "devium_hielo2_kneel.png",
+  "hit": "devium_hielo2_hit.png"
+ },
+ "pivot": [
+  160,
+  248
+ ],
+ "godot_offset": [
+  0,
+  -120
+ ],
+ "height": 228,
+ "cast_tip": [
+  92,
+  -192
+ ]
+}

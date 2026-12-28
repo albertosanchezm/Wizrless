@@ -1,0 +1,15 @@
+{
+ "descripcion": "Patron del guardia encapuchado (23-12-2026): capucha de Halbert sin excepcion (16 px de alto, 22 de ancho), alto 51 px sin la lanza, pixel 1:1 y contorno de 1 px (22,3,19). Hombros 2-3 px mas anchos que Halbert (porte de soldado), pecho y cintura de Halbert, bajo con el manto que cae detras. La lanza es una pieza aparte y no se mide.",
+ "objetivos": {
+  "alto": [51, 0],
+  "cabeza_alto": [16, 1],
+  "capucha": [22, 1],
+  "cuello_hombros": [26.5, 1],
+  "pecho": [23, 1],
+  "cintura": [24.5, 1],
+  "bajo": [31, 1]
+ },
+ "notas": {
+  "pies": "sin objetivo: Halbert 34 px por la capa rota; el guardia planta los pies separados"
+ }
+}

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemy_attacks/acolyte_palm.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"acolito"
+display_name = "Acólito"
+label_color = Color(0.95, 0.7, 0.6, 1)
+sprite_id = "acolito"
+max_hp = 30.0
+speed = 0.9
+aggro = 10.0
+keep_min = 3.8
+keep_max = 5.2
+attack = ExtResource("2")
+death_ash = false

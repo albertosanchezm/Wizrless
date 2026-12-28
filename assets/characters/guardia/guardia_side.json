@@ -1,0 +1,40 @@
+{
+ "name": "guardia",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  640,
+  432
+ ],
+ "frames": {
+  "idle": 6,
+  "run": 8,
+  "attack": 7,
+  "hit": 2,
+  "death": 7
+ },
+ "anims": {
+  "idle": "guardia_idle.png",
+  "run": "guardia_run.png",
+  "attack": "guardia_attack.png",
+  "hit": "guardia_hit.png",
+  "death": "guardia_death.png"
+ },
+ "pivot": [
+  316,
+  432
+ ],
+ "godot_offset": [
+  2.0,
+  -216.0
+ ],
+ "cast_tip": [
+  -98.0,
+  -240
+ ],
+ "slash_from": [
+  186.0,
+  0
+ ],
+ "height": 204
+}

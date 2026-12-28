@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/status_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cristalizado"
+display_name = "Cristalizado"
+branch = &"sal"
+max_stacks = 3
+duration = 3.0
+slow_by_stacks = PackedFloat32Array(0.3, 0.5, 0.65)
+root_at_max = true
+root_duration = 1.5
+tint = Color(0.0, 0.82, 1, 1)
+tint_floor = 0.5
+tint_gain = 0.75
+tint_min = 0.42
+particles = &"frost"

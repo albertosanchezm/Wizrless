@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"salt_spark"
+display_name = "Chispa de Sal"
+branch = &"sal"
+kind = &"projectile"
+damage = 7.0
+cooldown = 1.9
+speed = 4.95
+reach = 4.4
+radius = 0.3
+height = 1.25
+release_frame = 3
+color = Color(0.6, 0.92, 1, 1)
+projectile_length = 0.3
+telegraph = 0.4
+telegraph_shape = &"line"
+anim = &"cast"
+use_min = 0.0
+use_max = 4.0
+width = 0.22

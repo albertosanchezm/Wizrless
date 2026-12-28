@@ -1,207 +1,78 @@
-# Wizrless
+# Wizardless
 
-Plataformas/acción 2D en Godot 4.6. El jugador controla a **Halbert**, un mago que se enfrenta a bosses usando hechizos.
+Metroidvania lateral en **pixel art moderno**. Halbert, novicio e hijo de un demonio, recorre una academia gótica
+de magia: corre, salta y apunta el báculo en cualquier ángulo. Diseño: `docs/replanteamiento-2D.md`.
 
----
+Proyectos anteriores (cada uno se abre aparte; Godot no los importa desde aquí):
+- `old/wizardless_iso/`: el ARPG isométrico (M1-M3: combate de tres armas, Refectorio). De ahí sale el combate.
+- `old/wizrless_2d/`: el Wizrless 2D original (Godot 4.6.2). De ahí salen Halbert, el fondo lejano y la paleta.
 
-## Stack técnico
+## Arrancar
 
-- **Motor:** Godot 4.6, GDScript
-- **IA:** LimboAI (LimboHSM) — máquinas de estado jerárquicas para player y bosses
-- **Cámara:** PhantomCamera2D
-- **Autoloads:** `GameManager`, `SceneManager`, `SaveManager`, `SpellInteractionEngine`
-
----
-
-## Capas de colisión
-
-| Layer | Bit | Quién |
-|-------|-----|-------|
-| 1 | 1  | World (suelo, paredes estáticas) |
-| 2 | 2  | Player body |
-| 3 | 4  | Enemies body |
-| 4 | 8  | Player hitbox (melee) |
-| 5 | 16 | Proyectiles enemigos |
-| 6 | 32 | Proyectiles del player |
-
----
-
-## Estructura del proyecto
+- Doble clic en `jugar.bat` (juego) o `abrir_editor.bat` (editor). Usan `%USERPROFILE%\Desktop\Godot_v4.8-stable_win64.exe`.
+- Sala de prueba del Claustro (M1 lateral): suelo, muros, repisas a varias alturas (las de madera se atraviesan
+  desde abajo), un hueco, bloques, una escalera de repisas y una cornisa alta a la que solo se llega con el pilar.
+  Dos novicios quietos de maniquí (reaparecen a los 2,5 s).
+- Controles: A/D o stick izq. = correr; Espacio / A = saltar (altura variable, coyote time y buffer de 0,1 s);
+  S + Espacio = bajar de una repisa; ratón o stick der. = apuntar. Sin atacar, Halbert lleva el
+  báculo de bastón; con un botón de ataque pulsado lo pone en posición de disparo y no avanza, y dispara al soltarlo (A/D solo le giran; en
+  el aire conserva la inercia del salto).
+  Con 1 arma: clic izq. = Lanza de cristal; clic der. = Muro de escarcha (pilar de cristal que brota del suelo
+  donde apuntas: para proyectiles, cristaliza y **es plataforma 4 s**). 1/2/3 equipan Sal / Áurum / Azufre (los
+  ataques de Áurum y Azufre aún no están pasados a lateral). R = empezar de nuevo, Tab = grimorio.
+- Altares: W, F o Y de rodillas ante uno = curar, fijar la reaparición y guardar en `user://partida.json`; al abrir
+  el juego se sigue desde el último. R empieza de cero sin borrar la partida (se sobrescribe en el próximo altar).
+  Reglas y valores: `scripts/level_altars.gd` y `scripts/ajustes.gd` (`altar_*`, `guardar_partida`).
+- Demo grabable (piloto automático, Movie Maker). Graba al tamaño de la ventana: para 1080p, poner antes
+  `window_width_override=1920` y `window_height_override=1080` en `project.godot` (por defecto 1280x720, x2).
 
 ```
-scenes/
-  game.tscn
-  player/player.tscn
-  world/
-    room_base.tscn
-    rooms/room1.tscn          — sala inicial, punto de respawn
-    rooms/room2.tscn          — sala del boss Devium, barrera de combate
-  enemies/devium.tscn
-  projectiles/
-    fireball.tscn
-    ice_ball.tscn
-    ice_ball_fragment.tscn
-    ice_rock.tscn
-    parabolic_ball.tscn
-  hazards/ground_spike.tscn
-  effects/
-    damage_number.tscn
-    burn_indicator.tscn
-  ui/hud.tscn
-
-scripts/
-  systems/
-    game_manager.gd           — estado global, señales, vida, respawn
-    spell_interaction_engine.gd — estados e interacciones de hechizos (ADR-0007)
-    scene_manager.gd          — cambio de sala
-    save_manager.gd
-  player/
-    player.gd
-    states/                   — idle, run, jump, fall, dash, attack, death
-  enemies/
-    base_enemy.gd             — clase base de enemigos/bosses (vida, daño, estados)
-  enemies/devium/
-    devium.gd
-    states/                   — idle, levitate, ice_ball, ice_rocks, ground_spikes, parabolic, death
-  projectiles/                — fireball, ice_ball, ice_ball_fragment, ice_rock, parabolic_ball
-  hazards/ground_spike.gd
-  effects/
-    damage_number.gd
-    burn_indicator.gd
-  world/
-    room.gd
-    room_exit.gd
-    combat_barrier.gd
-  ui/hud.gd
+Godot_v4.8-stable_win64.exe --path . --write-movie art/capturas/frames/f.png --fixed-fps 30 --quit-after 900 -- --demo-lateral
 ```
 
----
+Motor: **Godot 4.8**.
 
-## Player — Halbert
+## Pixel art
 
-### Stats
-| Parámetro | Valor |
-|-----------|-------|
-| Velocidad | 90 px/s |
-| Salto | -260 px/s |
-| Gravedad / Caída | 900 / 1400 |
-| Vel. máx. caída | 500 px/s |
-| Coyote time | 0.12s |
-| Jump buffer | 0.10s |
-| Dash velocidad | 220 px/s durante 0.18s (CD 0.6s) |
-| Cooldown ataque | 1.5s |
-| Maná máx. | 100 |
-| Coste por disparo | 25 (máx 4 seguidos) |
-| Regen maná | 10/s tras 1.5s sin disparar |
-| Vida | 100 HP |
+- Resolución de juego 640x360. El mundo se pinta en un `SubViewport` de 640x360 (filtro nearest, transformaciones
+  y vértices ajustados al píxel) que se amplía x3 a 1920x1080; el HUD va fuera, a resolución completa.
+- La lógica sigue en unidades de mundo de 1920x1080 (90 por unidad de juego, tile de 64); la cámara tiene zoom 1/4,
+  así que **1 píxel de juego = 4 unidades**. Los sprites se guardan ampliados x4 (vecino más cercano) y caen exactos
+  en la rejilla; el brazo de Halbert gira dentro del SubViewport, así que rota sobre píxeles de juego.
+- Personajes en celdas de 64x64 (Halbert ~50 px de alto), tiles de 16x16, contorno oscuro, paleta del art bible
+  del 2D (`old/wizrless_2d/design/art/art-bible.md`, `tools/comfyui/palette.py`).
+- `tools/artgen/pixel/pixel_kit.py` genera el kit: el nativo va a `art/pixel/` (para revisar) y el x4 a `assets/`.
+  `tools/artgen/pixel/pixelize.py` pixeliza renders de perfil de Blender (alternativa probada y descartada).
+- Halbert sale del pipeline por piezas `tools/artgen/pixel/halbert_anims.py` (ver `tools/artgen/pixel/README.md`).
 
-### Habilidades desbloqueables
-`double_jump` · `dash` · `wall_jump` · `wall_slide`
-
-### Ataque — Fireball
-- Disparo horizontal; diagonal 45° si se mantiene `move_up`
-- Destrucción mutua con `ice_ball` al colisionar
-- Layer 32, mask 17 (world + enemy projectiles)
-
-### Muerte y respawn
-- `death_state.gd` awaita `SceneManager.change_room(respawn_scene)` → restaura vida → dispatch "land"
-- `room.gd` registra el punto de spawn con `GameManager.set_respawn(pos, room_id, scene_path)`
-
----
-
-## Boss — Devium
-
-### Stats
-| Parámetro | Valor |
-|-----------|-------|
-| Vida | 100 HP |
-| Fase 2 | ≤ 60 HP (60%) |
-
-### Activación
-Entra en combate cuando Halbert se acerca a 200 px. Al activarse emite `GameManager.boss_appeared` → aparece la barra de boss en el HUD.
-
-### Movimiento — Lissajous dual
-Dos osciladores independientes (X: 1.1 rad/s, Y: 1.7 rad/s) crean un path de Lissajous no periódico:
+## Estructura
 
 ```
-rx = (BASE_RX + VAR_R·sin(t·BREATH_FREQ)) · radius_factor
-ry = rx · ELLIPSE_Y
-
-anchor = orbit_center + Vector2(cos(t·1.1)·rx, sin(t·1.7)·ry + Y_OFFSET)
+project.godot            Wizardless lateral (1920x1080 lógico, ventana 1280x720)
+scenes/main.tscn         sala de prueba del Claustro
+scenes/characters/       un personaje, una escena: halbert, devium, novicio, acolito, guardia, gato, estatua_cristal. Los
+                         enemigos heredan de enemigo.tscn (Sprite, Cuerpo/Caja donde recibe golpes, PuntaVarita, IA...);
+                         vida, velocidad y ataque siguen en data/enemies y data/bosses
+scripts/main.gd          SubViewport pixel, sala por mapa de texto, cámara, armas, entrada, interfaz para el combate
+scripts/halbert.gd       movimiento (CharacterBody2D propio), apuntado, cuerpo + brazo que gira
+scripts/room.gd          TileMapLayer (piedra sólida, repisas one-way), consultas de suelo y paralaje
+tools/godot/hojas_a_tres.gd  tras regenerar unas hojas (*_side.json + png): rehace el SpriteFrames <nombre>.tres de la
+                         escena, respetando la velocidad y el bucle de cada animacion ajustados en el editor
+scripts/demo_pilot.gd    piloto automático de la demo
+scripts/hud.gd           HUD (del iso)
+scripts/combat/          del iso sin cambios salvo Iso -> Side: AttackData, WeaponData, StatusData + StatusEffects,
+                         ReactionData + Combat (reacciones, Alma, grimorio, registro), EnemyData, EnemyAttackData,
+                         Vfx, AshDissolve. Rehechos para lateral: Side (escala), Projectile, FrostPillar, Enemy (maniquí)
+data/                    armas, ataques, estados, reacciones y enemigos (del iso)
+shaders/entity.gdshader  destello, tinte de estado y disolución en cenizas
+assets/
+  characters/halbert/    Halbert: 32 animaciones del pipeline por piezas (tools/artgen/pixel/README.md), halbert.tres,
+                         halbert_soul.tres (ojos y grietas del alma; aura en shaders/soul_aura.gdshader), brazo con báculo en 13 ángulos, halbert_side.json
+  characters/halbert_px/ primera versión pixel (ya no se usa)
+  characters/novice_px/  novicio: Halbert con sayal pardo y ojos ámbar
+  environment/claustro_px/ tiles 16 px, fondos de paralaje, pilar de cristal, side_kit.json
+  vfx/crystal/, ui/icons/  efectos e iconos (del iso)
+art/      (ignorado por Godot) capturas, pixel/ (kit nativo), lateral_pintado/ (primer intento, pintado), fuentes
+tools/    (ignorado por Godot) pipeline de arte: artgen/pixel, artgen/blender (render_side, side_kit), comfyui
+old/      (ignorado por Godot) wizardless_iso y wizrless_2d
 ```
-
-- `BASE_RX=110`, `VAR_R=60`, `ELLIPSE_Y=0.85` (recorrido vertical amplio)
-- Si el player está quieto > 2s, `radius_factor` baja hasta 0.45 (Devium se acerca)
-- Devium se mueve hacia el ancla a 95 px/s
-
-### Ataques
-
-#### Fase 1
-| Ataque | Descripción | Daño |
-|--------|-------------|------|
-| Ice Ball | Proyectil recto que fragmenta al impactar en 3 esquirlas | 15 + 5×3 fragmentos |
-| Ice Rocks | Rocas que caen con gravedad desde arriba (sombra en suelo) | 12 |
-
-#### Fase 2 (adicionales)
-| Ataque | Descripción | Daño |
-|--------|-------------|------|
-| Ground Spikes | Pinchos que emergen del suelo bajo el player; 2ª oleada desplazada | 20 |
-| Parabolic | Abanico de bolas con gravedad | 10 × N |
-
-**Selección de ataque:** anti-repeat + contexto de distancia (lejos → ice_ball, cerca → ice_rocks).  
-**Timing:** fase 1 cada 1.5s, fase 2 cada 1.0s.
-
-#### Ice Ball — fragmentos por impacto
-Calcula la normal de la superficie impactada a partir de la dirección de viaje:
-- `|dir.y| ≥ |dir.x|` → normal = UP (suelo) o DOWN (techo)
-- en caso contrario → normal = LEFT/RIGHT (pared)
-
-3 fragmentos en arco de 90° centrado en la normal, bases -45°/0°/+45° con ±15° de jitter aleatorio.
-
-### Sistema de quemadura (vía SpellInteractionEngine, ADR-0007)
-Devium extiende `BaseEnemy`, y todo el daño de hechizos pasa por `SpellInteractionEngine.process_hit()`:
-- **Fireball** (`element = &"fire"`) aplica el estado `burning` durante **4s** desde el primer impacto
-- **Tick:** cada 0.8s → 1 HP (5 ticks)
-- **Inferno:** otra fireball sobre un objetivo en llamas hace +3 de daño y reinicia la duración
-- Mientras `burning` está activo, aparece un indicador de llama sobre Devium
-- Las interacciones (Steam Burst, Cryoblast, Extinguish, Amplify, Inferno) son datos en `INTERACTION_REGISTRY`
-
-### Muerte
-- `die()` emite `died` + `GameManager.boss_defeated` → oculta barra de boss, desaparece barrera
-
----
-
-## HUD
-
-| Zona | Contenido |
-|------|-----------|
-| Top-left | Barra de vida (rojo) + Barra de maná (azul) |
-| Top-right | Barra de cooldown de fireball + etiqueta "LISTA" / "X.Xs" |
-| Bottom-left | Iconos de habilidades (opaco al desbloquear) |
-| Bottom-center | **Barra de boss** (morado, oculta por defecto) — aparece al salir del idle |
-
-### Números de daño flotantes (`DamageNumber`)
-- `class_name DamageNumber`, spawn estático global
-- Color blanco = daño normal · rojo = daño al player · naranja = quemadura
-- Texto en world-space con `draw_string()`, desvanece y sube durante ~0.8s
-
----
-
-## Señales de GameManager
-
-| Señal | Emisor | Receptor |
-|-------|--------|----------|
-| `health_changed(cur, max)` | GameManager.take_damage / heal | HUD HealthBar |
-| `mana_changed(cur, max)` | player.use_mana / regen | HUD ManaBar |
-| `ability_unlocked(name)` | GameManager.unlock_ability | HUD Abilities |
-| `attack_cooldown_changed(rem, total)` | player._tick_timers | HUD CooldownBar |
-| `player_died` | GameManager.take_damage | death_state, HUD boss bar |
-| `boss_appeared(name, max_hp)` | devium idle_state | HUD BossContainer |
-| `boss_health_changed(cur, max)` | devium.take_damage | HUD BossBar |
-| `boss_defeated()` | devium.die | HUD BossContainer |
-
----
-
-## Notas de debug activas
-
-- **Player inmortal:** `GameManager.take_damage` clampea a mínimo 1 HP (no emite `player_died`). Revertir para build final.

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemy_attacks/light_thrust.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sentinel"
+display_name = "Centinela del Claustro"
+label_color = Color(0.9, 0.85, 1, 1)
+sprite_id = "soldier"
+max_hp = 60.0
+speed = 1.0
+stride = 3.33
+aggro = 10.0
+keep_min = 1.4
+keep_max = 2.4
+attack = ExtResource("2")
+shield = true
+barks_see = PackedStringArray("Alto, Halbert. No pasarás.")

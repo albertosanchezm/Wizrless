@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyAttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/enemy_attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"acolyte_palm"
+display_name = "Palma del acólito"
+branch = &"sal"
+kind = &"projectile"
+damage = 9.0
+cooldown = 2.4
+speed = 3.74
+reach = 6.0
+radius = 0.32
+height = 1.6
+release_frame = 4
+color = Color(0.95, 0.38, 0.42, 1)
+projectile_length = 0.35
+telegraph = 0.6
+telegraph_shape = &"line"
+anim = &"attack"
+use_min = 0.0
+use_max = 6.0
+width = 0.26

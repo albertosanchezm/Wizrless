@@ -1,0 +1,80 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/fx/llama.gd" id="1"]
+[ext_resource type="Material" path="res://assets/fx/llama_cuerpo.tres" id="2"]
+[ext_resource type="Material" path="res://assets/fx/llama_nucleo.tres" id="3"]
+[ext_resource type="Material" path="res://assets/fx/llama_base.tres" id="4"]
+[ext_resource type="Material" path="res://assets/fx/llama_chispa.tres" id="5"]
+[ext_resource type="Material" path="res://assets/fx/llama_humo.tres" id="6"]
+[ext_resource type="Texture2D" path="res://assets/fx/llama_suave.tres" id="7"]
+[ext_resource type="Texture2D" path="res://assets/fx/luz_radial.tres" id="8"]
+
+[sub_resource type="CanvasItemMaterial" id="suma"]
+blend_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="mezcla"]
+
+[node name="Llama" type="Node2D"]
+z_index = -6
+script = ExtResource("1")
+
+[node name="Humo" type="GPUParticles2D" parent="."]
+material = SubResource("mezcla")
+amount = 2
+lifetime = 3.0
+preprocess = 3.0
+randomness = 0.6
+local_coords = false
+process_material = ExtResource("6")
+texture = ExtResource("7")
+
+[node name="Base" type="GPUParticles2D" parent="."]
+material = SubResource("suma")
+amount = 4
+lifetime = 0.22
+preprocess = 0.5
+local_coords = false
+process_material = ExtResource("4")
+texture = ExtResource("7")
+
+[node name="Cuerpo" type="GPUParticles2D" parent="."]
+material = SubResource("suma")
+amount = 22
+lifetime = 0.45
+preprocess = 0.5
+local_coords = false
+process_material = ExtResource("2")
+texture = ExtResource("7")
+
+[node name="Nucleo" type="GPUParticles2D" parent="."]
+material = SubResource("suma")
+position = Vector2(0, -2)
+amount = 6
+lifetime = 0.22
+preprocess = 0.5
+local_coords = false
+process_material = ExtResource("3")
+texture = ExtResource("7")
+
+[node name="Chispa" type="GPUParticles2D" parent="."]
+material = SubResource("suma")
+amount = 1
+lifetime = 7.0
+preprocess = 7.0
+randomness = 0.8
+local_coords = false
+process_material = ExtResource("5")
+texture = ExtResource("7")
+
+[node name="Halo" type="Sprite2D" parent="."]
+modulate = Color(1, 0.86, 0.66, 0.16)
+material = SubResource("suma")
+position = Vector2(0, -10)
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("8")
+
+[node name="Luz" type="PointLight2D" parent="."]
+position = Vector2(0, -12)
+color = Color(1, 0.76, 0.56, 1)
+energy = 0.25
+texture = ExtResource("8")

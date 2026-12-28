@@ -1,0 +1,48 @@
+{
+ "name": "devium",
+ "faces": "right",
+ "pixel": 4,
+ "cell": [
+  320,
+  256
+ ],
+ "frames": {
+  "idle": 4,
+  "sit": 4,
+  "sit_talk": 4,
+  "float": 4,
+  "cast": 7,
+  "summon": 4,
+  "rise": 4,
+  "charge": 4,
+  "stunned": 4,
+  "kneel": 4,
+  "hit": 2
+ },
+ "anims": {
+  "idle": "devium_idle.png",
+  "sit": "devium_sit.png",
+  "sit_talk": "devium_sit_talk.png",
+  "float": "devium_float.png",
+  "cast": "devium_cast.png",
+  "summon": "devium_summon.png",
+  "rise": "devium_rise.png",
+  "charge": "devium_charge.png",
+  "stunned": "devium_stunned.png",
+  "kneel": "devium_kneel.png",
+  "hit": "devium_hit.png"
+ },
+ "pivot": [
+  160,
+  248
+ ],
+ "godot_offset": [
+  0,
+  -120
+ ],
+ "height": 228,
+ "cast_tip": [
+  92,
+  -192
+ ]
+}

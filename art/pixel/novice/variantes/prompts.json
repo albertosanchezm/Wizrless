@@ -1,0 +1,14 @@
+{
+ "style": "pixel art sprite, 16-bit metroidvania game character, full body visible from head to feet, standing, side view in profile facing right, readable silhouette, flat colors, hard pixel edges, no anti-aliasing, limited palette, dark outline, plain flat white background, single character, muted desaturated castle palette, no ground shadow, no cast shadow",
+ "common": "young student apprentice of a medieval wizard school, face clearly visible, cold blue-grey wool habit with red trim",
+ "concepts": {
+  "asustado": "nervous scrawny teenage boy with messy short dark hair, short knee-length blue-grey tunic habit, rope belt, holding a short wooden wand forward with trembling hands, hunched frightened pose",
+  "decidida": "determined young girl with a long braided red ponytail, ankle-length blue-grey habit with a short shoulder cape, red trimmed hem, pointing a short crystal wand forward, confident upright stance",
+  "estudioso": "studious bespectacled young man with neat combed brown hair, long blue-grey habit, holding an open spellbook in front of him, leather satchel, calm focused pose",
+  "robusto": "stocky broad-shouldered chubby teenage boy with a shaved head and round young face, short blue-grey habit with lowered hood on the shoulders, thick rope belt, leather bracers, gripping a short thick wand, sturdy stance, side profile facing right",
+  "capucha": "slender young woman with short black bob haircut, blue-grey habit with the hood lowered behind the neck, red trimmed cuffs, a small book hanging from the belt, wand raised casting a small spark",
+  "pelirrojo": "freckled young boy with curly ginger hair, oversized blue-grey habit with rolled up sleeves, red sash belt, carrying a big book under one arm and a short wand in the other hand, cheerful",
+  "rubia": "tall thin young woman with long straight blond hair, long blue-grey habit with a red trimmed shoulder capelet, holding a short wand with both hands near the chest, serious studious look",
+  "rapado": "lanky young boy with a tonsure haircut, plain short blue-grey habit, red cord belt, barefoot sandals, clutching a small closed book to his chest, shy timid pose"
+ }
+}

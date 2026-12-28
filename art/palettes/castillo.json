@@ -1,0 +1,80 @@
+{
+ "contorno": {
+  "uso": "Contorno del escenario y lo más oscuro",
+  "hex": [
+   "#140c0c"
+  ]
+ },
+ "sombra_profunda": {
+  "uso": "Huecos, fondo lejano en sombra (tira a violeta)",
+  "hex": [
+   "#24161a"
+  ]
+ },
+ "piedra": {
+  "uso": "Sillares de muros, suelos y columnas (el 60 % de la pantalla)",
+  "hex": [
+   "#3a2626",
+   "#553a32",
+   "#73503f",
+   "#92694f",
+   "#b08862",
+   "#ccaa80"
+  ]
+ },
+ "madera": {
+  "uso": "Repisas, vigas, puertas, mangos de antorcha",
+  "hex": [
+   "#2e1810",
+   "#4a2615",
+   "#6b3a1e",
+   "#8c5229",
+   "#ad6f3b"
+  ]
+ },
+ "argamasa": {
+  "uso": "Tierra y argamasa: juntas, suelo de tierra, coronaciones",
+  "hex": [
+   "#3b2e22",
+   "#5c4a36",
+   "#7d6a50",
+   "#a08e70"
+  ]
+ },
+ "hierro": {
+  "uso": "Forja: soportes, rejas, candelabros",
+  "hex": [
+   "#2f2a2c",
+   "#4e4448"
+  ]
+ },
+ "oxido": {
+  "uso": "Óxido sobre el hierro",
+  "hex": [
+   "#7a4a2a",
+   "#a8652e"
+  ]
+ },
+ "luz": {
+  "uso": "Pergamino, vela y luz: llamas, halos y reflejos cálidos (puntual)",
+  "hex": [
+   "#d9c294",
+   "#eedcb0",
+   "#fff3d6"
+  ]
+ },
+ "musgo": {
+  "uso": "Humedad en las juntas bajas",
+  "hex": [
+   "#2f3320",
+   "#4d5230",
+   "#6f7442"
+  ]
+ },
+ "estandarte": {
+  "uso": "Estandartes y tapices",
+  "hex": [
+   "#7a1f1f"
+  ]
+ }
+}
