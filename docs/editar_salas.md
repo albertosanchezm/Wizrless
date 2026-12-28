@@ -15,7 +15,7 @@ Godot 4.8 tiene parte de los menús sin traducir; aquí van con el nombre que sa
 
 ## Abrir una sala
 
-En **FileSystem**, doble clic en `scenes/salas/K2.tscn`. Si no la ves entera, elige el primer nodo en **Scene**, pon
+En **FileSystem**, doble clic en `scenes/salas/K2.tscn`. Si no la ves entera, elige **Fondo** en **Scene**, pon
 el ratón sobre el dibujo y pulsa **F**.
 
 ## Mover, borrar, añadir
