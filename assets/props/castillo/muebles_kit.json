@@ -212,6 +212,66 @@
     136
    ],
    "frames": 1
+  },
+  "6A": {
+   "file": "6A.png",
+   "nombre": "Aparador",
+   "size": [
+    304,
+    196
+   ],
+   "frames": 1,
+   "tablero": [
+    -152,
+    152,
+    192
+   ]
+  },
+  "6B": {
+   "file": "6B.png",
+   "nombre": "Armario ropero",
+   "size": [
+    272,
+    388
+   ],
+   "frames": 1,
+   "tablero": [
+    -136,
+    136,
+    384
+   ]
+  },
+  "6C": {
+   "file": "6C.png",
+   "nombre": "Lámpara de corredor",
+   "size": [
+    456,
+    1084
+   ],
+   "frames": 1,
+   "tablero": [
+    -228,
+    228,
+    120
+   ],
+   "colgante": true,
+   "luces": [
+    [
+     -162,
+     -52,
+     "vela"
+    ],
+    [
+     -2,
+     -52,
+     "vela"
+    ],
+    [
+     158,
+     -52,
+     "vela"
+    ]
+   ]
   }
  }
 }

@@ -1373,16 +1373,16 @@ def libres(s, ancho, evita):
 
 def n2():
     """corredor de celdas: sillar con puertas de celda cerradas a lo largo, numeradas, entre pilastras. Cada puerta
-    en un tramo libre: ni detras de las estanterias (u 292 y 568), los candelabros (24, 408, 792) o el poyo de piedra
-    (656-720), ni cruzada por la plataforma baja (112-208), que se apoya en una pilastra"""
+    en un tramo libre: ni detras del aparador (u 346), el armario (462), los candelabros
+    (24, 408, 792) o el poyo de piedra (656-720)"""
     s = Sala("N2")
     img = piedra(s, 0.62)
     cornisa(s, img)
     zocalo(s, img)
-    for x in (160, 516):
+    for x in (520,):
         pilar(s, img, x)
     d = ImageDraw.Draw(img)
-    for k, x in enumerate((72, 232, 352, 464, 625, 750)):
+    for k, x in enumerate((72, 141, 210, 279, 566, 626, 750)):
         puerta_celda(d, x, s.h - 12, k % 4 + 1)
     medios_auto(s, img)
     return s, acabado(s, img)

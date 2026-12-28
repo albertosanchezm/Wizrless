@@ -375,7 +375,7 @@ func _build_muebles() -> void:
 			s.modulate = ORNAMENTO_TONO_SALA.get(_sala_de(foot), {}).get(String(it[0]), s.modulate)
 		add_child(s)
 		if p1:
-			_sombra(s, foot)
+			_sombra(s, foot, not bool(k.get("colgante", false)))
 		var hid: String = secrets.hidden_id(foot)
 		if hid != "":
 			secrets.hide_until_open(hid, s)
@@ -460,7 +460,7 @@ func _sala_de(p: Vector2) -> String:
 	return ""
 
 
-func _sombra(s: Sprite2D, foot: Vector2) -> void:
+func _sombra(s: Sprite2D, foot: Vector2, en_suelo := true) -> void:
 	## sombra de contacto: la silueta oscura un pixel a la derecha y arriba (sobre la pared) y una mancha en el pie
 	var sh := Sprite2D.new()
 	sh.texture = s.texture
@@ -471,6 +471,8 @@ func _sombra(s: Sprite2D, foot: Vector2) -> void:
 	sh.modulate = Color(0, 0, 0, 0.32)
 	sh.z_index = s.z_index - 1
 	add_child(sh)
+	if not en_suelo:
+		return
 	var w := s.texture.get_width() / float(s.hframes)
 	var pie := Sprite2D.new()
 	pie.texture = _halo_tex()

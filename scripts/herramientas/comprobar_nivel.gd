@@ -133,6 +133,15 @@ func _mapa(muros_abiertos: Array, barreras_abiertas: Array) -> Array[PackedByteA
 					_pon(m, [r[0], r[1], r[2], r[1] + 1], 2)
 			elif not abierta:
 				_pon(m, z["barrera"], 1)
+	for it in d.get("muebles", []):            # muebles que se pisan (Repisa), si su tablero cae a casilla exacta
+		var k: Dictionary = MuebleSala.kit().get(String(it[0]), {})
+		if it.size() < 4 or not it[3].get("repisa", false) or not k.has("tablero"):
+			continue
+		var y := float(it[2]) - float(k["tablero"][2]) / 64.0
+		if absf(y - roundf(y)) < 0.01:
+			var cx := float(it[1]) + 0.5
+			_pon(m, [ceili(cx + float(k["tablero"][0]) / 64.0 - 0.5), roundi(y),
+					floori(cx + float(k["tablero"][1]) / 64.0 + 0.5), roundi(y) + 1], 2)
 	for c in d.get("cierres", []):
 		_pon(m, [c[1], c[2], c[1] + 1, c[3]], 1)
 	for p in d.get("puertas", []):             # la hoja se abre; el timpano de encima es piedra
