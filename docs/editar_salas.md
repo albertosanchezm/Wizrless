@@ -45,7 +45,7 @@ pintado en Plataformas se atraviesa desde abajo.
 | **Fondo** | el dibujo de la sala, solo de guía; con candado |
 | **Muros**, **Plataformas** | las casillas |
 | **Muebles**, **Piezas** | `Pieza` dice cuál es (1D cama, 2C escritorio, tonel, horno...) |
-| **Enemigos** | `Tipo`; `Oleada` -1 = desde el principio, 0 a 3 = oleada de la emboscada |
+| **Enemigos** | `Tipo`; `Oleada` -1 = desde el principio, 0 a 3 = oleada de la emboscada; `Patrulla` = casillas que recorre a cada lado (0 = toda su plataforma) |
 | **Puertas** | las que abre Halbert (`docs/editar_puertas.md`) |
 | **Altares**, **Decorado**, **Dialogos**, **Secretos** | altares, curaciones, adornos, notas, muros falsos |
 | **Salidas** | a qué sala lleva cada hueco (para el mapa) |
@@ -58,6 +58,20 @@ el juego. El sitio de la sala se cambia en `scenes/nivel_escuela.tscn`: elige la
 candado y cambia su posición de 64 en 64. Los pasos entre salas son nodos aparte de esa escena (grupo **Pasos**).
 
 ## Comprobar o volver atrás
+
+Guarda antes las escenas. Son dos archivos de la carpeta del proyecto, con doble clic; ninguno cambia tus escenas.
+
+- **`comprobar_escuela.bat`**: dice si la sala se puede recorrer. Avisa, con la sala y la casilla, de enemigos o
+  altares que flotan o a los que no se llega, plataformas inalcanzables, sitios sin vuelta y secretos que se abren
+  antes de tiempo. La casilla se cuenta desde la esquina de la sala: casilla 5, 9 = posición (5 × 64, 9 × 64).
+- **`mapa_escuela.bat`**: saca el mapa de salas y salidas (`data/mapa_escuela.json` y el esquema
+  `docs/captures/mapa_escuela.png`) y los datos que usan los generadores de fondos. Avisa si una salida no casa con
+  la sala vecina.
+
+Al jugar en modo repaso (`repaso = true` en `scripts/ajustes.gd`, como está ahora) los enemigos empiezan quitados:
+pulsa **J** para verlos.
+
+Para comparar con el nivel de partida:
 
 ```
 Godot --headless --path . --script res://scripts/herramientas/comparar_nivel.gd
