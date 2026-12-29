@@ -907,7 +907,7 @@ func _frost_vein(x: float, y0: float) -> void:
 
 func _build_heal() -> void:
 	for p in (data["curaciones"] if data.has("curaciones") else [data["curacion"]]):
-		var v := Objeto.esfera()
+		var v := Objeto.luz()
 		v.position = feet(p) + Vector2(0, -56)
 		add_child(v)
 		_heals.append([v, v.position.y])

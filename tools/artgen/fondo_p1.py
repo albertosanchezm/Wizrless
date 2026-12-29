@@ -1397,7 +1397,6 @@ def n3():
     zocalo(s, img)
     for u in (148, 296, 444):
         pilar(s, img, u)
-    medios_auto(s, img)
     return s, acabado(s, img)
 
 

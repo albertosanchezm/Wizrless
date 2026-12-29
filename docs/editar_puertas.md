@@ -37,7 +37,7 @@ posición es el pie, en el suelo).
   llave en lugar de la tecla F.
 
 La llave es `scenes/props/llave.tscn`, con su `id`; se coge al pasar por encima y se guarda en la partida. En la
-sala se ve como todo lo que se recoge, una esfera (`scripts/props/objeto.gd`); que es una llave se sabe al cogerla. Para
+sala se ve como todo lo que se recoge, una estrella de luz (`scripts/props/objeto.gd`); que es una llave se sabe al cogerla. Para
 cambiarla de sitio dentro de la sala, se arrastra; para llevarla a otra sala, se corta y se pega allí.
 
 Hoy hay una pareja: la de N2 y la del desván (llave `desvan`, junto a la última litera del dormitorio común N4).

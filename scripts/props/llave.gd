@@ -1,7 +1,7 @@
 @tool
 extends Node2D
 ## Llave que abre las puertas de fondo con ese Id en su campo Llave (scenes/props/llave.tscn). Se coge al pasar por
-## encima. Se ve como todo lo que se recoge, una esfera (objeto.gd): que es una llave se sabe al cogerla. La posicion es el suelo que tiene debajo: el dibujo flota un poco por encima. Lo cogido va en la partida
+## encima. Se ve como todo lo que se recoge, una estrella de luz (objeto.gd): que es una llave se sabe al cogerla. La posicion es el suelo que tiene debajo: el dibujo flota un poco por encima. Lo cogido va en la partida
 ## guardada (Level.llaves). Sin class_name a proposito, como puerta_fondo.gd.
 
 const T := 64.0
@@ -11,15 +11,16 @@ const Objeto := preload("res://scripts/props/objeto.gd")
 @export var id := "llave"
 
 var level: Node
-@onready var _dibujo: Sprite2D = $Dibujo
+var _dibujo: Node2D
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		Asa.pon(self, Rect2(-40, -88, 80, 88))
 		return
-	add_child(Vfx.glow_sprite(Color(0.78, 0.66, 1.0, 0.5), 130.0))
-	get_child(-1).position = Vector2(0, -56)
+	$Dibujo.queue_free()             # el de la escena es solo la guia del editor
+	_dibujo = Objeto.luz()
+	add_child(_dibujo)
 
 
 func datos(pie: Vector2) -> Dictionary:

@@ -241,7 +241,7 @@ static func kind_of(premio: String) -> String:
 
 func _item(s: Dictionary, shown: bool) -> void:
 	var kind := kind_of(s["premio"])
-	var n := Objeto.esfera()          # por fuera, todos iguales
+	var n := Objeto.luz()          # por fuera, todos iguales
 	n.position = Level.feet(s["objeto"]) + Vector2(0, -56)
 	n.set_meta("kind", kind)
 	n.set_meta("y", n.position.y)
