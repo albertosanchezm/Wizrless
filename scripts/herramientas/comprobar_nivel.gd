@@ -181,6 +181,11 @@ func _mapa(muros_abiertos: Array, barreras_abiertas: Array) -> Array[PackedByteA
 					_pon(m, [r[0], r[1], r[2], r[1] + 1], 2)
 			elif not abierta:
 				_pon(m, z["barrera"], 1)
+	for e in d.get("escaleras", []):           # escalera de caracol: para el recorrido, una repisa cada 3 casillas
+		var x := int(roundf(float(e["pos"][0])))
+		var y0 := int(e["pos"][1])
+		for y in range(y0 + 3, y0 + int(e["casillas"]), 3):
+			_pon(m, [x - 6, y, x + 6, y + 1], 2)
 	for it in d.get("muebles", []):            # muebles que se pisan (Repisa), si su tablero cae a casilla exacta
 		var k: Dictionary = MuebleSala.kit().get(String(it[0]), {})
 		if it.size() < 4 or not it[3].get("repisa", false) or not k.has("tablero"):

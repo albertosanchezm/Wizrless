@@ -14,6 +14,8 @@ const JSON_ANTIGUO := "res://data/levels/escuela_fase1.json"
 const T := 64.0
 const PuertaFondo := preload("res://scripts/props/puerta_fondo.gd")
 const Llave := preload("res://scripts/props/llave.gd")
+const Escalera := preload("res://scripts/props/escalera_caracol.gd")
+const Mascaron := preload("res://scripts/props/mascaron.gd")
 const Vidriera := preload("res://scripts/props/vidriera.gd")
 const OLEADAS := ["oleadas", "oleadas_gatos", "oleadas_acolitos", "oleadas_guardias"]
 
@@ -82,6 +84,10 @@ static func datos(raiz: Node) -> Dictionary:
 			_mete(listas, "puertas_fondo", orden, n.datos(_global(n)))
 		elif n is Llave:
 			_mete(listas, "llaves", orden, n.datos(_global(n)))
+		elif n is Escalera:
+			_mete(listas, "escaleras", orden, n.datos(_global(n)))
+		elif n is Mascaron:
+			_mete(listas, "mascarones", orden, n.datos(_global(n)))
 		elif n is Vidriera:
 			_mete(listas, "vidrieras", orden, n.datos(_global(n)))
 		elif n is ZonaNivel and n.oculto:
@@ -122,7 +128,7 @@ static func _todos(n: Node) -> Array:
 	var out: Array = []
 	for c in n.get_children():
 		out.append(c)
-		if c is Puerta or c is PuertaFondo or c is Llave or c is Vidriera or c.name == "Velas" or c is EnemigoSala:
+		if c is Puerta or c is PuertaFondo or c is Llave or c is Vidriera or c is Mascaron or c is Escalera or c.name == "Velas" or c is EnemigoSala:
 			continue
 		out.append_array(_todos(c))
 	return out

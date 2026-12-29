@@ -153,6 +153,9 @@ func _enemy_in_sight() -> Enemy:
 	return super() if _pelea < 6.0 else null
 
 
+var _en_escalera := false
+
+
 func step(delta: float) -> void:
 	if main.dialogo and main.dialogo.is_open() and not (i < steps.size() and steps[i].has("boss")):   # las frases avanzan solas; la ruta espera
 		move = 0.0
@@ -179,6 +182,19 @@ func step(delta: float) -> void:
 			_leg = i
 			_leg_at = want
 			_tries = 0
+			return
+		if s.has("escalera"):      # la escalera de caracol, entera: con la derecha se entra y se sigue hasta salir
+			move = 1.0
+			t += delta
+			var h: Node2D = main.halbert
+			if h.escalera != null:
+				_en_escalera = true
+			elif _en_escalera or t > 14.0:
+				_log("escalera: %s en %.1f s, %s" % ["OK" if _en_escalera else "FALLO", t, str((h.position / T).snapped(Vector2(0.1, 0.1)))])
+				_en_escalera = false
+				move = 0.0
+				i += 1
+				t = 0.0
 			return
 		if s.has("foto"):          # salta al sitio, deja asentarse la camara y sigue
 			if t == 0.0:

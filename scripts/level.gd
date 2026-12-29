@@ -689,6 +689,10 @@ var puertas: Array[Puerta] = []
 const PUERTA_FONDO := preload("res://scenes/props/puerta_fondo.tscn")
 const LLAVE := preload("res://scenes/props/llave.tscn")
 ## vidrieras de la pared del fondo ("vidrieras": [{motivo, pos}])
+## escaleras de caracol ("escaleras": [{pos, casillas, vueltas}]; pos, el eje a la altura del piso de arriba)
+const ESCALERA := preload("res://scenes/props/escalera_caracol.tscn")
+## mascarones de leon con su chorro ("mascarones": [{pos, agua}])
+const MASCARON := preload("res://scenes/props/mascaron.tscn")
 const VIDRIERA := preload("res://scenes/props/vidriera.tscn")
 var puertas_fondo: Array[Node2D] = []
 var llaves: Array = []            # ids de las que ya tiene Halbert
@@ -719,6 +723,18 @@ func _build_puertas() -> void:
 		l.level = self
 		add_child(l)
 		_llaves_sin_coger.append(l)
+	for d in data.get("escaleras", []):
+		var e: Node2D = ESCALERA.instantiate()
+		e.casillas = int(d["casillas"])
+		e.vueltas = int(d["vueltas"])
+		e.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		e.level = self
+		add_child(e)
+	for d in data.get("mascarones", []):
+		var c: Node2D = MASCARON.instantiate()
+		c.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		c.agua = bool(d["agua"])
+		add_child(c)
 	for d in data.get("vidrieras", []):
 		var v: Node2D = VIDRIERA.instantiate()
 		v.motivo = String(d["motivo"])

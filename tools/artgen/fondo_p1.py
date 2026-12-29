@@ -1223,20 +1223,6 @@ def k4():
     return s, acabado(s, img)
 
 
-def cano(d, cx, top, suelo):
-    """fuente de pared sobre una pila: placa de piedra con mascaron, cano de bronce y el chorro que cae a la pila"""
-    ocupa(cx - 16, top - 4, cx + 16, suelo, "cano")
-    d.rectangle((cx - 14, top, cx + 14, top + 30), fill=(78, 68, 62), outline=CONTORNO)
-    d.line((cx - 13, top + 1, cx + 13, top + 1), fill=(110, 96, 86))
-    d.polygon([(cx - 14, top), (cx, top - 8), (cx + 14, top)], fill=(78, 68, 62), outline=CONTORNO)
-    d.ellipse((cx - 8, top + 6, cx + 8, top + 24), fill=(96, 84, 76), outline=CONTORNO)        # mascaron
-    d.point((cx - 3, top + 12), fill=CONTORNO)
-    d.point((cx + 3, top + 12), fill=CONTORNO)
-    d.rectangle((cx - 2, top + 18, cx + 2, top + 24), fill=(140, 104, 52), outline=CONTORNO)    # cano
-    d.rectangle((cx - 1, top + 25, cx + 1, suelo - 30), fill=(112, 140, 156))                  # chorro
-    d.line((cx, top + 25, cx, suelo - 30), fill=(170, 196, 208))
-
-
 def humedad(img, x0, x1, top, bot):
     a = np.asarray(img, dtype=np.float32).copy()
     a[top:bot, x0:x1, :3] *= np.array([0.86, 0.9, 0.95])
@@ -1255,28 +1241,24 @@ def toallero(d, x0, x1, y, rng):
 
 
 def n5():
-    """lavatorio: sillar con pilastras; sobre cada pila del juego, un cano de agua con mascaron y la mancha de
-    humedad; panos de lino colgados, un espejo de laton y un ventanuco alto"""
+    """lavatorio: sillar con pilastras; sobre cada pila del juego, la mancha de humedad; panos de lino colgados, un espejo de laton y un ventanuco alto"""
     s = Sala("N5")
     rng = random.Random(5)
     img = piedra(s, 0.62)
     cornisa(s, img)
     zocalo(s, img)
-    for x in (191.0, 200.0):
+    for x in (191.5, 200.5):
         cx = s.u(x)
-        humedad(img, cx - 12, cx + 12, 60, s.h - 12)
+        humedad(img, cx - 12, cx + 12, 160, s.h - 12)
     pilar(s, img, s.u(195.5))
-    pilar(s, img, s.u(213.0))
-    d = ImageDraw.Draw(img)
-    for x in (191.0, 200.0):
-        cano(d, s.u(x), 62, s.h - 12)
+    pilar(s, img, s.u(211.4))
+    d = ImageDraw.Draw(img)          # las cabezas y su agua son del juego (scenes/props/mascaron.tscn)
     toallero(d, s.u(203.5), s.u(208.5), s.h - 104, rng)
-    cx = s.u(210.5)
+    cx = s.u(209.2)
     ocupa(cx - 12, 70, cx + 12, 104, "espejo")
     d.ellipse((cx - 11, 70, cx + 11, 102), fill=(150, 118, 62), outline=CONTORNO)
     d.ellipse((cx - 8, 73, cx + 8, 99), fill=(70, 74, 80))
     d.line((cx - 4, 78, cx - 6, 90), fill=(110, 116, 124))
-    ventanuco(d, s.u(218.5), 32)
     medios_auto(s, img)
     return s, acabado(s, img)
 

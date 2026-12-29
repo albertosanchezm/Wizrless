@@ -56,6 +56,8 @@ var _l_prev := false
 var _forced := ""
 var _forced_t := 0.0
 var _shoulder := Vector2.ZERO
+var escalera: Node2D = null         # la escalera de caracol en la que esta (scripts/props/escalera_caracol.gd)
+var paso_escalera := 0.0           # px/s a los que anda por ella
 var _coyote := 0.0
 var _buffer := 0.0
 var _hang := 0.0
@@ -214,7 +216,8 @@ func _physics_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 	var move: float = inp["move"]
 	# mira hacia donde se mueve (tambien en el aire); el cursor no le gira
-	if absf(move) > 0.01:
+	# en la escalera de caracol, hacia donde le lleva la vuelta: lo pone ella
+	if absf(move) > 0.01 and (escalera == null or attacking):
 		facing = signf(move)
 	var to: Vector2 = inp["aim"] - shoulder_global()
 	if to.length() > 1.0:
@@ -223,6 +226,12 @@ func _physics_process(delta: float) -> void:
 	var full := rad_to_deg(atan2(-aim.y, aim.x * facing))
 	_over = maxf(absf(full) - 90.0, 0.0)
 	aim_angle = clampf(full, -90.0, 90.0)
+	if escalera != null and escalera.anda(self, inp, delta):
+		_was_floor = true
+		_coyote = 0.0
+		_buffer = 0.0
+		_animate(delta, move)
+		return
 	var walk := 0.0 if attacking else move   # atacando no avanza; move solo le gira
 	var target: float = walk * RUN * main.speed_multiplier()
 	var acc := (ACCEL if on_floor else AIR_ACCEL) if absf(walk) > 0.01 else (FRICTION if on_floor else AIR_ACCEL * 0.5)
@@ -265,6 +274,11 @@ func _physics_process(delta: float) -> void:
 	_animate(delta, move)
 
 
+func pisa() -> bool:
+	## tiene los pies en algo: el suelo, una repisa o la escalera de caracol
+	return is_on_floor() or escalera != null
+
+
 func _on_one_way() -> bool:
 	var p := global_position + Vector2(0, 4)
 	return main.room.one_way_at(p)
@@ -274,7 +288,7 @@ func cast_fx() -> void:
 	## al lanzar: retroceso del brazo, suspension si esta en el aire, pose de lanzar si esta quieto en el suelo
 	_kick = 0.09
 	_aim_tail = AIM_TAIL
-	if not is_on_floor():
+	if not pisa():
 		_hang = HANG
 	elif absf(velocity.x) < 40.0 and _landing <= 0.0 and body.sprite_frames.has_animation("cast"):
 		body.play("cast")
@@ -288,7 +302,8 @@ func _animate(delta: float, move: float) -> void:
 		_aim_tail = AIM_TAIL
 	else:
 		_aim_tail = maxf(_aim_tail - delta, 0.0) if absf(move) < 0.01 else _kick   # al andar, baston tras el retroceso
-	var on_floor := is_on_floor()
+	var on_floor := pisa()
+	var ritmo := paso_escalera if escalera != null else absf(velocity.x)
 	var an := String(body.animation).trim_suffix(CANE)
 	var want := an
 	_forced_t = maxf(_forced_t - delta, 0.0)
@@ -301,7 +316,7 @@ func _animate(delta: float, move: float) -> void:
 			want = "jump_rise" if velocity.y < 0.0 else "fall"
 	elif _landing > 0.0:
 		want = "land"
-	elif absf(velocity.x) > 40.0:
+	elif ritmo > 40.0:
 		want = "run"
 	elif an == "cast" and body.is_playing() and aiming():
 		want = "cast"
@@ -317,8 +332,8 @@ func _animate(delta: float, move: float) -> void:
 		body.set_frame_and_progress(f, pr)
 	if want == "run":
 		# correr hacia atras (apuntando al otro lado): la animacion va al reves
-		var back := signf(velocity.x) != facing
-		body.speed_scale = (-1.0 if back else 1.0) * clampf(absf(velocity.x) / RUN, 0.5, 1.0)
+		var back := escalera == null and signf(velocity.x) != facing
+		body.speed_scale = (-1.0 if back else 1.0) * clampf(ritmo / RUN, 0.5, 1.0)
 	else:
 		body.speed_scale = 1.0
 	arm.frame = _arm_index()
