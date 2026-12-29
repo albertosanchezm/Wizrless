@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/props/llave.gd" id="1_guion"]
-[ext_resource type="Texture2D" path="res://assets/props/escuela/llave.png" id="2_dibujo"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/objeto.png" id="2_dibujo"]
 
 [sub_resource type="CanvasItemMaterial" id="Mat_sin_luz"]
 light_mode = 1

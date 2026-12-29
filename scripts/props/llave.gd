@@ -1,11 +1,12 @@
 @tool
 extends Node2D
 ## Llave que abre las puertas de fondo con ese Id en su campo Llave (scenes/props/llave.tscn). Se coge al pasar por
-## encima. La posicion es el suelo que tiene debajo: el dibujo flota un poco por encima. Lo cogido va en la partida
+## encima. Se ve como todo lo que se recoge, una esfera (objeto.gd): que es una llave se sabe al cogerla. La posicion es el suelo que tiene debajo: el dibujo flota un poco por encima. Lo cogido va en la partida
 ## guardada (Level.llaves). Sin class_name a proposito, como puerta_fondo.gd.
 
 const T := 64.0
 const Asa := preload("res://scripts/salas/asa.gd")
+const Objeto := preload("res://scripts/props/objeto.gd")
 
 @export var id := "llave"
 
@@ -17,7 +18,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		Asa.pon(self, Rect2(-40, -88, 80, 88))
 		return
-	add_child(Vfx.glow_sprite(Color(1.0, 0.8, 0.4, 0.4), 90.0))
+	add_child(Vfx.glow_sprite(Color(0.78, 0.66, 1.0, 0.5), 130.0))
 	get_child(-1).position = Vector2(0, -56)
 
 
@@ -32,5 +33,6 @@ func _process(_delta: float) -> void:
 	var main: Node = level.main
 	if not main.player_dead and main.halbert.position.distance_to(position + Vector2(0, -16)) < 72.0:
 		level.llaves.append(id)
-		Vfx.fire_burst(main.fx_parent(), position + Vector2(0, -56), 0.4, Color(1.0, 0.85, 0.5), Color.WHITE, 0.35)
+		Objeto.abre(main, position + Vector2(0, -56), load("res://assets/props/escuela/llave.png"))
+		level.secrets.cuenta("llave")
 		queue_free()

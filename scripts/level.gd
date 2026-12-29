@@ -17,6 +17,7 @@ const PROPS := "res://assets/props/castillo/"
 const KIT := "res://assets/environment/claustro_px/"
 const Secrets := preload("res://scripts/level_secrets.gd")
 const Altars := preload("res://scripts/level_altars.gd")
+const Objeto := preload("res://scripts/props/objeto.gd")
 const PIEZAS := "res://assets/props/escuela/"
 const DEVIUM := "res://assets/characters/devium/"
 
@@ -906,12 +907,9 @@ func _frost_vein(x: float, y0: float) -> void:
 
 func _build_heal() -> void:
 	for p in (data["curaciones"] if data.has("curaciones") else [data["curacion"]]):
-		var v := Sprite2D.new()
-		v.texture = load(KIT + String(_kit["vial"]["file"]))
-		v.position = feet(p) + Vector2(0, -40)
-		v.z_index = 1
+		var v := Objeto.esfera()
+		v.position = feet(p) + Vector2(0, -56)
 		add_child(v)
-		v.add_child(Vfx.glow_sprite(Color(0.45, 0.85, 1.0, 0.5), 90.0))
 		_heals.append([v, v.position.y])
 
 
@@ -1060,6 +1058,7 @@ func _process(delta: float) -> void:
 		if h.position.distance_to(hl[0].position) < 90.0:
 			_heals.erase(hl)
 			main.heal_player()
+			Objeto.abre(main, hl[0].position, load(KIT + String(_kit["vial"]["file"])))
 			main.hud.show_banner("Frasco de Sal: vida y magia al máximo", Color(0.6, 0.9, 1.0))
 			hl[0].queue_free()
 	# emboscada: puertas y oleadas

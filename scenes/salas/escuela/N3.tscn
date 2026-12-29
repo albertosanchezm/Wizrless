@@ -57,6 +57,13 @@ pieza = "5A"
 metadata/_edit_group_ = true
 metadata/orden = 9
 
+[node name="4C" type="Node2D" parent="Muebles" unique_id=82438899]
+position = Vector2(1520, 1344)
+script = ExtResource("4_e10q2")
+pieza = "4C"
+metadata/_edit_group_ = true
+metadata/orden = 66
+
 [node name="Piezas" type="Node2D" parent="." unique_id=1866473616]
 metadata/_edit_lock_ = true
 

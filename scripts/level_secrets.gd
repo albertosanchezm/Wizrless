@@ -14,6 +14,7 @@ extends Node2D
 
 const T := 64.0
 const PIEZAS := "res://assets/props/escuela/"
+const Objeto := preload("res://scripts/props/objeto.gd")
 const BREAK_DAMAGE := 30.0         # dano minimo de un golpe para tirar un muro falso (Dardo 10, Descarga 45)
 const LIFE_BONUS := 20.0           # vida maxima por fragmento de vida
 const MAGIC_BONUS := 20.0          # magia maxima por fragmento de magia
@@ -240,17 +241,10 @@ static func kind_of(premio: String) -> String:
 
 func _item(s: Dictionary, shown: bool) -> void:
 	var kind := kind_of(s["premio"])
-	var n := Node2D.new()
+	var n := Objeto.esfera()          # por fuera, todos iguales
 	n.position = Level.feet(s["objeto"]) + Vector2(0, -56)
-	n.z_index = 1
 	n.set_meta("kind", kind)
 	n.set_meta("y", n.position.y)
-	var col := {"fragmento_vida": Color(1.0, 0.4, 0.4), "fragmento_magia": Color(0.45, 0.7, 1.0),
-			"carta": Color(0.8, 0.6, 1.0), "pagina": Color(1.0, 0.85, 0.55)}[kind] as Color
-	n.add_child(Vfx.glow_sprite(Color(col, 0.45), 110.0))
-	var sp := Sprite2D.new()
-	sp.texture = load(PIEZAS + kind + ".png")
-	n.add_child(sp)
 	add_child(n)
 	n.visible = shown
 	_items[s["id"]] = n
@@ -261,7 +255,7 @@ func _take(id: String) -> void:
 	_items.erase(id)
 	found.append(id)
 	var kind: String = n.get_meta("kind")
-	Vfx.fire_burst(main.fx_parent(), n.position, 0.4, Color(1.0, 0.85, 0.6), Color.WHITE, 0.35)
+	Objeto.abre(main, n.position, load(PIEZAS + kind + ".png"))
 	n.queue_free()
 	match kind:
 		"fragmento_vida":
@@ -270,6 +264,11 @@ func _take(id: String) -> void:
 		"fragmento_magia":
 			main.MAGIC.max_mana += MAGIC_BONUS
 			main.heal_player()
+	cuenta(kind)
+
+
+func cuenta(kind: String) -> void:
+	## lo que dice Halbert de lo que acaba de coger (data/dialogos/escuela.dialogue)
 	if main.dialogo and not main.dialogo.is_open():
 		main.dialogo.start(load("res://data/dialogos/escuela.dialogue"), kind)
 

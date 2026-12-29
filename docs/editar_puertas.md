@@ -36,10 +36,11 @@ posición es el pie, en el suelo).
 - `llave`: el `id` de la llave que la abre; vacío, no pide ninguna. Sin la llave, sobre Halbert sale el dibujo de una
   llave en lugar de la tecla F.
 
-La llave es `scenes/props/llave.tscn`, con su `id`; se coge al pasar por encima y se guarda en la partida. Para
+La llave es `scenes/props/llave.tscn`, con su `id`; se coge al pasar por encima y se guarda en la partida. En la
+sala se ve como todo lo que se recoge, una esfera (`scripts/props/objeto.gd`); que es una llave se sabe al cogerla. Para
 cambiarla de sitio dentro de la sala, se arrastra; para llevarla a otra sala, se corta y se pega allí.
 
-Hoy hay una pareja: la de N2 y la del desván (llave `desvan`, en la plataforma del dormitorio común N4).
+Hoy hay una pareja: la de N2 y la del desván (llave `desvan`, junto a la última litera del dormitorio común N4).
 `comprobar_escuela.bat` avisa si una llave no se puede alcanzar o si una puerta no tiene pareja.
 
 ## Recorridos del piloto

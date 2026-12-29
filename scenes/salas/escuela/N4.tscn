@@ -29,7 +29,6 @@ tile_set = ExtResource("3_xs62n")
 metadata/_edit_lock_ = true
 
 [node name="Plataformas" type="TileMapLayer" parent="." unique_id=1813188340]
-tile_map_data = PackedByteArray("AAALAAYAAQAAAAAAAAAMAAYAAQABAAAAAAANAAYAAQACAAAAAAAOAAYAAQABAAAAAAAPAAYAAQABAAAAAAAQAAYAAQABAAAAAAARAAYAAQACAAAAAAASAAYAAQABAAAAAAATAAYAAQABAAAAAAAUAAYAAQADAAAAAAA=")
 tile_set = ExtResource("3_xs62n")
 metadata/_edit_lock_ = true
 
@@ -57,20 +56,6 @@ pieza = "1C"
 metadata/_edit_group_ = true
 metadata/orden = 12
 
-[node name="3A" type="Node2D" parent="Muebles" unique_id=1447024591]
-position = Vector2(864, -192)
-script = ExtResource("4_uwc24")
-pieza = "3A"
-metadata/_edit_group_ = true
-metadata/orden = 65
-
-[node name="4C" type="Node2D" parent="Muebles" unique_id=82438899]
-position = Vector2(352, -192)
-script = ExtResource("4_uwc24")
-pieza = "4C"
-metadata/_edit_group_ = true
-metadata/orden = 66
-
 [node name="Piezas" type="Node2D" parent="." unique_id=1120600261]
 metadata/_edit_lock_ = true
 
@@ -87,7 +72,7 @@ metadata/_edit_group_ = true
 metadata/orden = 118
 
 [node name="novicio 2" type="Node2D" parent="Enemigos" unique_id=190932371]
-position = Vector2(1056, 384)
+position = Vector2(1056, 576)
 script = ExtResource("5_hk100")
 metadata/_edit_group_ = true
 metadata/orden = 119
@@ -105,7 +90,7 @@ metadata/_edit_lock_ = true
 metadata/_edit_lock_ = true
 
 [node name="Llave del desván" parent="Decorado" unique_id=812340631 instance=ExtResource("8_llave")]
-position = Vector2(1248, 384)
+position = Vector2(1568, 576)
 id = "desvan"
 metadata/_edit_group_ = true
 
