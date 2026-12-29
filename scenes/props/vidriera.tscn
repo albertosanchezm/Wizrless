@@ -1,0 +1,45 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/vidriera.gd" id="1_guion"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/vidriera_marco.png" id="2_marco"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/vidriera_maestro.png" id="3_vidrio"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/vidriera_maestro_luz.png" id="4_luz"]
+
+[sub_resource type="CanvasItemMaterial" id="Mat_sin_luz"]
+light_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="Mat_reflejo"]
+blend_mode = 1
+light_mode = 1
+
+[node name="Vidriera" type="Node2D"]
+script = ExtResource("1_guion")
+
+[node name="Marco" type="Sprite2D" parent="."]
+z_index = -12
+texture = ExtResource("2_marco")
+centered = false
+offset = Vector2(-224, -672)
+
+[node name="Vidrio" type="Sprite2D" parent="."]
+z_index = -12
+material = SubResource("Mat_sin_luz")
+texture = ExtResource("3_vidrio")
+centered = false
+offset = Vector2(-176, -640)
+
+[node name="Reflejo" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.55)
+z_index = -11
+material = SubResource("Mat_reflejo")
+position = Vector2(0, -320)
+scale = Vector2(5, 5)
+texture = ExtResource("4_luz")
+
+[node name="Suelo" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.5)
+z_index = -11
+material = SubResource("Mat_reflejo")
+position = Vector2(0, 250)
+scale = Vector2(3.6, 1.6)
+texture = ExtResource("4_luz")

@@ -1389,19 +1389,14 @@ def n2():
 
 
 def n3():
-    """galeria de los ventanales: ventanales altos de noche entre pilastras, a lo largo; los candelabros del juego
-    van en los machones de pared entre ventanales"""
-    ff = _ff()
+    """galeria de los ventanales: pared en cuatro tramos iguales, partidos por pilastras. En cada tramo va una vidriera
+    a color, que es del juego (vidriera.tscn, u 74, 222, 370 y 518), y ante cada pilastra, un candelabro"""
     s = Sala("N3")
     img = piedra(s, 0.62)
     cornisa(s, img)
     zocalo(s, img)
-    evita = [(147, 1.2), (170, 1.2), (179, 1.2)]
-    vent = [x for x in libres(s, 80, evita)]
-    for i, x in enumerate(vent):
-        vidriera_noche(s, img, ff, x, 34, s.h - 70, 30 + i)
-    for a, b in zip(vent, vent[1:]):
-        pilar(s, img, (a + b) // 2)
+    for u in (148, 296, 444):
+        pilar(s, img, u)
     medios_auto(s, img)
     return s, acabado(s, img)
 

@@ -687,6 +687,8 @@ var puertas: Array[Puerta] = []
 ## [{id, pos}])
 const PUERTA_FONDO := preload("res://scenes/props/puerta_fondo.tscn")
 const LLAVE := preload("res://scenes/props/llave.tscn")
+## vidrieras de la pared del fondo ("vidrieras": [{motivo, pos}])
+const VIDRIERA := preload("res://scenes/props/vidriera.tscn")
 var puertas_fondo: Array[Node2D] = []
 var llaves: Array = []            # ids de las que ya tiene Halbert
 var _llaves_sin_coger: Array[Node2D] = []
@@ -716,6 +718,11 @@ func _build_puertas() -> void:
 		l.level = self
 		add_child(l)
 		_llaves_sin_coger.append(l)
+	for d in data.get("vidrieras", []):
+		var v: Node2D = VIDRIERA.instantiate()
+		v.motivo = String(d["motivo"])
+		v.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		add_child(v)
 
 
 func puerta_fondo(id: String) -> Node2D:

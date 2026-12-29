@@ -1073,10 +1073,10 @@
    "secreta": true,
    "visible": false,
    "rect": [
-    185,
-    9,
-    202,
-    16
+    165,
+    29,
+    182,
+    33
    ],
    "salidas": [],
    "altares": []
