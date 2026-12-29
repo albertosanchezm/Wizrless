@@ -683,6 +683,13 @@ func _chimenea(it: Array, lit: bool) -> void:
 ## el suelo del paso), abierta}]
 const PUERTA := preload("res://scenes/props/puerta.tscn")
 var puertas: Array[Puerta] = []
+## puertas del fondo que llevan a otra sala ("puertas_fondo": [{id, pos, destino, llave}]) y sus llaves ("llaves":
+## [{id, pos}])
+const PUERTA_FONDO := preload("res://scenes/props/puerta_fondo.tscn")
+const LLAVE := preload("res://scenes/props/llave.tscn")
+var puertas_fondo: Array[Node2D] = []
+var llaves: Array = []            # ids de las que ya tiene Halbert
+var _llaves_sin_coger: Array[Node2D] = []
 
 
 func _build_puertas() -> void:
@@ -693,6 +700,42 @@ func _build_puertas() -> void:
 		p.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
 		add_child(p)
 		puertas.append(p)
+	for d in data.get("puertas_fondo", []):
+		var p: Node2D = PUERTA_FONDO.instantiate()
+		p.id = String(d["id"])
+		p.destino = String(d["destino"])
+		p.llave = String(d["llave"])
+		p.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		p.level = self
+		add_child(p)
+		puertas_fondo.append(p)
+	for d in data.get("llaves", []):
+		var l: Node2D = LLAVE.instantiate()
+		l.id = String(d["id"])
+		l.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		l.level = self
+		add_child(l)
+		_llaves_sin_coger.append(l)
+
+
+func puerta_fondo(id: String) -> Node2D:
+	for p in puertas_fondo:
+		if p.id == id:
+			return p
+	return null
+
+
+func lleva_a(pie: Vector2) -> void:
+	## Halbert aparece en ese suelo, sin recorrido: la camara y los fondos se recolocan de golpe
+	secrets.visita(pie)
+	var h: Node2D = main.halbert
+	h.position = pie
+	h.velocity = Vector2.ZERO
+	if main.camara:
+		main.camara._pos = Vector2.INF
+		main.camara._focus = Vector2.INF
+	main.room._region = Rect2()
+	_llamas_t = 0.0
 
 
 func _close_initial() -> void:
@@ -868,7 +911,8 @@ func _build_heal() -> void:
 # ---------------------------------------------------------------- partida (la escribe altar_set)
 func save_state() -> Dictionary:
 	return {"curaciones": _heals.map(func(h): return [h[0].position.x, h[1]]), "dialogos": _dialogos_hechos.keys(),
-			"secretos": secrets.save_state(), "puertas": puertas.filter(func(p): return p.abierta).map(func(p): return p.id)}
+			"secretos": secrets.save_state(), "puertas": puertas.filter(func(p): return p.abierta).map(func(p): return p.id),
+			"llaves": llaves}
 
 
 func load_state(d: Dictionary) -> void:
@@ -882,6 +926,10 @@ func load_state(d: Dictionary) -> void:
 	for p in puertas:
 		if p.id in d.get("puertas", []):
 			p.abre(false)
+	llaves = d.get("llaves", []).duplicate()
+	for l in _llaves_sin_coger:
+		if is_instance_valid(l) and l.id in llaves:
+			l.queue_free()
 
 
 # ---------------------------------------------------------------- consultas

@@ -1,0 +1,36 @@
+@tool
+extends Node2D
+## Llave que abre las puertas de fondo con ese Id en su campo Llave (scenes/props/llave.tscn). Se coge al pasar por
+## encima. La posicion es el suelo que tiene debajo: el dibujo flota un poco por encima. Lo cogido va en la partida
+## guardada (Level.llaves). Sin class_name a proposito, como puerta_fondo.gd.
+
+const T := 64.0
+const Asa := preload("res://scripts/salas/asa.gd")
+
+@export var id := "llave"
+
+var level: Node
+@onready var _dibujo: Sprite2D = $Dibujo
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		Asa.pon(self, Rect2(-40, -88, 80, 88))
+		return
+	add_child(Vfx.glow_sprite(Color(1.0, 0.8, 0.4, 0.4), 90.0))
+	get_child(-1).position = Vector2(0, -56)
+
+
+func datos(pie: Vector2) -> Dictionary:
+	return {"id": id, "pos": [snappedf(pie.x / T, 0.001), snappedf(pie.y / T, 0.001)]}
+
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint() or level == null:
+		return
+	_dibujo.position.y = -56.0 + roundf(sin(Time.get_ticks_msec() * 0.0025) * 2.0) * 4.0
+	var main: Node = level.main
+	if not main.player_dead and main.halbert.position.distance_to(position + Vector2(0, -16)) < 72.0:
+		level.llaves.append(id)
+		Vfx.fire_burst(main.fx_parent(), position + Vector2(0, -56), 0.4, Color(1.0, 0.85, 0.5), Color.WHITE, 0.35)
+		queue_free()

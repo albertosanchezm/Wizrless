@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/salas/enemigo_sala.gd" id="5_hk100"]
 [ext_resource type="Script" path="res://scripts/salas/salida_sala.gd" id="6_cbqj0"]
 [ext_resource type="PackedScene" path="res://scenes/fx/vela.tscn" id="7_blgvy"]
+[ext_resource type="PackedScene" path="res://scenes/props/llave.tscn" id="8_llave"]
 
 [node name="N4" type="Node2D" unique_id=633049706]
 script = ExtResource("1_8c8ev")
@@ -102,6 +103,11 @@ metadata/_edit_lock_ = true
 
 [node name="Decorado" type="Node2D" parent="." unique_id=1153910719]
 metadata/_edit_lock_ = true
+
+[node name="Llave del desván" parent="Decorado" unique_id=812340631 instance=ExtResource("8_llave")]
+position = Vector2(1248, 384)
+id = "desvan"
+metadata/_edit_group_ = true
 
 [node name="Salidas" type="Node2D" parent="." unique_id=1331966056]
 metadata/_edit_lock_ = true

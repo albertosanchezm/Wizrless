@@ -7,6 +7,7 @@ extends Node2D
 ##                      poder "Paso" se deshace al tocarla con el Paso ya conseguido; con poder "Apertura" la zona
 ##                      sigue maciza y solo se ve el sello. Con "oculta": true la sala no se ve hasta entrar: es
 ##                      piedra, y su paso, una boca a oscuras; se descubre cuando Halbert pone los pies dentro.
+##                      Sin "paso" se entra por una puerta de fondo: maciza siempre que Halbert esta fuera.
 ##   "cierres":         [[pieza, x, y0, y1]]  reja, puerta, barrera (fijas) y atajo (puerta que se abre desde su
 ##                      derecha y queda abierta)
 ## Coordenadas en tiles, como el resto del json.
@@ -67,7 +68,7 @@ func hidden_id(foot: Vector2) -> String:
 
 
 static func _es_oculta(z: Dictionary) -> bool:
-	return bool(z.get("oculta", false)) and z.has("sala") and z.has("paso")
+	return bool(z.get("oculta", false)) and z.has("sala")
 
 
 func hide_until_open(id: String, n: CanvasItem) -> void:
@@ -115,6 +116,10 @@ func _tapa(z: Dictionary) -> void:
 	## zona oculta: piedra a los lados del paso y, sobre el, una boca que se pierde en lo oscuro (por delante de
 	## Halbert: si salta y asoma la cabeza, tampoco se ve nada)
 	var s: Array = z["sala"]
+	if not z.has("paso"):
+		main.room.muro(Rect2i(int(s[0]), int(s[1]), int(s[2] - s[0]), int(s[3] - s[1])))
+		_ocultas[z["id"]] = [z, null]
+		return
 	var p: Array = z["paso"]
 	for lado in [[s[0], p[0]], [p[2], s[2]]]:
 		if lado[1] > lado[0]:
@@ -135,6 +140,23 @@ func _tapa(z: Dictionary) -> void:
 	_ocultas[z["id"]] = [z, sombra]
 
 
+func visita(pie: Vector2) -> void:
+	## Halbert va a aparecer ahi (puerta de fondo): si es una zona oculta, se abre antes de que llegue
+	for id in _ocultas.keys():
+		if _px(_ocultas[id][0]["sala"]).grow(1.0).has_point(pie):
+			_descubre(id, true)
+
+
+func _vuelve_a_tapar(h: Vector2) -> void:
+	for z in level.data.get("zonas_secretas", []):
+		if _es_oculta(z) and not z.has("paso") and not _ocultas.has(z["id"]) and not _px(z["sala"]).grow(1.0).has_point(h):
+			_tapa(z)
+			for n in _hidden.get(z["id"], []):
+				n.visible = false
+			if _items.has(z["id"]):
+				_items[z["id"]].visible = false
+
+
 func _descubre(id: String, quiet := false) -> void:
 	var z: Dictionary = _ocultas[id][0]
 	var sombra: Node2D = _ocultas[id][1]
@@ -144,6 +166,8 @@ func _descubre(id: String, quiet := false) -> void:
 		n.visible = true
 	if _items.has(id):
 		_items[id].visible = true
+	if sombra == null:
+		return
 	if quiet:
 		sombra.queue_free()
 		return
@@ -318,8 +342,9 @@ func _process(delta: float) -> void:
 	if main.player_dead:
 		return
 	var h: Vector2 = main.halbert.position
+	_vuelve_a_tapar(h)
 	for id in _ocultas.keys():
-		if _px(_ocultas[id][0]["paso"]).has_point(h):
+		if _ocultas[id][0].has("paso") and _px(_ocultas[id][0]["paso"]).has_point(h):
 			_descubre(id)
 	for id in _items.keys():
 		if _items[id].visible and h.distance_to(_items[id].position + Vector2(0, 40)) < 80.0:

@@ -7,7 +7,8 @@ extends SceneTree
 ## - Halbert, sin poderes, sube 3 casillas y cruza huecos de 4; nadie flota y a todos se llega; toda repisa se alcanza
 ## - se vuelve al inicio desde los altares y desde Devium
 ## - con los muros falsos en pie no se alcanza ningun secreto; abiertos, F1-F5 si (y se vuelve) y ninguna zona Z
-## - los poderes abren lo suyo: subir 6 = Z1 y Z3; hueco 9 y la barrera de Z2 = Z2 y Z4; la barrera de Z5 = Z5;
+## - cada llave se alcanza sin abrir ninguna puerta que la pida; con las llaves, las puertas de fondo dan a Z1
+## - los poderes abren lo suyo: subir 6 = Z3; hueco 9 y la barrera de Z2 = Z2 y Z4; la barrera de Z5 = Z5;
 ##   subir 10 = ademas Z6
 
 const Volcar := preload("res://scripts/herramientas/volcar_nivel.gd")
@@ -18,6 +19,7 @@ const HUECO := 4
 var d: Dictionary
 var ancho := 0
 var alto := 0
+var enlaces := {}                # casilla -> casilla: puertas de fondo que se pueden cruzar
 var salas := {}                  # clave -> Rect2i
 var fallos: Array[String] = []
 var bien: Array[String] = []
@@ -43,6 +45,7 @@ func _init() -> void:
 		_falla("El inicio", d["inicio"], "no esta sobre un suelo con %d casillas libres encima" % ALTO)
 		_fin(t0)
 		return
+	_abre_puertas([])
 	var base := _alcance(cerrado, inicio, SUBE, HUECO)
 	_nadie_flota(cerrado, base)
 	_repisas(cerrado, base)
@@ -60,11 +63,56 @@ func _init() -> void:
 			_falla("Muro falso %s «%s»" % [s["id"], s["nombre"]], s["objeto"], "se entra, pero no se puede volver al inicio")
 	if fallos.size() == n:
 		bien.append("de los muros falsos se vuelve al inicio")
-	_secretos("subiendo 6 casillas (Hielo o Ascenso)", _alcance(cerrado, inicio, 6, HUECO), ["Z1", "Z3"])
+	_secretos("subiendo 6 casillas (Hielo o Ascenso)", _alcance(cerrado, inicio, 6, HUECO), ["Z3"])
+	_llaves(cerrado, inicio, base)
 	_secretos("cruzando 9 casillas y con la barrera de Z2 abierta (Paso)", _alcance(_mapa([], ["Z2"]), inicio, SUBE, 9), ["Z2", "Z4"])
 	_secretos("con la barrera de Z5 abierta (Apertura)", _alcance(_mapa([], ["Z5"]), inicio, SUBE, HUECO), ["Z5"])
 	_secretos("subiendo 10 casillas (Mano)", _alcance(cerrado, inicio, 10, HUECO), ["Z6"], true)
 	_fin(t0)
+
+
+func _abre_puertas(llaves: Array) -> void:
+	## enlaces de las puertas de fondo sin llave o con una de estas
+	enlaces.clear()
+	var sitio := {}
+	for p in d.get("puertas_fondo", []):
+		sitio[p["id"]] = _casilla([float(p["pos"][0]) - 0.5, p["pos"][1]])
+	for p in d.get("puertas_fondo", []):
+		if not sitio.has(p["destino"]):
+			_falla("Puerta de fondo «%s»" % p["id"], p["pos"], "su destino «%s» no existe" % p["destino"])
+		elif p["llave"] == "" or p["llave"] in llaves:
+			enlaces[sitio[p["id"]]] = sitio[p["destino"]]
+
+
+func _llaves(m: Array[PackedByteArray], inicio: Vector2i, base: Dictionary) -> void:
+	## se cogen las llaves que se alcanzan, se abren sus puertas y se repite
+	var n := fallos.size()
+	var tengo: Array = []
+	var llega := base
+	var mas := true
+	while mas:
+		mas = false
+		for l in d.get("llaves", []):
+			if not l["id"] in tengo and llega.has(_casilla([float(l["pos"][0]) - 0.5, l["pos"][1]])):
+				tengo.append(l["id"])
+				mas = true
+		_abre_puertas(tengo)
+		llega = _alcance(m, inicio, SUBE, HUECO)
+	for l in d.get("llaves", []):
+		if not l["id"] in tengo:
+			_falla("Llave «%s»" % l["id"], l["pos"], "no se puede llegar hasta ella")
+	for p in d.get("puertas_fondo", []):
+		var c := _casilla([float(p["pos"][0]) - 0.5, p["pos"][1]])
+		if p["llave"] != "" and not d.get("llaves", []).any(func(l): return l["id"] == p["llave"]):
+			_falla("Puerta de fondo «%s»" % p["id"], p["pos"], "pide la llave «%s», que no está en el nivel" % p["llave"])
+		elif not llega.has(c):
+			_falla("Puerta de fondo «%s»" % p["id"], p["pos"], "no se puede llegar hasta ella")
+		elif not _alcance(m, c, SUBE, HUECO, inicio).has(inicio):
+			_falla("Puerta de fondo «%s»" % p["id"], p["pos"], "desde ahí no se puede volver al inicio")
+	if fallos.size() == n:
+		bien.append("se llega a las %d llaves y a las %d puertas de fondo, y se vuelve" % [tengo.size(), d.get("puertas_fondo", []).size()])
+	_secretos("con las llaves", llega, ["Z1"])
+	_abre_puertas([])
 
 
 func _fin(t0: int) -> void:
@@ -193,6 +241,10 @@ func _alcance(m: Array[PackedByteArray], desde: Vector2i, sube: int, hueco: int,
 			return pisadas
 		pila.append((g * ns + sube) * nh + hueco + 1)          # salto, y tambien andar y dejarse caer
 		var gy := g / ancho
+		var otra: Vector2i = enlaces.get(Vector2i(g % ancho, gy), Vector2i(-1, -1))
+		if otra.x >= 0 and not pisadas.has(otra) and _se_pisa(m, otra):
+			pisadas[otra] = true
+			suelo.append(otra.y * ancho + otra.x)
 		if gy + 1 < alto and m[gy + 1][g % ancho] == 2 and cabe[g + ancho] > 0:
 			pila.append((g + ancho) * ns * nh + hueco + 1)     # abajo desde una repisa
 		while not pila.is_empty():

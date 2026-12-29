@@ -210,8 +210,8 @@
   ],
   [
    "2C",
-   80,
-   28
+   77.672,
+   27.969
   ],
   [
    "4A",
@@ -219,18 +219,8 @@
    28
   ],
   [
-   "3A",
-   100,
-   28
-  ],
-  [
    "5A",
    116,
-   28
-  ],
-  [
-   "3A",
-   126,
    28
   ],
   [
@@ -592,6 +582,21 @@
    "4C",
    324,
    142
+  ],
+  [
+   "6A",
+   112.125,
+   28
+  ],
+  [
+   "6B",
+   119.375,
+   28
+  ],
+  [
+   "6C",
+   125.5,
+   20.875
   ]
  ],
  "puertas": [
@@ -610,8 +615,8 @@
    "titulo": "nota",
    "una_vez": true,
    "zona": [
-    78,
-    24,
+    81.5780029296875,
+    23.9689998626709,
     3,
     4
    ]
@@ -639,14 +644,34 @@
    ]
   }
  ],
+ "puertas_fondo": [
+  {
+   "id": "N2-desvan",
+   "pos": [
+    126.5,
+    28
+   ],
+   "destino": "desvan-N2",
+   "llave": "desvan"
+  },
+  {
+   "id": "desvan-N2",
+   "pos": [
+    126.5,
+    13
+   ],
+   "destino": "N2-desvan",
+   "llave": ""
+  }
+ ],
  "novicios": [
   [
    108,
    28
   ],
   [
-   110,
-   22
+   123,
+   28
   ],
   [
    139,
@@ -709,13 +734,8 @@
     112,
     13
    ],
-   "paso": [
-    122,
-    13,
-    130,
-    15
-   ],
-   "poder": "Hielo o Ascenso",
+   "oculta": true,
+   "poder": "Llave",
    "premio": "Carta: Escarcha en los talones",
    "sala": [
     108,
@@ -858,16 +878,6 @@
    ]
   }
  ],
- "pistas_escarcha": [
-  [
-   122,
-   15
-  ],
-  [
-   72,
-   92
-  ]
- ],
  "muros_falsos": [
   {
    "id": "F1",
@@ -989,6 +999,15 @@
     108,
     264,
     115
+   ]
+  }
+ ],
+ "llaves": [
+  {
+   "id": "desvan",
+   "pos": [
+    204.5,
+    25
    ]
   }
  ],
@@ -1357,6 +1376,12 @@
    106
   ]
  ],
+ "pistas_escarcha": [
+  [
+   72,
+   92
+  ]
+ ],
  "altares_padre": [
   {
    "accion": "rematar_devium",
@@ -1503,12 +1528,6 @@
  ],
  "cierres": [
   [
-   "barrera",
-   66,
-   23,
-   28
-  ],
-  [
    "puerta",
    24,
    44,
@@ -1579,29 +1598,14 @@
  ],
  "repisas": [
   [
-   116,
-   19,
-   128
-  ],
-  [
    170,
    19,
    182
   ],
   [
-   106,
-   22,
-   113
-  ],
-  [
    160,
    22,
    167
-  ],
-  [
-   98,
-   25,
-   104
   ],
   [
    150,
@@ -1920,12 +1924,6 @@
   ]
  ],
  "cerrados": {
-  "Biblioteca (barrera de luz)": [
-   62,
-   23,
-   68,
-   28
-  ],
   "Conferencias": [
    20,
    44,
@@ -2048,12 +2046,6 @@
  ],
  "_volcado": "Volcado de scenes/nivel_escuela.tscn (mapa_escuela.bat). No se edita: se edita la escena.",
  "solidos": [
-  [
-   132,
-   26,
-   136,
-   28
-  ],
   [
    116,
    47,

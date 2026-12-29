@@ -1,9 +1,9 @@
-"""Mobiliario de corredor por el que se sube (sala N2): sustituye a las pasarelas de madera de la pared.
+"""Mobiliario de corredor (sala N2), que sustituye a las pasarelas de madera de la pared.
 
 - 6A Aparador: 48 px de alto (3 casillas), dos puertas y tres cajones, con la encimera despejada.
 - 6B Armario ropero: 96 px de alto (6 casillas), dos hojas de cuarterones, cajon y cornisa plana.
-- 6C Lampara de corredor: travesano de roble y hierro con tres faroles por debajo, colgado de una cadena. La cadena
-  mide 15 casillas desde el travesano: en N2 sube por la boca del techo hasta las vigas del desvan.
+- 6C Lampara de corredor: travesano de roble y hierro con tres faroles por debajo, colgado de una cadena de 4
+  casillas desde el travesano.
 
 Mismo trazo, paleta y contorno que la lamina 1A-5C (muebles.py). Guarda x4 las originales y las _p1 en
 assets/props/castillo/ y anade las piezas a muebles_kit.json con su "tablero" (lo que se pisa si el mueble lleva
@@ -22,7 +22,7 @@ from ornamentos_p1 import convierte
 ROOT = Path(__file__).resolve().parents[3]
 CAST = ROOT / "assets" / "props" / "castillo"
 UP = 4
-CADENA = 240        # px del travesano de la lampara a su anclaje
+CADENA = 66        # px del travesano de la lampara a su anclaje
 
 
 def cuarteron(s, x, y, w, h):
