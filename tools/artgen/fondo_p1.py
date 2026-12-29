@@ -1241,7 +1241,7 @@ def toallero(d, x0, x1, y, rng):
 
 
 def n5():
-    """lavatorio: sillar con pilastras; sobre cada pila del juego, la mancha de humedad; panos de lino colgados, un espejo de laton y un ventanuco alto"""
+    """lavatorio: sillar con pilastras; sobre cada pila del juego, la mancha de humedad, y un espejo de laton sobre el lavamanos"""
     s = Sala("N5")
     rng = random.Random(5)
     img = piedra(s, 0.62)
@@ -1253,8 +1253,7 @@ def n5():
     pilar(s, img, s.u(195.5))
     pilar(s, img, s.u(211.4))
     d = ImageDraw.Draw(img)          # las cabezas y su agua son del juego (scenes/props/mascaron.tscn)
-    toallero(d, s.u(203.5), s.u(208.5), s.h - 104, rng)
-    cx = s.u(209.2)
+    cx = s.u(209.4)                  # sobre el lavamanos (mueble 7A)
     ocupa(cx - 12, 70, cx + 12, 104, "espejo")
     d.ellipse((cx - 11, 70, cx + 11, 102), fill=(150, 118, 62), outline=CONTORNO)
     d.ellipse((cx - 8, 73, cx + 8, 99), fill=(70, 74, 80))

@@ -272,6 +272,34 @@
      "vela"
     ]
    ]
+  },
+  "7A": {
+   "file": "7A.png",
+   "nombre": "Lavamanos",
+   "size": [
+    272,
+    196
+   ],
+   "frames": 1,
+   "tablero": [
+    -136,
+    136,
+    192
+   ]
+  },
+  "7B": {
+   "file": "7B.png",
+   "nombre": "Ropero de lienzos",
+   "size": [
+    304,
+    388
+   ],
+   "frames": 1,
+   "tablero": [
+    -152,
+    152,
+    384
+   ]
   }
  }
 }
