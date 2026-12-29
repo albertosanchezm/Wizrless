@@ -19661,3 +19661,318 @@ tools/artgen/pixel/cutout.py
 tools/artgen/pixel/halbert_anims.py
 ---
 
+## Session End: 20261228_160239
+### Commits
+a5c51b9 Fuentes de arte pendientes y recursos vueltos a guardar por Godot
+d845f0d Halbert con el baculo de baston y ataque al soltar; primeros sonidos del juego
+1efb425 Luz: interiores en penumbra y velas mas potentes; velas de N1 recolocadas por Alberto
+6d46436 Velas: se cogen con un clic en el dibujo y se arrastran, como los muebles
+4d0b8a0 Salas agrupadas por nivel: las de la escuela, en scenes/salas/escuela/
+e7c54b2 Muros: piedras trabadas, esquinas gastadas e impostas; las velas, en cada sala
+a145df1 N1: puerta de canto con boton en la pared y biblioteca tapada hasta que exista
+34bc89a A6: Brightum con la joya azul y los dientes del dibujo de Alberto; el fundador, con capucha granate de la Orden y diadema en lugar de la mitra
+eec86b2 A6: cinco hechiceros de la escuela al oleo (Brightum, alambique, fundador, llama, oro) en marcos dorados tallados de tres modelos, con cadena, sombra y placa; fuentes en art/retratos_a6 y generador retratos_a6.py
+39857a5 volcar_nivel: las casillas enteras se escriben sin .0; los generadores de fondos (Python) fallaban al leer el volcado
+525ea68 docs/editar_salas.md: patrulla, comprobador, mapa y modo repaso
+071678d Columnas de primer plano del gran salon y el aula magna fijas al mundo: no dependen de la sala de Halbert
+4647852 Patrulla de los enemigos leida de su campo en la sala (0 = toda la plataforma); NIVEL=json lee solo el json archivado
+3878b8a Ruta del piloto en casillas de cada sala (tools/pilotos/ruta_por_salas.py): al mover una sala, su tramo va con ella
+f1d0110 comprobar_escuela.bat: comprueba que la escuela se recorre (suelos, saltos, enemigos, altares, vueltas y secretos), con sala y casilla; solo lee
+e041faa mapa_escuela.bat: mapa de salas (data/mapa_escuela.json), comprobacion de que las salidas casan, esquema en docs/captures/mapa_escuela.png y volcado de las escenas para los generadores (data/levels/escuela_fase1.json, que ya no lee el juego)
+f577cb8 docs/editar_salas.md: ver la sala entera con la rueda
+8486f7c docs/editar_salas.md: para ver la sala entera, Fondo y F
+e73bbfe Salas editables en Godot: raiz de cada sala en (0, 0) (su sitio en el mundo, solo en scenes/nivel_escuela.tscn) y velas en local; un clic en un mueble, pieza, enemigo, punto o etiqueta de zona lo selecciona a el (scripts/salas/asa.gd); fondo, muros, plataformas y grupos con candado; los enemigos se pintan sin montar su escena; listas de piezas en el inspector; el conversor crea las salas igual. Guia docs/editar_salas.md. Comparador: 0 diferencias
+### Uncommitted Changes
+.claude/settings.local.json
+assets/characters/novice_px/novice_attack.png
+assets/characters/novice_px/novice_attack.png.import
+assets/characters/novice_px/novice_death.png
+assets/characters/novice_px/novice_death.png.import
+assets/characters/novice_px/novice_hit.png
+assets/characters/novice_px/novice_hit.png.import
+assets/characters/novice_px/novice_idle.png
+assets/characters/novice_px/novice_idle.png.import
+assets/characters/novice_px/novice_run.png
+assets/characters/novice_px/novice_run.png.import
+assets/characters/novice_px/novice_side.json
+assets/characters/novicio/novicio_attack.png
+assets/characters/novicio/novicio_attack.png.import
+assets/characters/novicio/novicio_death.png
+assets/characters/novicio/novicio_death.png.import
+assets/characters/novicio/novicio_hit.png
+assets/characters/novicio/novicio_hit.png.import
+assets/characters/novicio/novicio_idle.png
+assets/characters/novicio/novicio_idle.png.import
+assets/characters/novicio/novicio_run.png
+assets/characters/novicio/novicio_run.png.import
+assets/characters/novicio/novicio_side.json
+docs/captures/aura_alma.png
+docs/captures/aura_alma_2.png
+docs/captures/aura_alma_3.png
+docs/captures/brazo_detras.png
+docs/captures/brazo_halbert.png
+docs/captures/camara_arena.gif
+docs/captures/cristalizado_cian.png
+docs/captures/devium_alma_max.png
+docs/captures/devium_alma_min.png
+docs/captures/devium_aturdido.png
+docs/captures/devium_carga.png
+docs/captures/devium_carga_aturdido.gif
+docs/captures/devium_cierre.png
+docs/captures/devium_de_hielo.gif
+docs/captures/devium_de_hielo.png
+docs/captures/devium_decision.png
+docs/captures/devium_deslizar.png
+docs/captures/devium_estatuas.png
+docs/captures/devium_fase1.png
+docs/captures/devium_fase2.png
+docs/captures/devium_fase2_campo.png
+docs/captures/devium_hielo.png
+docs/captures/devium_intro.png
+docs/captures/devium_intro_frase.png
+docs/captures/devium_lanzas.png
+docs/captures/devium_levanta.png
+docs/captures/devium_muros.png
+docs/captures/devium_muros_entre.png
+docs/captures/devium_perdonar.png
+docs/captures/devium_rematar.png
+docs/captures/dialogo_decision.png
+docs/captures/dialogo_intro.png
+docs/captures/fuente_pixel_x4.png
+docs/captures/guardia_G3_pulido.png
+docs/captures/guardia_animaciones.gif
+docs/captures/guardia_juego.png
+docs/captures/guardia_variantes.png
+docs/captures/muebles_capilla.png
+docs/captures/muebles_celda.png
+docs/captures/muebles_corredor.png
+docs/captures/muebles_corredor_2.png
+docs/captures/muebles_mesa.png
+docs/captures/muebles_refectorio.png
+docs/captures/nivel_1_celda.png
+docs/captures/nivel_2_corredor.png
+docs/captures/nivel_3_escalera.png
+docs/captures/nivel_3b_alcoba.png
+docs/captures/nivel_4_refectorio.png
+docs/captures/nivel_5_capilla.png
+docs/captures/nivel_6_patio_arena.png
+docs/captures/nivel_vista_general.png
+docs/captures/novicio_C_ajustado.png
+docs/captures/novicio_C_animaciones.gif
+docs/captures/novicio_C_juego.png
+docs/captures/novicio_candidatos.png
+docs/captures/novicio_nuevo.png
+docs/captures/novicio_ref_alberto.png
+docs/captures/novicio_variantes.png
+docs/captures/novicio_variantes_2.png
+docs/captures/novicios_gris_azulado.png
+docs/captures/paleta_castillo.png
+docs/captures/paleta_castillo_2.png
+docs/captures/retratos.png
+docs/captures/sprites_alberto.png
+old/wizardless_iso/README.md
+old/wizardless_iso/abrir_editor.bat
+old/wizardless_iso/assets/characters/acolyte/acolyte.tres
+old/wizardless_iso/assets/characters/acolyte/acolyte_cast_sheet.png
+old/wizardless_iso/assets/characters/acolyte/acolyte_cast_sheet.png.import
+old/wizardless_iso/assets/characters/acolyte/acolyte_death_sheet.png
+old/wizardless_iso/assets/characters/acolyte/acolyte_death_sheet.png.import
+old/wizardless_iso/assets/characters/acolyte/acolyte_hit_sheet.png
+old/wizardless_iso/assets/characters/acolyte/acolyte_hit_sheet.png.import
+old/wizardless_iso/assets/characters/acolyte/acolyte_idle_sheet.png
+old/wizardless_iso/assets/characters/acolyte/acolyte_idle_sheet.png.import
+old/wizardless_iso/assets/characters/acolyte/acolyte_preview.gif
+old/wizardless_iso/assets/characters/acolyte/acolyte_sheets.json
+old/wizardless_iso/assets/characters/acolyte/acolyte_walk_sheet.png
+old/wizardless_iso/assets/characters/acolyte/acolyte_walk_sheet.png.import
+old/wizardless_iso/assets/characters/familiar/familiar.tres
+old/wizardless_iso/assets/characters/familiar/familiar_cast_sheet.png
+old/wizardless_iso/assets/characters/familiar/familiar_cast_sheet.png.import
+old/wizardless_iso/assets/characters/familiar/familiar_death_sheet.png
+old/wizardless_iso/assets/characters/familiar/familiar_death_sheet.png.import
+old/wizardless_iso/assets/characters/familiar/familiar_hit_sheet.png
+old/wizardless_iso/assets/characters/familiar/familiar_hit_sheet.png.import
+old/wizardless_iso/assets/characters/familiar/familiar_idle_sheet.png
+old/wizardless_iso/assets/characters/familiar/familiar_idle_sheet.png.import
+old/wizardless_iso/assets/characters/familiar/familiar_preview.gif
+old/wizardless_iso/assets/characters/familiar/familiar_sheets.json
+old/wizardless_iso/assets/characters/familiar/familiar_walk_sheet.png
+old/wizardless_iso/assets/characters/familiar/familiar_walk_sheet.png.import
+old/wizardless_iso/assets/characters/halbert/halbert.tres
+old/wizardless_iso/assets/characters/halbert/halbert_cast_sheet.png
+old/wizardless_iso/assets/characters/halbert/halbert_cast_sheet.png.import
+old/wizardless_iso/assets/characters/halbert/halbert_death_sheet.png
+old/wizardless_iso/assets/characters/halbert/halbert_death_sheet.png.import
+old/wizardless_iso/assets/characters/halbert/halbert_hit_sheet.png
+old/wizardless_iso/assets/characters/halbert/halbert_hit_sheet.png.import
+old/wizardless_iso/assets/characters/halbert/halbert_idle_sheet.png
+old/wizardless_iso/assets/characters/halbert/halbert_idle_sheet.png.import
+old/wizardless_iso/assets/characters/halbert/halbert_sheets.json
+old/wizardless_iso/assets/characters/halbert/halbert_walk_sheet.png
+old/wizardless_iso/assets/characters/halbert/halbert_walk_sheet.png.import
+old/wizardless_iso/assets/characters/novice/novice.tres
+old/wizardless_iso/assets/characters/novice/novice_cast_sheet.png
+old/wizardless_iso/assets/characters/novice/novice_cast_sheet.png.import
+old/wizardless_iso/assets/characters/novice/novice_death_sheet.png
+old/wizardless_iso/assets/characters/novice/novice_death_sheet.png.import
+old/wizardless_iso/assets/characters/novice/novice_hit_sheet.png
+old/wizardless_iso/assets/characters/novice/novice_hit_sheet.png.import
+old/wizardless_iso/assets/characters/novice/novice_idle_sheet.png
+old/wizardless_iso/assets/characters/novice/novice_idle_sheet.png.import
+old/wizardless_iso/assets/characters/novice/novice_preview.gif
+old/wizardless_iso/assets/characters/novice/novice_sheets.json
+old/wizardless_iso/assets/characters/novice/novice_walk_sheet.png
+old/wizardless_iso/assets/characters/novice/novice_walk_sheet.png.import
+old/wizardless_iso/assets/characters/soldier/soldier.tres
+old/wizardless_iso/assets/characters/soldier/soldier_death_sheet.png
+old/wizardless_iso/assets/characters/soldier/soldier_death_sheet.png.import
+old/wizardless_iso/assets/characters/soldier/soldier_hit_sheet.png
+old/wizardless_iso/assets/characters/soldier/soldier_hit_sheet.png.import
+old/wizardless_iso/assets/characters/soldier/soldier_idle_sheet.png
+old/wizardless_iso/assets/characters/soldier/soldier_idle_sheet.png.import
+old/wizardless_iso/assets/characters/soldier/soldier_sheets.json
+old/wizardless_iso/assets/characters/soldier/soldier_thrust_sheet.png
+old/wizardless_iso/assets/characters/soldier/soldier_thrust_sheet.png.import
+old/wizardless_iso/assets/characters/soldier/soldier_walk_sheet.png
+old/wizardless_iso/assets/characters/soldier/soldier_walk_sheet.png.import
+old/wizardless_iso/assets/environment/claustro/cloister.json
+old/wizardless_iso/assets/environment/claustro/column.png
+old/wizardless_iso/assets/environment/claustro/column.png.import
+old/wizardless_iso/assets/environment/claustro/floor_atlas.png
+old/wizardless_iso/assets/environment/claustro/floor_atlas.png.import
+old/wizardless_iso/assets/environment/claustro/iso_props.json
+old/wizardless_iso/assets/environment/claustro/refectory.json
+old/wizardless_iso/assets/environment/claustro/refectory_table.png
+old/wizardless_iso/assets/environment/claustro/refectory_table.png.import
+old/wizardless_iso/assets/environment/claustro/wall_u0.png
+old/wizardless_iso/assets/environment/claustro/wall_u0.png.import
+old/wizardless_iso/assets/environment/claustro/wall_uN.png
+old/wizardless_iso/assets/environment/claustro/wall_uN.png.import
+old/wizardless_iso/assets/environment/claustro/wall_v0.png
+old/wizardless_iso/assets/environment/claustro/wall_v0.png.import
+old/wizardless_iso/assets/environment/claustro/wall_vN.png
+old/wizardless_iso/assets/environment/claustro/wall_vN.png.import
+old/wizardless_iso/assets/props/brasero.png
+old/wizardless_iso/assets/props/brasero.png.import
+old/wizardless_iso/assets/ui/icons/ember_mine.png
+old/wizardless_iso/assets/ui/icons/ember_mine.png.import
+old/wizardless_iso/assets/ui/icons/flare.png
+old/wizardless_iso/assets/ui/icons/flare.png.import
+old/wizardless_iso/assets/ui/icons/frost_wall.png
+old/wizardless_iso/assets/ui/icons/frost_wall.png.import
+old/wizardless_iso/assets/ui/icons/ray.png
+old/wizardless_iso/assets/ui/icons/ray.png.import
+old/wizardless_iso/assets/ui/icons/solar_lance.png
+old/wizardless_iso/assets/ui/icons/solar_lance.png.import
+old/wizardless_iso/assets/vfx/crystal/crystal_icon.png
+old/wizardless_iso/assets/vfx/crystal/crystal_icon.png.import
+old/wizardless_iso/assets/vfx/crystal/crystal_lance.png
+old/wizardless_iso/assets/vfx/crystal/crystal_lance.png.import
+old/wizardless_iso/assets/vfx/crystal/crystal_shards.png
+old/wizardless_iso/assets/vfx/crystal/crystal_shards.png.import
+old/wizardless_iso/assets/vfx/crystal/crystal_shell.png
+old/wizardless_iso/assets/vfx/crystal/crystal_shell.png.import
+old/wizardless_iso/assets/vfx/crystal/vfx.json
+old/wizardless_iso/data/attacks/crystal_lance.tres
+old/wizardless_iso/data/attacks/ember_mine.tres
+old/wizardless_iso/data/attacks/flare.tres
+old/wizardless_iso/data/attacks/frost_wall.tres
+old/wizardless_iso/data/attacks/ray.tres
+old/wizardless_iso/data/attacks/solar_lance.tres
+old/wizardless_iso/data/enemies/acolyte_sal.tres
+old/wizardless_iso/data/enemies/familiar.tres
+old/wizardless_iso/data/enemies/novice.tres
+old/wizardless_iso/data/enemies/sentinel.tres
+old/wizardless_iso/data/enemy_attacks/acolyte_lance.tres
+old/wizardless_iso/data/enemy_attacks/familiar_pulse.tres
+old/wizardless_iso/data/enemy_attacks/light_thrust.tres
+old/wizardless_iso/data/enemy_attacks/spark.tres
+old/wizardless_iso/data/reactions/calcinacion.tres
+old/wizardless_iso/data/reactions/polvora.tres
+old/wizardless_iso/data/reactions/prisma.tres
+old/wizardless_iso/data/status/cristalizado.tres
+old/wizardless_iso/data/status/iluminado.tres
+old/wizardless_iso/data/status/inflamado.tres
+old/wizardless_iso/data/weapons/father_ember.tres
+old/wizardless_iso/data/weapons/frost_staff.tres
+old/wizardless_iso/data/weapons/solar_lens.tres
+old/wizardless_iso/icon.svg
+old/wizardless_iso/icon.svg.import
+old/wizardless_iso/jugar.bat
+old/wizardless_iso/project.godot
+old/wizardless_iso/scenes/main.tscn
+old/wizardless_iso/scripts/combat/ash_dissolve.gd
+old/wizardless_iso/scripts/combat/ash_dissolve.gd.uid
+old/wizardless_iso/scripts/combat/attack_data.gd
+old/wizardless_iso/scripts/combat/attack_data.gd.uid
+old/wizardless_iso/scripts/combat/combat.gd
+old/wizardless_iso/scripts/combat/combat.gd.uid
+old/wizardless_iso/scripts/combat/demo_bot.gd
+old/wizardless_iso/scripts/combat/demo_bot.gd.uid
+old/wizardless_iso/scripts/combat/ember_mine.gd
+old/wizardless_iso/scripts/combat/ember_mine.gd.uid
+old/wizardless_iso/scripts/combat/encounter.gd
+old/wizardless_iso/scripts/combat/encounter.gd.uid
+old/wizardless_iso/scripts/combat/enemy.gd
+old/wizardless_iso/scripts/combat/enemy.gd.uid
+old/wizardless_iso/scripts/combat/enemy_ai.gd
+old/wizardless_iso/scripts/combat/enemy_ai.gd.uid
+old/wizardless_iso/scripts/combat/enemy_attack_data.gd
+old/wizardless_iso/scripts/combat/enemy_attack_data.gd.uid
+old/wizardless_iso/scripts/combat/enemy_data.gd
+old/wizardless_iso/scripts/combat/enemy_data.gd.uid
+old/wizardless_iso/scripts/combat/frost_wall.gd
+old/wizardless_iso/scripts/combat/frost_wall.gd.uid
+old/wizardless_iso/scripts/combat/hero.gd
+old/wizardless_iso/scripts/combat/hero.gd.uid
+old/wizardless_iso/scripts/combat/iso.gd
+old/wizardless_iso/scripts/combat/iso.gd.uid
+old/wizardless_iso/scripts/combat/projectile.gd
+old/wizardless_iso/scripts/combat/projectile.gd.uid
+old/wizardless_iso/scripts/combat/reaction_data.gd
+old/wizardless_iso/scripts/combat/reaction_data.gd.uid
+old/wizardless_iso/scripts/combat/status_data.gd
+old/wizardless_iso/scripts/combat/status_data.gd.uid
+old/wizardless_iso/scripts/combat/status_effects.gd
+old/wizardless_iso/scripts/combat/status_effects.gd.uid
+old/wizardless_iso/scripts/combat/telegraph.gd
+old/wizardless_iso/scripts/combat/telegraph.gd.uid
+old/wizardless_iso/scripts/combat/vfx.gd
+old/wizardless_iso/scripts/combat/vfx.gd.uid
+old/wizardless_iso/scripts/combat/weapon_data.gd
+old/wizardless_iso/scripts/combat/weapon_data.gd.uid
+old/wizardless_iso/scripts/hud.gd
+old/wizardless_iso/scripts/hud.gd.uid
+old/wizardless_iso/scripts/main.gd
+old/wizardless_iso/scripts/main.gd.uid
+old/wizardless_iso/shaders/entity.gdshader
+old/wizardless_iso/shaders/entity.gdshader.uid
+---
+
+## Session End: 20261228_160331
+### Commits
+f2298fc Fuera el prototipo isometrico y material antiguo
+a5c51b9 Fuentes de arte pendientes y recursos vueltos a guardar por Godot
+d845f0d Halbert con el baculo de baston y ataque al soltar; primeros sonidos del juego
+1efb425 Luz: interiores en penumbra y velas mas potentes; velas de N1 recolocadas por Alberto
+6d46436 Velas: se cogen con un clic en el dibujo y se arrastran, como los muebles
+4d0b8a0 Salas agrupadas por nivel: las de la escuela, en scenes/salas/escuela/
+e7c54b2 Muros: piedras trabadas, esquinas gastadas e impostas; las velas, en cada sala
+a145df1 N1: puerta de canto con boton en la pared y biblioteca tapada hasta que exista
+34bc89a A6: Brightum con la joya azul y los dientes del dibujo de Alberto; el fundador, con capucha granate de la Orden y diadema en lugar de la mitra
+eec86b2 A6: cinco hechiceros de la escuela al oleo (Brightum, alambique, fundador, llama, oro) en marcos dorados tallados de tres modelos, con cadena, sombra y placa; fuentes en art/retratos_a6 y generador retratos_a6.py
+39857a5 volcar_nivel: las casillas enteras se escriben sin .0; los generadores de fondos (Python) fallaban al leer el volcado
+525ea68 docs/editar_salas.md: patrulla, comprobador, mapa y modo repaso
+071678d Columnas de primer plano del gran salon y el aula magna fijas al mundo: no dependen de la sala de Halbert
+4647852 Patrulla de los enemigos leida de su campo en la sala (0 = toda la plataforma); NIVEL=json lee solo el json archivado
+3878b8a Ruta del piloto en casillas de cada sala (tools/pilotos/ruta_por_salas.py): al mover una sala, su tramo va con ella
+f1d0110 comprobar_escuela.bat: comprueba que la escuela se recorre (suelos, saltos, enemigos, altares, vueltas y secretos), con sala y casilla; solo lee
+e041faa mapa_escuela.bat: mapa de salas (data/mapa_escuela.json), comprobacion de que las salidas casan, esquema en docs/captures/mapa_escuela.png y volcado de las escenas para los generadores (data/levels/escuela_fase1.json, que ya no lee el juego)
+f577cb8 docs/editar_salas.md: ver la sala entera con la rueda
+8486f7c docs/editar_salas.md: para ver la sala entera, Fondo y F
+e73bbfe Salas editables en Godot: raiz de cada sala en (0, 0) (su sitio en el mundo, solo en scenes/nivel_escuela.tscn) y velas en local; un clic en un mueble, pieza, enemigo, punto o etiqueta de zona lo selecciona a el (scripts/salas/asa.gd); fondo, muros, plataformas y grupos con candado; los enemigos se pintan sin montar su escena; listas de piezas en el inspector; el conversor crea las salas igual. Guia docs/editar_salas.md. Comparador: 0 diferencias
+### Uncommitted Changes
+.claude/settings.local.json
+production/session-logs/session-log.md
+---
+

@@ -17,6 +17,7 @@ const PROPS := "res://assets/props/castillo/"
 const KIT := "res://assets/environment/claustro_px/"
 const Secrets := preload("res://scripts/level_secrets.gd")
 const Altars := preload("res://scripts/level_altars.gd")
+const Objeto := preload("res://scripts/props/objeto.gd")
 const PIEZAS := "res://assets/props/escuela/"
 const DEVIUM := "res://assets/characters/devium/"
 
@@ -45,8 +46,8 @@ var _halo: GradientTexture2D
 ## Las llamas van en su propia capa, sin oscurecer
 const MUEBLES_TONO := Color(0.7, 0.66, 0.7)
 ## halo y luz por tipo de llama: [escala del halo, opacidad, radio de la luz, energia]. Las velas, suaves
-const FLAME_LIGHT := {"vela": [1.6, 0.45, 150.0, 0.25], "cirio": [2.4, 0.6, 200.0, 0.2],
-		"brasero": [6.0, 1.0, 380.0, 0.6]}
+const FLAME_LIGHT := {"vela": [1.6, 0.45, 440.0, 0.3], "cirio": [2.4, 0.6, 440.0, 0.4],
+		"brasero": [6.0, 1.0, 380.0, 0.4]}
 var _t := 0.0
 var _room_name := ""
 
@@ -375,7 +376,7 @@ func _build_muebles() -> void:
 			s.modulate = ORNAMENTO_TONO_SALA.get(_sala_de(foot), {}).get(String(it[0]), s.modulate)
 		add_child(s)
 		if p1:
-			_sombra(s, foot)
+			_sombra(s, foot, not bool(k.get("colgante", false)))
 		var hid: String = secrets.hidden_id(foot)
 		if hid != "":
 			secrets.hide_until_open(hid, s)
@@ -460,7 +461,7 @@ func _sala_de(p: Vector2) -> String:
 	return ""
 
 
-func _sombra(s: Sprite2D, foot: Vector2) -> void:
+func _sombra(s: Sprite2D, foot: Vector2, en_suelo := true) -> void:
 	## sombra de contacto: la silueta oscura un pixel a la derecha y arriba (sobre la pared) y una mancha en el pie
 	var sh := Sprite2D.new()
 	sh.texture = s.texture
@@ -471,6 +472,8 @@ func _sombra(s: Sprite2D, foot: Vector2) -> void:
 	sh.modulate = Color(0, 0, 0, 0.32)
 	sh.z_index = s.z_index - 1
 	add_child(sh)
+	if not en_suelo:
+		return
 	var w := s.texture.get_width() / float(s.hframes)
 	var pie := Sprite2D.new()
 	pie.texture = _halo_tex()
@@ -681,6 +684,19 @@ func _chimenea(it: Array, lit: bool) -> void:
 ## el suelo del paso), abierta}]
 const PUERTA := preload("res://scenes/props/puerta.tscn")
 var puertas: Array[Puerta] = []
+## puertas del fondo que llevan a otra sala ("puertas_fondo": [{id, pos, destino, llave}]) y sus llaves ("llaves":
+## [{id, pos}])
+const PUERTA_FONDO := preload("res://scenes/props/puerta_fondo.tscn")
+const LLAVE := preload("res://scenes/props/llave.tscn")
+## vidrieras de la pared del fondo ("vidrieras": [{motivo, pos}])
+## escaleras de caracol ("escaleras": [{pos, casillas, vueltas}]; pos, el eje a la altura del piso de arriba)
+const ESCALERA := preload("res://scenes/props/escalera_caracol.tscn")
+## mascarones de leon con su chorro ("mascarones": [{pos, agua}])
+const MASCARON := preload("res://scenes/props/mascaron.tscn")
+const VIDRIERA := preload("res://scenes/props/vidriera.tscn")
+var puertas_fondo: Array[Node2D] = []
+var llaves: Array = []            # ids de las que ya tiene Halbert
+var _llaves_sin_coger: Array[Node2D] = []
 
 
 func _build_puertas() -> void:
@@ -691,6 +707,59 @@ func _build_puertas() -> void:
 		p.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
 		add_child(p)
 		puertas.append(p)
+	for d in data.get("puertas_fondo", []):
+		var p: Node2D = PUERTA_FONDO.instantiate()
+		p.id = String(d["id"])
+		p.destino = String(d["destino"])
+		p.llave = String(d["llave"])
+		p.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		p.level = self
+		add_child(p)
+		puertas_fondo.append(p)
+	for d in data.get("llaves", []):
+		var l: Node2D = LLAVE.instantiate()
+		l.id = String(d["id"])
+		l.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		l.level = self
+		add_child(l)
+		_llaves_sin_coger.append(l)
+	for d in data.get("escaleras", []):
+		var e: Node2D = ESCALERA.instantiate()
+		e.casillas = int(d["casillas"])
+		e.vueltas = int(d["vueltas"])
+		e.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		e.level = self
+		add_child(e)
+	for d in data.get("mascarones", []):
+		var c: Node2D = MASCARON.instantiate()
+		c.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		c.agua = bool(d["agua"])
+		add_child(c)
+	for d in data.get("vidrieras", []):
+		var v: Node2D = VIDRIERA.instantiate()
+		v.motivo = String(d["motivo"])
+		v.position = Vector2(float(d["pos"][0]), float(d["pos"][1])) * T
+		add_child(v)
+
+
+func puerta_fondo(id: String) -> Node2D:
+	for p in puertas_fondo:
+		if p.id == id:
+			return p
+	return null
+
+
+func lleva_a(pie: Vector2) -> void:
+	## Halbert aparece en ese suelo, sin recorrido: la camara y los fondos se recolocan de golpe
+	secrets.visita(pie)
+	var h: Node2D = main.halbert
+	h.position = pie
+	h.velocity = Vector2.ZERO
+	if main.camara:
+		main.camara._pos = Vector2.INF
+		main.camara._focus = Vector2.INF
+	main.room._region = Rect2()
+	_llamas_t = 0.0
 
 
 func _close_initial() -> void:
@@ -854,19 +923,17 @@ func _frost_vein(x: float, y0: float) -> void:
 
 func _build_heal() -> void:
 	for p in (data["curaciones"] if data.has("curaciones") else [data["curacion"]]):
-		var v := Sprite2D.new()
-		v.texture = load(KIT + String(_kit["vial"]["file"]))
-		v.position = feet(p) + Vector2(0, -40)
-		v.z_index = 1
+		var v := Objeto.luz()
+		v.position = feet(p) + Vector2(0, -56)
 		add_child(v)
-		v.add_child(Vfx.glow_sprite(Color(0.45, 0.85, 1.0, 0.5), 90.0))
 		_heals.append([v, v.position.y])
 
 
 # ---------------------------------------------------------------- partida (la escribe altar_set)
 func save_state() -> Dictionary:
 	return {"curaciones": _heals.map(func(h): return [h[0].position.x, h[1]]), "dialogos": _dialogos_hechos.keys(),
-			"secretos": secrets.save_state(), "puertas": puertas.filter(func(p): return p.abierta).map(func(p): return p.id)}
+			"secretos": secrets.save_state(), "puertas": puertas.filter(func(p): return p.abierta).map(func(p): return p.id),
+			"llaves": llaves}
 
 
 func load_state(d: Dictionary) -> void:
@@ -880,6 +947,10 @@ func load_state(d: Dictionary) -> void:
 	for p in puertas:
 		if p.id in d.get("puertas", []):
 			p.abre(false)
+	llaves = d.get("llaves", []).duplicate()
+	for l in _llaves_sin_coger:
+		if is_instance_valid(l) and l.id in llaves:
+			l.queue_free()
 
 
 # ---------------------------------------------------------------- consultas
@@ -1003,6 +1074,7 @@ func _process(delta: float) -> void:
 		if h.position.distance_to(hl[0].position) < 90.0:
 			_heals.erase(hl)
 			main.heal_player()
+			Objeto.abre(main, hl[0].position, load(KIT + String(_kit["vial"]["file"])))
 			main.hud.show_banner("Frasco de Sal: vida y magia al máximo", Color(0.6, 0.9, 1.0))
 			hl[0].queue_free()
 	# emboscada: puertas y oleadas

@@ -1,14 +1,15 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://cmm2ipiovsocg"]
 
-[ext_resource type="Script" path="res://scripts/salas/sala.gd" id="1_c500d"]
-[ext_resource type="Texture2D" path="res://assets/environment/escuela_hd/n2_p1.webp" id="2_fjbme"]
-[ext_resource type="TileSet" path="res://assets/salas/salas_tileset.tres" id="3_xh81j"]
-[ext_resource type="Script" path="res://scripts/salas/mueble_sala.gd" id="4_4jj7b"]
-[ext_resource type="Script" path="res://scripts/salas/enemigo_sala.gd" id="5_mwe40"]
-[ext_resource type="Script" path="res://scripts/salas/secreto_sala.gd" id="6_2ddul"]
-[ext_resource type="Script" path="res://scripts/salas/punto_nivel.gd" id="7_8xnu2"]
-[ext_resource type="Script" path="res://scripts/salas/salida_sala.gd" id="8_mt0ec"]
+[ext_resource type="Script" uid="uid://lsxcd43esdli" path="res://scripts/salas/sala.gd" id="1_c500d"]
+[ext_resource type="Texture2D" uid="uid://c32ctfwehf847" path="res://assets/environment/escuela_hd/n2_p1.webp" id="2_fjbme"]
+[ext_resource type="TileSet" uid="uid://dcmtuy4lojo75" path="res://assets/salas/salas_tileset.tres" id="3_xh81j"]
+[ext_resource type="Script" uid="uid://dmpaxgxiroawx" path="res://scripts/salas/mueble_sala.gd" id="4_4jj7b"]
+[ext_resource type="Script" uid="uid://dgxdaukqohqj8" path="res://scripts/salas/enemigo_sala.gd" id="5_mwe40"]
+[ext_resource type="Script" uid="uid://dbllqhd4m8sr6" path="res://scripts/salas/secreto_sala.gd" id="6_2ddul"]
+[ext_resource type="Script" uid="uid://df4syhftl5k66" path="res://scripts/salas/punto_nivel.gd" id="7_8xnu2"]
+[ext_resource type="Script" uid="uid://vua6s4ktj251" path="res://scripts/salas/salida_sala.gd" id="8_mt0ec"]
 [ext_resource type="PackedScene" path="res://scenes/fx/vela.tscn" id="9_3m5ed"]
+[ext_resource type="PackedScene" path="res://scenes/props/puerta_fondo.tscn" id="10_pfondo"]
 
 [node name="N2" type="Node2D" unique_id=764192304]
 script = ExtResource("1_c500d")
@@ -25,24 +26,16 @@ centered = false
 metadata/_edit_lock_ = true
 
 [node name="Muros" type="TileMapLayer" parent="." unique_id=120485256]
-tile_map_data = PackedByteArray("AAD/////AAACAAYAAAAAAP//AAADAAYAAAABAP//AAAEAAYAAAACAP//AAAFAAYAAAADAP//AAAGAAYAAAAEAP//AAAHAAYAAAAFAP//AAAAAAYAAAAGAP//AAABAAYAAAAHAP//AAACAAYAAAAIAP//AAADAAYAAAAJAP//AAAEAAYAAAAKAP//AAAFAAYAAAALAP//AAAGAAYAAAAMAP//AAAHAAYAAAANAP//AAAAAAYAAAAOAP//AAABAAYAAAAPAP//AAACAAYAAAAQAP//AAADAAYAAAARAP//AAAEAAYAAAASAP//AAAFAAYAAAATAP//AAAGAAYAAAAUAP//AAAHAAYAAAAVAP//AAAAAAYAAAAWAP//AAABAAYAAAAXAP//AAACAAYAAAAYAP//AAADAAYAAAAZAP//AAAEAAYAAAAaAP//AAAFAAYAAAAbAP//AAAGAAYAAAAcAP//AAAHAAYAAAAdAP//AAAAAAYAAAAeAP//AAABAAYAAAAnAP//AAACAAYAAAAoAP//AAADAAYAAAApAP//AAAEAAYAAAAqAP//AAAFAAYAAAArAP//AAAGAAYAAAAsAP//AAAHAAYAAAAtAP//AAAAAAYAAAAuAP//AAABAAYAAAAvAP//AAACAAYAAAAwAP//AAADAAYAAAAxAP//AAAEAAYAAAAyAP//AAAFAAYAAAAzAP//AAAGAAYAAAD//wAAAAACAAcAAAAzAAAAAAAGAAcAAAD//wEAAAACAAAAAAAzAAEAAAAGAAAAAAD//wIAAAACAAEAAAAzAAIAAAAGAAEAAAD//wMAAAACAAIAAAAzAAMAAAAGAAIAAAD//wQAAAACAAMAAAAzAAQAAAAGAAMAAAD//wUAAAACAAQAAAAzAAUAAAAGAAQAAAD//wYAAAACAAUAAAAzAAYAAAAGAAUAAAD//wcAAAACAAYAAAAzAAcAAAAGAAYAAAApAAsAAAAEAAIAAAAqAAsAAAAFAAIAAAArAAsAAAAGAAIAAAAsAAsAAAAHAAIAAAApAAwAAAAEAAMAAAAqAAwAAAAFAAMAAAArAAwAAAAGAAMAAAAsAAwAAAAHAAMAAAD//w0AAAACAAQAAAAAAA0AAAADAAQAAAABAA0AAAAEAAQAAAACAA0AAAAFAAQAAAADAA0AAAAGAAQAAAAEAA0AAAAHAAQAAAAFAA0AAAAAAAQAAAAGAA0AAAABAAQAAAAHAA0AAAACAAQAAAAIAA0AAAADAAQAAAAJAA0AAAAEAAQAAAAKAA0AAAAFAAQAAAALAA0AAAAGAAQAAAAMAA0AAAAHAAQAAAANAA0AAAAAAAQAAAAOAA0AAAABAAQAAAAPAA0AAAACAAQAAAAQAA0AAAADAAQAAAARAA0AAAAEAAQAAAASAA0AAAAFAAQAAAATAA0AAAAGAAQAAAAUAA0AAAAHAAQAAAAVAA0AAAAAAAQAAAAWAA0AAAABAAQAAAAXAA0AAAACAAQAAAAYAA0AAAADAAQAAAAZAA0AAAAEAAQAAAAaAA0AAAAFAAQAAAAbAA0AAAAGAAQAAAAcAA0AAAAHAAQAAAAdAA0AAAAAAAQAAAAeAA0AAAABAAQAAAAfAA0AAAACAAQAAAAgAA0AAAADAAQAAAAhAA0AAAAEAAQAAAAiAA0AAAAFAAQAAAAjAA0AAAAGAAQAAAAkAA0AAAAHAAQAAAAlAA0AAAAAAAQAAAAmAA0AAAABAAQAAAAnAA0AAAACAAQAAAAoAA0AAAADAAQAAAApAA0AAAAEAAQAAAAqAA0AAAAFAAQAAAArAA0AAAAGAAQAAAAsAA0AAAAHAAQAAAAtAA0AAAAAAAQAAAAuAA0AAAABAAQAAAAvAA0AAAACAAQAAAAwAA0AAAADAAQAAAAxAA0AAAAEAAQAAAAyAA0AAAAFAAQAAAAzAA0AAAAGAAQAAAA=")
+tile_map_data = PackedByteArray("AAD/////AAACAAYAAAAAAP//AAADAAYAAAABAP//AAAEAAYAAAACAP//AAAFAAYAAAADAP//AAAGAAYAAAAEAP//AAAHAAYAAAAFAP//AAAAAAYAAAAGAP//AAABAAYAAAAHAP//AAACAAYAAAAIAP//AAADAAYAAAAJAP//AAAEAAYAAAAKAP//AAAFAAYAAAALAP//AAAGAAYAAAAMAP//AAAHAAYAAAANAP//AAAAAAYAAAAOAP//AAABAAYAAAAPAP//AAACAAYAAAAQAP//AAADAAYAAAARAP//AAAEAAYAAAASAP//AAAFAAYAAAATAP//AAAGAAYAAAAUAP//AAAHAAYAAAAVAP//AAAAAAYAAAAWAP//AAABAAYAAAAXAP//AAACAAYAAAAYAP//AAADAAYAAAAZAP//AAAEAAYAAAAaAP//AAAFAAYAAAAbAP//AAAGAAYAAAAcAP//AAAHAAYAAAAdAP//AAAAAAYAAAAeAP//AAABAAYAAAAnAP//AAACAAYAAAAoAP//AAADAAYAAAApAP//AAAEAAYAAAAqAP//AAAFAAYAAAArAP//AAAGAAYAAAAsAP//AAAHAAYAAAAtAP//AAAAAAYAAAAuAP//AAABAAYAAAAvAP//AAACAAYAAAAwAP//AAADAAYAAAAxAP//AAAEAAYAAAAyAP//AAAFAAYAAAAzAP//AAAGAAYAAAD//wAAAAACAAcAAAAzAAAAAAAGAAcAAAD//wEAAAACAAAAAAAzAAEAAAAGAAAAAAD//wIAAAACAAEAAAAzAAIAAAAGAAEAAAD//wMAAAACAAIAAAAzAAMAAAAGAAIAAAD//wQAAAACAAMAAAAzAAQAAAAGAAMAAAD//wUAAAACAAQAAAAzAAUAAAAGAAQAAAD//wYAAAACAAUAAAAzAAYAAAAGAAUAAAD//wcAAAACAAYAAAAzAAcAAAAGAAYAAAD//w0AAAACAAQAAAAAAA0AAAADAAQAAAABAA0AAAAEAAQAAAACAA0AAAAFAAQAAAADAA0AAAAGAAQAAAAEAA0AAAAHAAQAAAAFAA0AAAAAAAQAAAAGAA0AAAABAAQAAAAHAA0AAAACAAQAAAAIAA0AAAADAAQAAAAJAA0AAAAEAAQAAAAKAA0AAAAFAAQAAAALAA0AAAAGAAQAAAAMAA0AAAAHAAQAAAANAA0AAAAAAAQAAAAOAA0AAAABAAQAAAAPAA0AAAACAAQAAAAQAA0AAAADAAQAAAARAA0AAAAEAAQAAAASAA0AAAAFAAQAAAATAA0AAAAGAAQAAAAUAA0AAAAHAAQAAAAVAA0AAAAAAAQAAAAWAA0AAAABAAQAAAAXAA0AAAACAAQAAAAYAA0AAAADAAQAAAAZAA0AAAAEAAQAAAAaAA0AAAAFAAQAAAAbAA0AAAAGAAQAAAAcAA0AAAAHAAQAAAAdAA0AAAAAAAQAAAAeAA0AAAABAAQAAAAfAA0AAAACAAQAAAAgAA0AAAADAAQAAAAhAA0AAAAEAAQAAAAiAA0AAAAFAAQAAAAjAA0AAAAGAAQAAAAkAA0AAAAHAAQAAAAlAA0AAAAAAAQAAAAmAA0AAAABAAQAAAAnAA0AAAACAAQAAAAoAA0AAAADAAQAAAApAA0AAAAEAAQAAAAqAA0AAAAFAAQAAAArAA0AAAAGAAQAAAAsAA0AAAAHAAQAAAAtAA0AAAAAAAQAAAAuAA0AAAABAAQAAAAvAA0AAAACAAQAAAAwAA0AAAADAAQAAAAxAA0AAAAEAAQAAAAyAA0AAAAFAAQAAAAzAA0AAAAGAAQAAAAfAP//AAACAAYAAAAgAP//AAADAAYAAAAhAP//AAAEAAYAAAAiAP//AAAFAAYAAAAjAP//AAAGAAYAAAAkAP//AAAHAAYAAAAlAP//AAAAAAYAAAAmAP//AAABAAYAAAA=")
 tile_set = ExtResource("3_xh81j")
 metadata/_edit_lock_ = true
 
 [node name="Plataformas" type="TileMapLayer" parent="." unique_id=1473401263]
-tile_map_data = PackedByteArray("AAAZAAQAAQAAAAAAAAAaAAQAAQABAAAAAAAbAAQAAQACAAAAAAAcAAQAAQABAAAAAAAdAAQAAQABAAAAAAAeAAQAAQABAAAAAAAfAAQAAQACAAAAAAAgAAQAAQABAAAAAAAhAAQAAQABAAAAAAAiAAQAAQABAAAAAAAjAAQAAQACAAAAAAAkAAQAAQADAAAAAAAPAAcAAQAAAAAAAAAQAAcAAQABAAAAAAARAAcAAQABAAAAAAASAAcAAQABAAAAAAATAAcAAQACAAAAAAAUAAcAAQABAAAAAAAVAAcAAQADAAAAAAAHAAoAAQAAAAAAAAAIAAoAAQABAAAAAAAJAAoAAQABAAAAAAAKAAoAAQABAAAAAAALAAoAAQACAAAAAAAMAAoAAQADAAAAAAA=")
 tile_set = ExtResource("3_xh81j")
 metadata/_edit_lock_ = true
 
 [node name="Muebles" type="Node2D" parent="." unique_id=1119061957]
 metadata/_edit_lock_ = true
-
-[node name="3A" type="Node2D" parent="Muebles" unique_id=1540240790]
-position = Vector2(608, 832)
-script = ExtResource("4_4jj7b")
-pieza = "3A"
-metadata/_edit_group_ = true
-metadata/orden = 4
 
 [node name="5A" type="Node2D" parent="Muebles" unique_id=1437458033]
 position = Vector2(1632, 832)
@@ -50,13 +43,6 @@ script = ExtResource("4_4jj7b")
 pieza = "5A"
 metadata/_edit_group_ = true
 metadata/orden = 5
-
-[node name="3A 2" type="Node2D" parent="Muebles" unique_id=1538944567]
-position = Vector2(2272, 832)
-script = ExtResource("4_4jj7b")
-pieza = "3A"
-metadata/_edit_group_ = true
-metadata/orden = 6
 
 [node name="1C" type="Node2D" parent="Muebles" unique_id=93585994]
 position = Vector2(1760, -128)
@@ -72,11 +58,48 @@ pieza = "4B"
 metadata/_edit_group_ = true
 metadata/orden = 74
 
+[node name="6A" type="Node2D" parent="Muebles" unique_id=812340611]
+position = Vector2(1384, 832)
+script = ExtResource("4_4jj7b")
+pieza = "6A"
+metadata/_edit_group_ = true
+
+[node name="6B" type="Node2D" parent="Muebles" unique_id=812340612]
+position = Vector2(1848, 832)
+script = ExtResource("4_4jj7b")
+pieza = "6B"
+metadata/_edit_group_ = true
+
+[node name="6C" type="Node2D" parent="Muebles" unique_id=812340613]
+position = Vector2(2240, 376)
+script = ExtResource("4_4jj7b")
+pieza = "6C"
+metadata/_edit_group_ = true
+
+[node name="5B" type="Node2D" parent="Muebles" unique_id=812340614]
+position = Vector2(1536, -128)
+script = ExtResource("4_4jj7b")
+pieza = "5B"
+metadata/_edit_group_ = true
+
 [node name="Piezas" type="Node2D" parent="." unique_id=78723790]
 metadata/_edit_lock_ = true
 
 [node name="Puertas" type="Node2D" parent="." unique_id=173147543]
 metadata/_edit_lock_ = true
+
+[node name="Puerta al desván" parent="Puertas" unique_id=812340621 instance=ExtResource("10_pfondo")]
+position = Vector2(2272, 832)
+id = "N2-desvan"
+destino = "desvan-N2"
+llave = "desvan"
+metadata/_edit_group_ = true
+
+[node name="Puerta del desván" parent="Puertas" unique_id=812340622 instance=ExtResource("10_pfondo")]
+position = Vector2(2272, -128)
+id = "desvan-N2"
+destino = "N2-desvan"
+metadata/_edit_group_ = true
 
 [node name="Enemigos" type="Node2D" parent="." unique_id=1222619230]
 metadata/_edit_lock_ = true
@@ -88,7 +111,7 @@ metadata/_edit_group_ = true
 metadata/orden = 113
 
 [node name="novicio 2" type="Node2D" parent="Enemigos" unique_id=1091893040]
-position = Vector2(1248, 448)
+position = Vector2(2080, 832)
 script = ExtResource("5_mwe40")
 metadata/_edit_group_ = true
 metadata/orden = 114
@@ -113,8 +136,8 @@ datos = {
 "id": "Z1",
 "nombre": "Desván",
 "objeto": [4.0, 9.0],
-"paso": [14.0, 9.0, 22.0, 11.0],
-"poder": "Hielo o Ascenso",
+"oculta": true,
+"poder": "Llave",
 "premio": "Carta: Escarcha en los talones",
 "sala": [0.0, 0.0, 30.0, 9.0]
 }
@@ -126,13 +149,6 @@ metadata/_edit_lock_ = true
 
 [node name="Decorado" type="Node2D" parent="." unique_id=763014590]
 metadata/_edit_lock_ = true
-
-[node name="pistas_escarcha" type="Node2D" parent="Decorado" unique_id=1115579476]
-position = Vector2(2016, 0)
-script = ExtResource("7_8xnu2")
-clave = "pistas_escarcha"
-metadata/_edit_group_ = true
-metadata/orden = 173
 
 [node name="Salidas" type="Node2D" parent="." unique_id=1654362542]
 metadata/_edit_lock_ = true
@@ -162,9 +178,13 @@ scale = Vector2(4, 4)
 metadata/_edit_lock_ = true
 
 [node name="Vela 1" parent="Velas" unique_id=718664665 instance=ExtResource("9_3m5ed")]
+z_index = 11
 position = Vector2(24, 208)
 tipo = "pie"
+metadata/_edit_group_ = true
 
 [node name="Vela 2" parent="Velas" unique_id=503174993 instance=ExtResource("9_3m5ed")]
+z_index = 11
 position = Vector2(792, 208)
 tipo = "pie"
+metadata/_edit_group_ = true

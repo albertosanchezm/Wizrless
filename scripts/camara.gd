@@ -240,7 +240,7 @@ func _continuo(dt: float) -> void:
 	if _focus == Vector2.INF:
 		_focus = Vector2(fx, fy)
 	_focus.x = clampf(_focus.x, fx - D.zona_muerta, fx + D.zona_muerta)
-	if h.is_on_floor():
+	if h.pisa():
 		_focus.y = fy
 	else:
 		_focus.y = clampf(_focus.y, fy - D.banda_bajada, fy + D.banda_subida)

@@ -30,3 +30,7 @@ Halbert: Una carta de poder. Aún no sé despertarla.
 ~ pagina
 Halbert: Una página arrancada. Habla de un niño dejado a las puertas de quienes sellaron algo.
 => END
+
+~ llave
+Halbert: Una llave. Abrirá alguna puerta del corredor.
+=> END

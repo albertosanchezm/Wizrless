@@ -1,13 +1,14 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://7oi6r50t3j12"]
 
-[ext_resource type="Script" path="res://scripts/salas/sala.gd" id="1_1n6an"]
-[ext_resource type="Texture2D" path="res://assets/environment/escuela_hd/n3_p1.webp" id="2_7dk85"]
-[ext_resource type="TileSet" path="res://assets/salas/salas_tileset.tres" id="3_2ykum"]
-[ext_resource type="Script" path="res://scripts/salas/mueble_sala.gd" id="4_e10q2"]
-[ext_resource type="Script" path="res://scripts/salas/enemigo_sala.gd" id="5_24o4e"]
-[ext_resource type="Script" path="res://scripts/salas/secreto_sala.gd" id="6_b7kyo"]
-[ext_resource type="Script" path="res://scripts/salas/salida_sala.gd" id="7_mopbi"]
+[ext_resource type="Script" uid="uid://lsxcd43esdli" path="res://scripts/salas/sala.gd" id="1_1n6an"]
+[ext_resource type="Texture2D" uid="uid://bw3ai2uj4lp71" path="res://assets/environment/escuela_hd/n3_p1.webp" id="2_7dk85"]
+[ext_resource type="TileSet" uid="uid://dcmtuy4lojo75" path="res://assets/salas/salas_tileset.tres" id="3_2ykum"]
+[ext_resource type="Script" uid="uid://dmpaxgxiroawx" path="res://scripts/salas/mueble_sala.gd" id="4_e10q2"]
+[ext_resource type="Script" uid="uid://dgxdaukqohqj8" path="res://scripts/salas/enemigo_sala.gd" id="5_24o4e"]
+[ext_resource type="Script" uid="uid://dbllqhd4m8sr6" path="res://scripts/salas/secreto_sala.gd" id="6_b7kyo"]
+[ext_resource type="Script" uid="uid://vua6s4ktj251" path="res://scripts/salas/salida_sala.gd" id="7_mopbi"]
 [ext_resource type="PackedScene" path="res://scenes/fx/vela.tscn" id="8_x53nu"]
+[ext_resource type="PackedScene" path="res://scenes/props/vidriera.tscn" id="9_vidri"]
 
 [node name="N3" type="Node2D" unique_id=485391840]
 script = ExtResource("1_1n6an")
@@ -29,7 +30,6 @@ tile_set = ExtResource("3_2ykum")
 metadata/_edit_lock_ = true
 
 [node name="Plataformas" type="TileMapLayer" parent="." unique_id=1511295664]
-tile_map_data = PackedByteArray("AAAZAAcAAQAAAAAAAAAaAAcAAQABAAAAAAAbAAcAAQABAAAAAAAcAAcAAQABAAAAAAAdAAcAAQACAAAAAAAeAAcAAQABAAAAAAAfAAcAAQABAAAAAAAgAAcAAQABAAAAAAAhAAcAAQACAAAAAAAiAAcAAQABAAAAAAAjAAcAAQABAAAAAAAkAAcAAQADAAAAAAAPAAoAAQAAAAAAAAAQAAoAAQABAAAAAAARAAoAAQACAAAAAAASAAoAAQABAAAAAAATAAoAAQABAAAAAAAUAAoAAQABAAAAAAAVAAoAAQADAAAAAAAFAA0AAQAAAAAAAAAGAA0AAQABAAAAAAAHAA0AAQABAAAAAAAIAA0AAQABAAAAAAAJAA0AAQACAAAAAAAKAA0AAQABAAAAAAALAA0AAQADAAAAAAA=")
 tile_set = ExtResource("3_2ykum")
 metadata/_edit_lock_ = true
 
@@ -37,25 +37,32 @@ metadata/_edit_lock_ = true
 metadata/_edit_lock_ = true
 
 [node name="5A" type="Node2D" parent="Muebles" unique_id=777442643]
-position = Vector2(160, 1024)
+position = Vector2(592, 1024)
 script = ExtResource("4_e10q2")
 pieza = "5A"
 metadata/_edit_group_ = true
 metadata/orden = 7
 
 [node name="5A 2" type="Node2D" parent="Muebles" unique_id=1607461444]
-position = Vector2(1632, 1024)
+position = Vector2(1184, 1024)
 script = ExtResource("4_e10q2")
 pieza = "5A"
 metadata/_edit_group_ = true
 metadata/orden = 8
 
 [node name="5A 3" type="Node2D" parent="Muebles" unique_id=463153149]
-position = Vector2(2208, 1024)
+position = Vector2(1776, 1024)
 script = ExtResource("4_e10q2")
 pieza = "5A"
 metadata/_edit_group_ = true
 metadata/orden = 9
+
+[node name="4C" type="Node2D" parent="Muebles" unique_id=82438899]
+position = Vector2(1520, 1344)
+script = ExtResource("4_e10q2")
+pieza = "4C"
+metadata/_edit_group_ = true
+metadata/orden = 66
 
 [node name="Piezas" type="Node2D" parent="." unique_id=1866473616]
 metadata/_edit_lock_ = true
@@ -67,7 +74,7 @@ metadata/_edit_lock_ = true
 metadata/_edit_lock_ = true
 
 [node name="novicio" type="Node2D" parent="Enemigos" unique_id=1438918071]
-position = Vector2(1184, 640)
+position = Vector2(960, 1024)
 script = ExtResource("5_24o4e")
 metadata/_edit_group_ = true
 metadata/orden = 116
@@ -85,15 +92,16 @@ metadata/_edit_lock_ = true
 metadata/_edit_lock_ = true
 
 [node name="F1" type="Node2D" parent="Secretos" unique_id=1228872596]
-position = Vector2(2368, -192)
+position = Vector2(1984, 1024)
 script = ExtResource("6_b7kyo")
 datos = {
 "id": "F1",
-"muro": [0.0, 2.0, 3.0, 7.0],
+"muro": [0.0, 0.0, 3.0, 1.0],
 "nombre": "Celda tapiada",
-"objeto": [14.0, 7.0],
+"objeto": [-10.0, 5.0],
 "premio": "Fragmento de vida",
-"sala": [3.0, 0.0, 20.0, 7.0]
+"repisas": [[0.0, 3.0, 3.0]],
+"sala": [-11.0, 1.0, 6.0, 5.0]
 }
 metadata/_edit_group_ = true
 metadata/orden = 190
@@ -125,14 +133,40 @@ metadata/_edit_group_ = true
 [node name="Emboscada" type="Node2D" parent="." unique_id=940180061]
 metadata/_edit_lock_ = true
 
+[node name="Vidrieras" type="Node2D" parent="." unique_id=911362660]
+metadata/_edit_lock_ = true
+
+[node name="Vidriera maestro" parent="Vidrieras" unique_id=303810595 instance=ExtResource("9_vidri")]
+position = Vector2(296, 720)
+metadata/_edit_group_ = true
+
+[node name="Vidriera alambique" parent="Vidrieras" unique_id=1488051224 instance=ExtResource("9_vidri")]
+position = Vector2(888, 720)
+motivo = "alambique"
+metadata/_edit_group_ = true
+
+[node name="Vidriera libro" parent="Vidrieras" unique_id=1938825367 instance=ExtResource("9_vidri")]
+position = Vector2(1480, 720)
+motivo = "libro"
+metadata/_edit_group_ = true
+
+[node name="Vidriera sello" parent="Vidrieras" unique_id=1984575084 instance=ExtResource("9_vidri")]
+position = Vector2(2072, 720)
+motivo = "sello"
+metadata/_edit_group_ = true
+
 [node name="Velas" type="Node2D" parent="." unique_id=1357503609]
 editor_description = "Las velas de la sala: el juego lee estas (docs/editar_velas.md). La posicion es el pie, en pixeles de juego."
 scale = Vector2(4, 4)
 metadata/_edit_lock_ = true
 
 [node name="Vela 1" parent="Velas" unique_id=579298525 instance=ExtResource("8_x53nu")]
+z_index = 8
 position = Vector2(585, 82)
 mirando = "izquierda"
+metadata/_edit_group_ = true
 
 [node name="Vela 2" parent="Velas" unique_id=272914898 instance=ExtResource("8_x53nu")]
-position = Vector2(7, 178)
+z_index = 8
+position = Vector2(7, 84)
+metadata/_edit_group_ = true

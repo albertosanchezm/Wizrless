@@ -593,15 +593,6 @@ metadata/_edit_lock_ = true
 [node name="Repisas" type="Node2D" parent="." unique_id=488799185]
 metadata/_edit_lock_ = true
 
-[node name="repisas" type="Node2D" parent="Repisas" unique_id=227231706]
-position = Vector2(13568, 1984)
-script = ExtResource("26_6etri")
-clave = "repisas"
-tamano = Vector2i(6, 1)
-forma = "repisa"
-metadata/_edit_group_ = true
-metadata/orden = 253
-
 [node name="repisas 2" type="Node2D" parent="Repisas" unique_id=2046900051]
 position = Vector2(2176, 3328)
 script = ExtResource("26_6etri")

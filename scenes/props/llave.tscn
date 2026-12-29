@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/llave.gd" id="1_guion"]
+[ext_resource type="Texture2D" path="res://assets/props/escuela/objeto.png" id="2_dibujo"]
+
+[sub_resource type="CanvasItemMaterial" id="Mat_sin_luz"]
+light_mode = 1
+
+[node name="Llave" type="Node2D"]
+script = ExtResource("1_guion")
+
+[node name="Dibujo" type="Sprite2D" parent="."]
+z_index = 1
+material = SubResource("Mat_sin_luz")
+position = Vector2(0, -56)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("2_dibujo")

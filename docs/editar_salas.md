@@ -25,7 +25,12 @@ vista; aleja con la **rueda del ratón** para verla entera y muévete con el **b
 - **Borrar:** clic y **Supr**. **Deshacer:** Ctrl+Z.
 - **Añadir:** clic en uno parecido, **Ctrl+D**, arrástralo y cambia `Pieza` (o `Tipo`, en los enemigos) en
   **Inspector**.
+- **Vidrieras** (N3, grupo **Vidrieras**): se arrastran y se duplican igual; en `Motivo` se elige la escena (maestro,
+  alambique, libro o sello). Para otra sala, arrastra a ella `scenes/props/vidriera.tscn`.
 - **Zonas, salidas y secretos** (los rectángulos de color) se cogen por su **etiqueta**.
+- **Zona secreta que no se ve hasta entrar**: en su nodo de **Secretos**, dentro de `Datos`, `oculta` = true (así está el
+  desván de N2). Sin ella, la sala queda a la vista. Si la ficha no tiene `paso`, se entra por una
+  puerta de fondo (docs/editar_puertas.md).
 - **Guardar:** Ctrl+S. El juego lee las escenas al empezar la partida.
 
 ## Pintar muros y plataformas
