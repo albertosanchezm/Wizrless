@@ -1,7 +1,7 @@
 extends Node2D
 ## Fondos por estancia: una imagen realista con filtro pixel art por sala (tools/artgen/fondos_hd.py), con parallax dentro de su rectangulo,
-## y un panorama lejano en el patio a cielo abierto. En las salas grandes, ademas, columnas de primer plano, fijas al mundo,
-## por delante de los personajes (Ajustes.primer_plano). Se activa con "fondos": "<carpeta>" en el JSON del nivel.
+## y un panorama lejano en el patio a cielo abierto. En las salas grandes, ademas, pilares de primer plano, mas cerca que la
+## sala (se mueven mas deprisa que ella) y de lado a lado de la pantalla, por delante de los personajes (Ajustes.primer_plano). Se activa con "fondos": "<carpeta>" en el JSON del nivel.
 
 const T := 64.0
 const PX := 4.0                         # las imagenes van a pixel nativo, el mismo que el de Halbert
@@ -10,17 +10,18 @@ const TONO := Color(0.85, 0.84, 0.88)    # mas apagados que los personajes y los
 const TONO_FUERA := Color(0.9, 0.92, 1.0)
 const TONO_CIELO := Color(1, 1, 1)
 const TONO_LISO := Color(0.6, 0.58, 0.62)
-const TONO_FRENTE := Color(0.16, 0.14, 0.18)     # a contraluz
-const TONO_FRENTE_PIEDRA := Color(0.8, 0.77, 0.84)   # columnas de piedra del juego (fondo frontal), en sombra
+const TONO_FRENTE := Color(0.86, 0.82, 0.92)     # pilares de la misma piedra, a contraluz
 const FRENTE_VELADA := 0.3      # opacidad de esas columnas cuando tapan a Halbert o a un enemigo
-const FRENTE_CADA := 21.0       # casillas entre columnas de primer plano
+const FRENTE_CADA := 21.0       # casillas entre pilares de primer plano
+const FRENTE_F := 0.35          # lo que adelantan a la sala: por cada casilla de la camara, ellos 1,35
+const FRENTE_SALE := 4.0        # casillas fuera de la sala en que se desvanecen: desde las de al lado no se ven
 const FRENTE_Z := 5             # por delante de Halbert, enemigos, proyectiles y nieve
 
 var exterior: Rect2i            # patio a cielo abierto: sus salas se pintan sobre el panorama
 var _planos: Array = []         # [Sprite2D, rect de la sala en el mundo, fija (sin parallax), px de parallax]
 var _parallax: Dictionary = {}  # parallax.json de la carpeta: por sala, parallax (px nativos) y columnas de frente
 var _cielo: Sprite2D
-var _frentes: Array = []        # {cols: [Sprite2D], ver: se velan al tapar a alguien}
+var _frentes: Array = []        # {cols: [[Sprite2D, x en el centro de la vista, velo]], sala}
 
 
 static func materiales(carpeta: String, rooms: Dictionary) -> Array:
@@ -56,10 +57,8 @@ func build(carpeta: String, rooms: Dictionary, size_px: Vector2) -> void:
 		var frontal := _frontal(carpeta, n, String(m["archivo"]))
 		if frontal != "":
 			_build_frontal(carpeta + frontal, r, px)
-			# columnas de primer plano de la misma piedra que el juego, que se aclaran al tapar a alguien
-			var col := carpeta + String(m.get("frente", "")) + frontal.trim_prefix(String(m["archivo"])) + ".webp"
-			if con_frente and ResourceLoader.exists(col):
-				_build_frente(load(col), r, TONO_FRENTE_PIEDRA)
+			if con_frente:
+				_build_frente(load(carpeta + "frente_pilar.webp"), r)
 			continue
 		var s := _sprite(load(carpeta + String(m["archivo"]) + ".webp"), -18 if fuera else -25, TONO_FUERA if fuera else TONO)
 		var tam := s.texture.get_size()
@@ -71,7 +70,7 @@ func build(carpeta: String, rooms: Dictionary, size_px: Vector2) -> void:
 		s.region_rect = Rect2(roundf((tam.x - r.size.x / PX) * 0.5), tam.y - alto, r.size.x / PX, alto)
 		_planos.append([s, r, px <= 0.0, px])
 		if con_frente:
-			_build_frente(load(carpeta + m["frente"] + ".webp"), r)
+			_build_frente(load(carpeta + "frente_pilar.webp"), r)
 
 
 static func _frontal(carpeta: String, sala: String, archivo: String) -> String:
@@ -130,18 +129,18 @@ func _update_cielo(cam: Vector2) -> void:
 	_cielo.region_rect = Rect2((v.position - img.position) / PX, v.size / PX)
 
 
-func _build_frente(tex: Texture2D, sala: Rect2, tono := TONO_FRENTE) -> void:
-	## columnas quietas en su sitio del mundo, repartidas desde el centro de la sala; ninguna pisa los muros laterales
+func _build_frente(tex: Texture2D, sala: Rect2) -> void:
+	## pilares repartidos desde el centro de la sala. La textura se repite en vertical y cubre la vista entera
 	var cols := []
-	var hueco := sala.size.x * 0.5 - tex.get_width() * PX * 0.5 - T
-	var n := int(floor(hueco / (FRENTE_CADA * T) + 0.5)) * 2     # par: ninguna en el centro de la sala
+	var n := int(floor((sala.size.x * 0.5 - 6.0 * T) / (FRENTE_CADA * T) + 0.5)) * 2     # par: ninguno en el centro
 	for i in n:
-		var s := _sprite(tex, FRENTE_Z, tono)
-		s.light_mask = 0        # a contraluz: las antorchas no la iluminan
-		s.position.x = roundf((sala.get_center().x + (i - (n - 1) * 0.5) * FRENTE_CADA * T - tex.get_width() * PX * 0.5) / PX) * PX
-		s.position.y = sala.end.y + (Room.SUELO_VISTO + 0.2) * T - tex.get_height() * PX
-		cols.append(s)
-	_frentes.append({"cols": cols, "ver": tono != TONO_FRENTE})
+		var s := _sprite(tex, FRENTE_Z, TONO_FRENTE)
+		s.light_mask = 0        # a contraluz: las antorchas no los iluminan
+		s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0, tex.get_width(), VISTA.y / PX * 1.5)      # de sobra, por si la camara se aleja
+		cols.append([s, sala.get_center().x + (i - (n - 1) * 0.5) * FRENTE_CADA * T, 1.0])
+	_frentes.append({"cols": cols, "sala": sala})
 
 
 func _tapa_a_alguien(r: Rect2) -> bool:
@@ -173,9 +172,18 @@ func update(cam: Vector2, region: Rect2, delta: float) -> void:
 	if _cielo:
 		_update_cielo(cam)
 	for f in _frentes:
-		if not f["ver"]:
-			continue
-		for c: Sprite2D in f["cols"]:
+		# fuera de la sala se desvanecen
+		var sala: Rect2 = f["sala"]
+		var lejos := cam.distance_to(cam.clamp(sala.position, sala.end)) / (FRENTE_SALE * T)
+		for c: Array in f["cols"]:
+			var s: Sprite2D = c[0]
+			s.visible = lejos < 1.0
+			if not s.visible:
+				continue
+			var tam := s.region_rect.size * PX
+			s.position = Vector2(c[1] + (c[1] - cam.x) * FRENTE_F - tam.x * 0.5, cam.y - tam.y * 0.5)
+			s.region_rect.position.y = fposmod(cam.y * (1.0 + FRENTE_F) / PX, s.texture.get_height())
 			# se vela si tapa a Halbert o a un enemigo: siempre se sabe donde estan y quien ataca
-			var tapa := _tapa_a_alguien(Rect2(c.position, c.texture.get_size() * PX).grow_individual(-24, 0, -24, 0))
-			c.modulate.a = move_toward(c.modulate.a, FRENTE_VELADA if tapa else 1.0, delta * 4.0) if delta > 0.0 else 1.0
+			var tapa := _tapa_a_alguien(Rect2(s.position, tam).grow_individual(48, 0, 48, 0))
+			c[2] = move_toward(c[2], FRENTE_VELADA if tapa else 1.0, delta * 4.0) if delta > 0.0 else 1.0
+			s.modulate.a = c[2] * (1.0 - lejos)
